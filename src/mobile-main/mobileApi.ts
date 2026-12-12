@@ -7,6 +7,7 @@ import { BoardStore } from '../main/stores/BoardStore';
 import { PlannerStore } from '../main/stores/PlannerStore';
 import { HorizonStore } from '../main/stores/HorizonStore';
 import { MediaStore } from '../main/stores/MediaStore';
+import { NoteStore } from '../main/stores/NoteStore';
 import { TaskStore } from '../main/stores/TaskStore';
 import { VaultService } from '../main/VaultService';
 import type { VaultFs } from '../shared/fs/VaultFs';
@@ -41,6 +42,7 @@ export async function createMobileApi(fs: VaultFs, version: string): Promise<Par
   const boards = new BoardStore(fs);
   const planner = new PlannerStore(fs);
   const media = new MediaStore(fs);
+  const notes = new NoteStore(fs);
   await audio.syncTranscriptIndex();
 
   // A sync app may have changed files while Paroh was in the background; catch up when it returns.
@@ -118,6 +120,19 @@ export async function createMobileApi(fs: VaultFs, version: string): Promise<Par
       save: (board) => boards.save(board),
       remove: (id) => boards.remove(String(id ?? '')),
     },
+    notes: {
+      list: () => notes.list(),
+      load: (id) => notes.load(String(id ?? '')),
+      create: (input) => notes.create(input ?? {}),
+      save: (note) => notes.save(note),
+      remove: (id) => notes.remove(String(id ?? '')),
+      onChanged: () => () => {},
+    },
+    quickNote: {
+      open: async () => {},
+      close: async () => {},
+      status: async () => ({ shortcut: false }),
+    },
     horizons: {
       list: () => horizons.list(),
       save: (input, id) => horizons.save(input, id ?? undefined),
@@ -151,6 +166,11 @@ export async function createMobileApi(fs: VaultFs, version: string): Promise<Par
         remove: () => desktopOnly(),
         onChanged: () => () => {},
       },
+    },
+    localAi: {
+      status: async () => ({ enabled: false, reachable: false, models: [], model: null, error: DESKTOP_ONLY }),
+      run: () => desktopOnly(),
+      cancel: async () => {},
     },
     vault: {
       info: async () => ({ path: fs.root }),

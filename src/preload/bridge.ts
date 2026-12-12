@@ -69,6 +69,23 @@ const api: ParohApi = {
     save: (board) => ipcRenderer.invoke(IPC.boardsSave, board),
     remove: (id) => ipcRenderer.invoke(IPC.boardsRemove, id),
   },
+  notes: {
+    list: () => ipcRenderer.invoke(IPC.notesList),
+    load: (id) => ipcRenderer.invoke(IPC.notesLoad, id),
+    create: (input) => ipcRenderer.invoke(IPC.notesCreate, input),
+    save: (note) => ipcRenderer.invoke(IPC.notesSave, note),
+    remove: (id) => ipcRenderer.invoke(IPC.notesRemove, id),
+    onChanged: (listener) => {
+      const handler = () => listener();
+      ipcRenderer.on(IPC.notesChanged, handler);
+      return () => ipcRenderer.removeListener(IPC.notesChanged, handler);
+    },
+  },
+  quickNote: {
+    open: () => ipcRenderer.invoke(IPC.quickNoteOpen),
+    close: () => ipcRenderer.invoke(IPC.quickNoteClose),
+    status: () => ipcRenderer.invoke(IPC.quickNoteStatus),
+  },
   horizons: {
     list: () => ipcRenderer.invoke(IPC.horizonsList),
     save: (input, id) => ipcRenderer.invoke(IPC.horizonsSave, input, id),
@@ -100,6 +117,11 @@ const api: ParohApi = {
         return () => ipcRenderer.removeListener(IPC.aiModelChanged, handler);
       },
     },
+  },
+  localAi: {
+    status: (model) => ipcRenderer.invoke(IPC.localAiStatus, model ?? null),
+    run: (tool, input, tone, model) => ipcRenderer.invoke(IPC.localAiRun, tool, input, tone, model ?? null),
+    cancel: () => ipcRenderer.invoke(IPC.localAiCancel),
   },
   vault: {
     info: () => ipcRenderer.invoke(IPC.vaultInfo),

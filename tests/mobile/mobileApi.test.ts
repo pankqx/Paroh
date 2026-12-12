@@ -59,6 +59,17 @@ describe('the phone app’s window.paroh', () => {
     expect(bytes.ok && [...bytes.value]).toEqual([1, 2, 3, 4, 5]);
   });
 
+  it('keeps Notepad notes in the same vault, and leaves the local AI to the desktop', async () => {
+    const api = await createMobileApi(new CapacitorVaultFs(), '0.1.0');
+    const made = await api.notes.create({ title: 'Groceries', blocks: [{ id: 'a', type: 'todo', text: 'oats', checked: false }] });
+    expect(made.ok).toBe(true);
+    if (!made.ok) return;
+    expect(fakeFileText(`Paroh/notes/${made.value.id}.md`)).toContain('- [ ] oats');
+    const list = await api.notes.list();
+    expect(list.ok && list.value.map((n) => n.title)).toEqual(['Groceries']);
+    expect((await api.localAi.run('summary', { title: '', blocks: [{ type: 'p', text: 'x' }] })).ok).toBe(false);
+  });
+
   it('says plainly which features are desktop-only', async () => {
     const api = await createMobileApi(new CapacitorVaultFs(), '0.1.0');
     for (const r of [await api.vault.export(), await api.ai.setApiKey('sk-ant-x'), await api.settings.setReminder('21:00'), await api.audio.setTranscript('a', 'hello')]) {

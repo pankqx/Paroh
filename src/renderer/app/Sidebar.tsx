@@ -1,8 +1,9 @@
-import { AudioLines, BookMarked, BookOpen, CalendarDays, CalendarRange, Flame, FolderOpen, House, LayoutDashboard, ListChecks, Mountain, PenLine, Settings2, Sprout, type LucideIcon } from 'lucide-react';
 import { motion } from 'motion/react';
+import type { CSSProperties } from 'react';
 import { BrandMark } from '../components/BrandMark';
-import { ThemeToggle } from '../components/ThemeToggle';
 import type { Navigate, View } from './App';
+import { sideOf, tool, toolOf, toolsOn, type Side, type Tool, type ToolId } from './navigation';
+import { TOOL_ICONS, tintVar } from './toolIcons';
 
 interface Props {
   view: View;
@@ -10,81 +11,54 @@ interface Props {
   vaultPath: string;
   onNavigate: Navigate;
   onChooseVault: () => void;
+  /** The side the rail shows. Defaults to the open view's side, or Mind on Home. */
+  side?: Side;
 }
 
-interface NavItem {
-  label: string;
-  Icon: LucideIcon;
-  active: boolean;
-  go: View;
-}
-
-/** Two groups, "Today" and "Reflect" (decisions.md), so the daily tools and the long views don't crowd one list. */
-export function Sidebar({ view, today, vaultPath, onNavigate, onChooseVault }: Props) {
-  const is = (name: View['name']) => view.name === name;
-  const groups: { title: string; items: NavItem[] }[] = [
-    {
-      title: 'Today',
-      items: [
-        { label: 'Home', Icon: House, active: is('canvas'), go: { name: 'canvas' } },
-        { label: 'Today’s entry', Icon: PenLine, active: view.name === 'editor' && view.date === today, go: { name: 'editor', date: today } },
-        { label: 'Healing Prompts', Icon: Sprout, active: is('prompts'), go: { name: 'prompts' } },
-        { label: 'Habits', Icon: Flame, active: is('habits'), go: { name: 'habits' } },
-        { label: 'To-Do', Icon: ListChecks, active: is('todo'), go: { name: 'todo' } },
-        { label: 'Audio Logs', Icon: AudioLines, active: is('audio'), go: { name: 'audio' } },
-      ],
-    },
-    {
-      title: 'Reflect',
-      items: [
-        { label: 'Calendar', Icon: CalendarDays, active: is('calendar'), go: { name: 'calendar' } },
-        { label: 'All Entries', Icon: BookOpen, active: is('entries'), go: { name: 'entries', query: '' } },
-        { label: 'Chapters', Icon: BookMarked, active: is('chapters'), go: { name: 'chapters' } },
-        { label: 'Horizons', Icon: Mountain, active: is('horizons'), go: { name: 'horizons' } },
-      ],
-    },
-    {
-      title: 'Create',
-      items: [
-        { label: 'Planner', Icon: CalendarRange, active: is('planner'), go: { name: 'planner' } },
-        { label: 'Boards', Icon: LayoutDashboard, active: is('boards'), go: { name: 'boards' } },
-      ],
-    },
-  ];
+/**
+ * The rail: Home, then the tools of one side (Mind or Make), then Settings.
+ * On a wide window it is a slim column of tinted icons with names on hover; on a phone or narrow
+ * window it becomes the drawer behind the menu button and lists both sides with their names.
+ */
+export function Sidebar({ view, today, vaultPath, onNavigate, onChooseVault, side }: Props) {
+  const open = toolOf(view, today);
+  const shown: Side = side ?? sideOf(view, today) ?? 'mind';
   return (
-    <nav className="sidebar" aria-label="Main">
-      <button className="sidebar-brand" onClick={() => onNavigate({ name: 'canvas' })} aria-label="Paroh, home">
-        <BrandMark size={34} />
-        <span className="sidebar-brand-text">
-          <span className="sidebar-brand-name">Paroh</span>
-          <span className="sidebar-brand-sub">Personal journal</span>
-        </span>
+    <nav className="rail" aria-label="Main" data-side={shown}>
+      <button className="rail-brand" onClick={() => onNavigate({ name: 'canvas' })} aria-label="Paroh, home">
+        <BrandMark size={40} />
+        <span className="rail-brand-name">Paroh</span>
       </button>
-      {groups.map((group) => (
-        <div key={group.title} className="nav-group">
-          <h2 className="nav-group-title" id={`nav-${group.title}`}>
-            {group.title}
+      <ul className="rail-list">
+        <li>
+          <RailButton tool={tool('home')} active={open === 'home'} today={today} onNavigate={onNavigate} />
+        </li>
+      </ul>
+      {(['mind', 'make'] as Side[]).map((s) => (
+        <div key={s} className={`rail-group rail-group-${s}`}>
+          <h2 className="rail-group-title" id={`rail-${s}`}>
+            {s === 'mind' ? 'Mind' : 'Make'}
           </h2>
-          <ul className="nav" aria-labelledby={`nav-${group.title}`}>
-            {group.items.map((item) => (
-              <li key={item.label}>
-                <NavButton item={item} onNavigate={onNavigate} />
+          <ul className="rail-list" aria-labelledby={`rail-${s}`}>
+            {toolsOn(s).map((t) => (
+              <li key={t.id}>
+                <RailButton tool={t} active={open === t.id} today={today} onNavigate={onNavigate} />
               </li>
             ))}
           </ul>
         </div>
       ))}
-      <div className="sidebar-footer">
-        <NavButton item={{ label: 'Settings', Icon: Settings2, active: is('settings'), go: { name: 'settings' } }} onNavigate={onNavigate} />
-        <ThemeToggle id="sidebar-theme" />
-        <div className="vault-card">
-          <FolderOpen size={15} strokeWidth={1.8} aria-hidden="true" />
-          <div className="vault-card-text">
-            <div className="vault-label">Vault</div>
-            <div className="vault-path" title={vaultPath}>
-              {vaultPath || '…'}
-            </div>
-          </div>
+      <div className="rail-foot">
+        <ul className="rail-list">
+          <li>
+            <RailButton tool={tool('settings')} active={open === 'settings'} today={today} onNavigate={onNavigate} />
+          </li>
+        </ul>
+        <div className="rail-vault">
+          <span className="rail-vault-label">Vault</span>
+          <span className="rail-vault-path" title={vaultPath}>
+            {vaultPath || '…'}
+          </span>
           {window.paroh.platform === 'desktop' && (
             <button className="link-btn" onClick={onChooseVault}>
               Change
@@ -96,13 +70,13 @@ export function Sidebar({ view, today, vaultPath, onNavigate, onChooseVault }: P
   );
 }
 
-function NavButton({ item, onNavigate }: { item: NavItem; onNavigate: Navigate }) {
-  const { Icon } = item;
+function RailButton({ tool: t, active, today, onNavigate }: { tool: Tool; active: boolean; today: string; onNavigate: Navigate }) {
+  const Icon = TOOL_ICONS[t.id as ToolId];
   return (
-    <button className={`nav-item ${item.active ? 'active' : ''}`} aria-current={item.active ? 'page' : undefined} onClick={() => onNavigate(item.go)}>
-      {item.active && <motion.span layoutId="nav-pill" className="nav-pill" transition={{ type: 'spring', stiffness: 480, damping: 38 }} />}
-      <Icon className="nav-icon" size={17} strokeWidth={1.75} aria-hidden="true" />
-      <span className="nav-label">{item.label}</span>
+    <button className={`rail-item ${active ? 'active' : ''}`} style={{ '--tint': tintVar(t.id) } as CSSProperties} aria-current={active ? 'page' : undefined} onClick={() => onNavigate(t.open(today))}>
+      {active && <motion.span layoutId="rail-pill" className="rail-pill" transition={{ type: 'spring', stiffness: 480, damping: 38 }} />}
+      <Icon className="rail-icon" size={20} strokeWidth={1.75} aria-hidden="true" />
+      <span className="rail-tip">{t.label}</span>
     </button>
   );
 }

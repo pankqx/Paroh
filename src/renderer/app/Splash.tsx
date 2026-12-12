@@ -1,36 +1,40 @@
 import { motion } from 'motion/react';
-import { BrandMark } from '../components/BrandMark';
+import type { CSSProperties } from 'react';
 
-const WORD = 'Paroh'.split('');
+const SIZE = 15;
 
-/** The opening moment: the mark draws itself, the name settles in, then the room opens. */
+/**
+ * The 15 × 15 dot matrix the splash draws. Dots inside the P-Dot light up and a few of them glitch
+ * (flicker and jitter) before they settle; the rest stay as a faint grid. Worked out once, not per render.
+ */
+export const SPLASH_DOTS: { on: boolean; glitch: boolean; delay: number }[] = (() => {
+  const dots = [];
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      const x = c + 0.5;
+      const y = r + 0.5;
+      const bowl = Math.hypot(x - 8.5, y - 6) <= 4.5;
+      const stem = c >= 4 && c <= 6 && y >= 6 && r <= 13;
+      const on = bowl || stem;
+      const fromCentre = Math.hypot(x - 7.5, y - 7.5);
+      dots.push({ on, glitch: on && (r * 13 + c * 7) % 4 === 0, delay: on ? 0.15 + fromCentre * 0.045 : fromCentre * 0.02 });
+    }
+  }
+  return dots;
+})();
+
+/** The opening moment: a grid of dots glitches into the P-Dot, the name arrives, then the room opens. */
 export function Splash() {
   return (
-    <motion.div
-      className="splash"
-      role="status"
-      aria-label="Opening Paroh"
-      initial={{ opacity: 1 }}
-      exit={{ opacity: 0, scale: 1.04, filter: 'blur(6px)' }}
-      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-    >
-      <div className="splash-glow" aria-hidden="true" />
-      <motion.div initial={{ opacity: 0, scale: 0.86, y: 6 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}>
-        <BrandMark size={76} drawn />
-      </motion.div>
-      <h1 className="splash-word" aria-hidden="true">
-        {WORD.map((ch, i) => (
-          <motion.span key={i} initial={{ opacity: 0, y: 18, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ delay: 0.35 + i * 0.07, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
-            {ch}
-          </motion.span>
+    <motion.div className="splash" role="status" aria-label="Opening Paroh" initial={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>
+      <div className="splash-matrix" aria-hidden="true">
+        {SPLASH_DOTS.map((d, i) => (
+          <span key={i} className={`splash-dot ${d.on ? 'on' : ''} ${d.glitch ? 'glitch' : ''}`} style={{ animationDelay: `${d.delay.toFixed(2)}s` } as CSSProperties} />
         ))}
-      </h1>
-      <motion.p className="splash-tagline" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.85, duration: 0.6 }}>
-        a quiet room for your days
-      </motion.p>
-      <div className="splash-line" aria-hidden="true">
-        <span />
       </div>
+      <h1 className="splash-word">Paroh</h1>
+      <p className="splash-tagline">Personal operating system</p>
+      <p className="splash-credit">Built by K S Pankaj</p>
     </motion.div>
   );
 }

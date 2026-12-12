@@ -1,0 +1,21 @@
+import { AudioLines, BookOpen, CalendarRange, Flame, History, House, LayoutDashboard, ListChecks, Settings2, Sun, type LucideIcon } from 'lucide-react';
+import type { ToolId } from './navigation';
+
+/** One icon per tool, shared by the rail, the dock, the command palette and the Home tiles. */
+export const TOOL_ICONS: Record<ToolId, LucideIcon> = {
+  home: House,
+  today: Sun,
+  journal: BookOpen,
+  habits: Flame,
+  audio: AudioLines,
+  lookback: History,
+  boards: LayoutDashboard,
+  planner: CalendarRange,
+  tasks: ListChecks,
+  settings: Settings2,
+};
+
+/** The CSS custom property holding a tool's soft tint (tokens.css). */
+export function tintVar(id: ToolId): string {
+  return `var(--tint-${id === 'settings' ? 'home' : id})`;
+}

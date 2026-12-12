@@ -17,7 +17,12 @@ import { BoardsPage } from '../features/boards/BoardsPage';
 import { PlannerPage } from '../features/planner/PlannerPage';
 import { useEntries } from '../hooks/useEntries';
 import { useVault } from '../hooks/useVault';
-import { RecorderProvider } from './RecorderContext';
+import { AppFooter } from './AppFooter';
+import { CommandPalette } from './CommandPalette';
+import { Dock } from './Dock';
+import { sideOf, tool, toolOf, toolsOn, type Side } from './navigation';
+import { RecorderProvider, useRecorder } from './RecorderContext';
+import { SectionTabs } from './SectionTabs';
 import { Sidebar } from './Sidebar';
 import { Splash } from './Splash';
 import { TopBar } from './TopBar';
@@ -44,8 +49,23 @@ export function App() {
   const vault = useVault(useCallback(() => void refresh(), [refresh]));
   const today = toEntryDate(new Date());
   const [onboarded, setOnboarded] = useState<boolean | null>(null);
-  // On narrow screens the sidebar is a drawer behind the menu button.
+  // On narrow screens the rail is a drawer behind the menu button.
   const [navOpen, setNavOpen] = useState(false);
+  // Which side the rail shows while Home or Settings (which belong to neither) is open.
+  const [restSide, setRestSide] = useState<Side>('mind');
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  // Ctrl/Cmd+K opens the command palette from anywhere.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   useEffect(() => {
     if (!navOpen) return;
@@ -66,9 +86,20 @@ export function App() {
     (next) => {
       setView(next);
       setNavOpen(false);
+      const s = sideOf(next, today);
+      if (s) setRestSide(s);
       if (next.name !== 'editor') void refresh();
     },
-    [refresh],
+    [refresh, today],
+  );
+  const side: Side = sideOf(view, today) ?? restSide;
+  // Flipping the switch on a Mind or Make page opens the other side's first tool; on Home it only flips the rail.
+  const switchSide = useCallback(
+    (next: Side) => {
+      setRestSide(next);
+      if (sideOf(view, today) && sideOf(view, today) !== next) navigate(toolsOn(next)[0].open(today));
+    },
+    [view, today, navigate],
   );
   const openEntry = useCallback((date: string) => setView({ name: 'editor', date }), []);
   const refreshList = useCallback(() => void refresh(), [refresh]);
@@ -89,19 +120,11 @@ export function App() {
         <RecorderProvider>
           <div className={`app ${navOpen ? 'nav-open' : ''}`}>
             {navOpen && <div className="nav-backdrop" aria-hidden="true" onClick={() => setNavOpen(false)} />}
-            <Sidebar view={view} today={today} vaultPath={vault.path} onNavigate={navigate} onChooseVault={vault.choose} />
+            <Sidebar view={view} today={today} vaultPath={vault.path} onNavigate={navigate} onChooseVault={vault.choose} side={side} />
             <div className="app-body">
-              <TopBar
-                query={view.name === 'entries' ? view.query : ''}
-                navOpen={navOpen}
-                onMenu={() => setNavOpen((o) => !o)}
-                onSearch={(query) => setView({ name: 'entries', query })}
-                onNewEntry={() => {
-                  setNavOpen(false);
-                  openEntry(today);
-                }}
-              />
+              <TopBar side={side} crumb={crumbFor(view, today)} navOpen={navOpen} onMenu={() => setNavOpen((o) => !o)} onSide={switchSide} onOpenPalette={() => setPaletteOpen(true)} />
               <main className="app-main">
+                <SectionTabs view={view} today={today} onNavigate={navigate} />
                 {/* Each screen rises into place, so a change of room is felt, not just seen. */}
                 <motion.div
                   key={view.name === 'editor' ? `editor:${view.date}` : view.name}
@@ -110,11 +133,21 @@ export function App() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
                 >
-                  {view.name === 'canvas' && <CanvasPage today={today} entries={entries} loadError={error} onOpenEntry={openEntry} onEntriesChanged={refreshList} onNavigate={navigate} />}
+                  {view.name === 'canvas' && (
+                    <>
+                      <HomeCanvas today={today} entries={entries} loadError={error} onOpenEntry={openEntry} onEntriesChanged={refreshList} onNavigate={navigate} />
+                      <AppFooter today={today} vaultPath={vault.path} onNavigate={navigate} />
+                    </>
+                  )}
                   {view.name === 'prompts' && <HealingPromptsPage today={today} entryDates={entries.map((e) => e.date)} onOpenEntry={openEntry} onChanged={refreshList} />}
                   {view.name === 'chapters' && <ChaptersPage today={today} onOpenEntry={openEntry} onOpenRange={(from, to) => navigate({ name: 'entries', query: '', from, to })} />}
                   {view.name === 'horizons' && <HorizonsPage today={today} entries={entries} onOpenEntry={openEntry} />}
-                  {view.name === 'settings' && <SettingsPage onVaultChanged={refreshList} />}
+                  {view.name === 'settings' && (
+                    <>
+                      <SettingsPage onVaultChanged={refreshList} />
+                      <AppFooter today={today} vaultPath={vault.path} onNavigate={navigate} />
+                    </>
+                  )}
                   {view.name === 'habits' && <HabitsPage today={today} />}
                   {view.name === 'todo' && <TodoPage today={today} />}
                   {view.name === 'boards' && <BoardsPage today={today} />}
@@ -128,6 +161,8 @@ export function App() {
                 </motion.div>
               </main>
             </div>
+            <Dock today={today} onNavigate={navigate} />
+            {paletteOpen && <PaletteWithRecorder today={today} onClose={() => setPaletteOpen(false)} onNavigate={navigate} onSearch={(query) => navigate({ name: 'entries', query })} />}
           </div>
         </RecorderProvider>
       )}
@@ -136,3 +171,21 @@ export function App() {
 }
 
 const SPLASH_MIN_MS = 1400;
+
+/** "Mind / Today", "Make / Boards", or just "Home". */
+function crumbFor(view: View, today: string): string {
+  const t = tool(toolOf(view, today));
+  if (!t.side) return t.label;
+  return `${t.side === 'mind' ? 'Mind' : 'Make'}  /  ${t.label}`;
+}
+
+/** Home, with the voice button wired to the recorder (which only exists inside RecorderProvider). */
+function HomeCanvas(props: Omit<Parameters<typeof CanvasPage>[0], 'onVoice'>) {
+  const recorder = useRecorder();
+  return <CanvasPage {...props} onVoice={recorder.toggle} />;
+}
+
+function PaletteWithRecorder(props: Omit<Parameters<typeof CommandPalette>[0], 'onVoice'>) {
+  const recorder = useRecorder();
+  return <CommandPalette {...props} onVoice={recorder.toggle} />;
+}

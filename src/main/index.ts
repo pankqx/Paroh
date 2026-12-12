@@ -1,5 +1,6 @@
 import { app, BrowserWindow, net, protocol, safeStorage, session, shell } from 'electron';
 import { pathToFileURL } from 'node:url';
+import { readFileSync } from 'node:fs';
 import { mkdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { IPC, type VaultChange } from '../shared/ipc-contract';
@@ -14,6 +15,7 @@ import { EntryService } from './EntryService';
 import { registerDailyIpc, type DailyStores } from './ipc/daily.ipc';
 import { registerEntriesIpc } from './ipc/entries.ipc';
 import { registerVaultIpc } from './ipc/vault.ipc';
+import { appImageNeedsNoSandbox } from './linuxSandbox';
 import { ReminderScheduler } from './reminders';
 import { readSettings, resolveVaultPath } from './settings';
 import { AudioStore } from './stores/AudioStore';
@@ -27,6 +29,9 @@ import { TaskStore } from './stores/TaskStore';
 let service: EntryService;
 let stores: DailyStores;
 let notes: EditorsNoteService;
+
+// AppImage on Ubuntu 24.04+: see linuxSandbox.ts. Must run before the app is ready.
+if (appImageNeedsNoSandbox(process.platform, process.env, (path) => readFileSync(path, 'utf8'))) app.commandLine.appendSwitch('no-sandbox');
 
 // Model files reach the renderer through this read-only scheme; it must be registered before the app is ready.
 protocol.registerSchemesAsPrivileged([{ scheme: MODEL_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }]);
@@ -53,7 +58,8 @@ function createWindow(): void {
     minWidth: 960,
     minHeight: 640,
     title: 'Paroh',
-    backgroundColor: '#F3F1EA',
+    // Forest, the default palette, so the window never flashes white before the first paint.
+    backgroundColor: '#0F3B2D',
     // Hides the default File/Edit/View bar on Windows and Linux; Alt still reveals it.
     autoHideMenuBar: true,
     show: false,

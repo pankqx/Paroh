@@ -127,6 +127,13 @@ Pank asked for a much richer UI and named Lucide, Tailwind, Phosphor, shadcn/ui 
 - **Tasks and entries are read, not copied.** The month shows To-Do deadlines and the days you wrote; the year marks written days in gold. Nothing is duplicated, so nothing drifts.
 - **Multi-day plans keep one row across a week** (and one lane across the year ribbon), so they read as bars rather than repeated chips.
 
+### 2026-12-12 — Paroh 2 look and shell: Forest, Mind and Make, no glass
+- **Six palettes and three type styles replace Ivory and Midnight.** `data-palette` (forest, sage, ocean, dusk, filament, pixels) and `data-type` (calm, modern, warm) on `<html>`; `data-theme` (light or dark) is derived from the palette for the few rules that care. Forest is the default because the owner works with dark, green screens and does not want white. Saved choices migrate: Ivory becomes Sage, Midnight becomes Forest.
+- **Two sides instead of three nav groups.** Mind holds Today, Journal, Habits, Audio logs and Look back; Make holds Boards, Planner and Tasks (Notepad, Pages and Library arrive in later parts). Pages that belong together become section tabs (Today: write and prompt; Journal: calendar and entries; Look back: chapters and horizons), so no screen was rewritten to merge them.
+- **Each tool owns one soft tint** for its icon, chips and washes; body text is never tinted, and the accent marks the one thing to do.
+- **No glassmorphism.** Every surface is solid; all `backdrop-filter` and blur transitions were removed. `--surface-glass` remains only as an alias of `--surface`.
+- **Ubuntu 22.04 to 26.04 from one `.deb`.** Build on 22.04, list `t64` and pre-`t64` names as alternatives, rely on electron-builder's AppArmor profile, and test-install on all three in CI. The AppImage drops Chromium's sandbox only where AppArmor restricts user namespaces, since it cannot install a profile.
+
 ---
 
 ## Template for New Entries

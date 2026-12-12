@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Paroh 2, part 1 (look and shell). A new P-Dot logo and app icons, and an
+  opening where a grid of dots glitches into the logo. Two sides, Mind and
+  Make, with a slim tinted rail, a Mind / Make switch, Ctrl K to reach
+  anything, and a dock that only starts new things. Six colour themes
+  (Forest by default, Sage, Ocean, Dusk, Filament, Pixels) and three type
+  styles (Calm, Modern, Warm); Ivory and Midnight are retired and saved
+  choices move over. Home gets a calm hero with "your writing in orbit",
+  small tinted tiles you can hide, and a footer. No more glass or blur
+  anywhere. The .deb now installs on Ubuntu 22.04, 24.04 and 26.04, and CI
+  checks all three.
+
 - Phase 9 mobile: an Android app built with Capacitor from the same code,
   keeping the same Markdown vault in Documents/Paroh so a sync app can carry
   it to your computer. The app now fits phone screens, with a menu drawer

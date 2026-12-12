@@ -20,6 +20,8 @@ export interface SearchIndex {
   replaceTranscripts(rows: { id: string; date: string; text: string }[]): void;
   setTranscript(id: string, date: string, text: string): void;
   backlinks(date: string): Backlink[];
+  /** Entries whose `[[links]]` point at any of these lowercased targets (a page's title, say). */
+  entriesLinkingTo(keys: string[]): Backlink[];
   resolveLink(target: string): string | null;
   close(): void;
 }

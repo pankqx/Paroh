@@ -1,4 +1,4 @@
-import { AudioLines, BookOpen, CalendarRange, Flame, History, House, LayoutDashboard, ListChecks, NotebookPen, Settings2, Sun, type LucideIcon } from 'lucide-react';
+import { AudioLines, BookOpen, CalendarRange, Flame, History, House, LayoutDashboard, ListChecks, NotebookPen, FileText, Settings2, Sun, type LucideIcon } from 'lucide-react';
 import type { ToolId } from './navigation';
 
 /** One icon per tool, shared by the rail, the dock, the command palette and the Home tiles. */
@@ -10,6 +10,7 @@ export const TOOL_ICONS: Record<ToolId, LucideIcon> = {
   audio: AudioLines,
   lookback: History,
   notepad: NotebookPen,
+  pages: FileText,
   boards: LayoutDashboard,
   planner: CalendarRange,
   tasks: ListChecks,

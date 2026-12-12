@@ -29,7 +29,7 @@ The `.AppImage` cannot install an AppArmor profile, so on 24.04 and newer it sta
 
 ## Look and feel
 
-Paroh has two sides: **Mind** (Today, Journal, Habits, Audio logs, Look back) and **Make** (Notepad, Boards, Planner, Tasks), with one switch at the top to flip between them. Press **Ctrl K** anywhere to jump to a tool, start something, search your journal or change the look. The dock at the bottom only starts new things.
+Paroh has two sides: **Mind** (Today, Journal, Habits, Audio logs, Look back) and **Make** (Notepad, Pages, Boards, Planner, Tasks), with one switch at the top to flip between them. Press **Ctrl K** anywhere to jump to a tool, start something, search your journal or change the look. The dock at the bottom only starts new things.
 
 There are six colour themes (**Forest**, the default, plus Sage for daylight, Ocean, Dusk, Filament and Pixels) and three type styles (**Calm**, Modern and Warm), in the top bar and in **Settings → Appearance**. Surfaces are always solid: no glass, no blur. If you used Paroh 1, Ivory becomes Sage and Midnight becomes Forest.
 
@@ -49,6 +49,20 @@ The Notepad (Make side) is for quick notes, typed or spoken. It merges in the ea
 - Your exact words are always kept. **Original and earlier versions**, under each note, shows what you said and every version an AI tool or a restore replaced, with a Restore button for each.
 
 Each note is `<vault>/notes/<id>.md`, plain Markdown that opens in any editor. Lines the AI wrote start with `✦ `. The original dictation and earlier versions live beside it in `<vault>/.paroh/notes/<id>.json`.
+
+## Pages
+
+Pages (Make side) is for documents that grow: plans, class notes, wikis and small databases, in a nested tree you can drag to reorder.
+
+- **Type `/`** for any block: headings, to-do, bullet and numbered lists, toggle, callout, quote, divider, code, table, database, maths, 2 or 3 columns, image, a sub-page, a link to another page, or a web link. Names can have spaces (`/2 col`, `/math block`).
+- **Link pages** with `[[Page name]]`. A link to a page that does not exist yet makes it. Each page shows its **backlinks** (from pages, notes and your journal), a small **graph** of what it links to and what links to it, and an outline.
+- **Databases** are tables of records with Status, Due, Priority and Tags to start, and any properties you add (text, number, select, multi-select, date, checkbox, link). Each has **Board** (drag cards between columns), **Table**, **Calendar** (drag to a day) and **Gallery** views, with filter, sort and hidden properties per view. A database can sit inside any page and open on its own; the same database shown in two places stays in step.
+- **Maths** with KaTeX, offline: type `$x^2$` inline, or add a maths block. Click a formula to edit its LaTeX.
+- **Tabs and split view.** Ctrl-click (or the row menu) opens a page in a new tab; **Split view** shows two pages side by side.
+- **Templates**: Project, Meeting notes, Class notes, Reading list and Weekly review, plus any page you save as a template.
+- **Covers, favourites, properties and history.** Each page has a tinted cover (or a picture), optional properties, and earlier versions kept about every ten minutes while you write, each with Restore. Pages go to a **Trash** first and can come back.
+
+Each page is `<vault>/pages/<id>.md`, plain Markdown with frontmatter (title, parent, order, tint, properties). Rich blocks use forms other apps read: callouts are `> [!tip]`, toggles are `<details>`, maths is `$…$` and `$$…$$`, tables are GitHub tables, and columns are `<div data-columns>` with Markdown inside. A database in a page is one line, `<div data-database="db-…"></div>`, and its rows live in `<vault>/databases/<id>.json`. Earlier versions of a page are kept in `<vault>/.paroh/pages/<id>.json`.
 
 ## Checks
 

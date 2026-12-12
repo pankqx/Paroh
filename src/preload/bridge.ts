@@ -81,6 +81,27 @@ const api: ParohApi = {
       return () => ipcRenderer.removeListener(IPC.notesChanged, handler);
     },
   },
+  pages: {
+    list: () => ipcRenderer.invoke(IPC.pagesList),
+    load: (id) => ipcRenderer.invoke(IPC.pagesLoad, id),
+    create: (input) => ipcRenderer.invoke(IPC.pagesCreate, input),
+    save: (page) => ipcRenderer.invoke(IPC.pagesSave, page),
+    move: (id, parent, index) => ipcRenderer.invoke(IPC.pagesMove, id, parent, index),
+    setFavourite: (id, favourite) => ipcRenderer.invoke(IPC.pagesFavourite, id, favourite),
+    trash: (id) => ipcRenderer.invoke(IPC.pagesTrash, id),
+    restore: (id) => ipcRenderer.invoke(IPC.pagesRestore, id),
+    remove: (id) => ipcRenderer.invoke(IPC.pagesRemove, id),
+    duplicate: (id, asTemplate) => ipcRenderer.invoke(IPC.pagesDuplicate, id, asTemplate === true),
+    restoreVersion: (id, at) => ipcRenderer.invoke(IPC.pagesRestoreVersion, id, at),
+    backlinks: (id) => ipcRenderer.invoke(IPC.pagesBacklinks, id),
+  },
+  databases: {
+    list: () => ipcRenderer.invoke(IPC.dbList),
+    load: (id) => ipcRenderer.invoke(IPC.dbLoad, id),
+    create: (title) => ipcRenderer.invoke(IPC.dbCreate, title),
+    save: (db) => ipcRenderer.invoke(IPC.dbSave, db),
+    remove: (id) => ipcRenderer.invoke(IPC.dbRemove, id),
+  },
   quickNote: {
     open: () => ipcRenderer.invoke(IPC.quickNoteOpen),
     close: () => ipcRenderer.invoke(IPC.quickNoteClose),

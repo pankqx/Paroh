@@ -99,6 +99,10 @@ export class VaultService {
     return this.guard(() => this.index.backlinks(date));
   }
 
+  entriesLinkingTo(keys: string[]): Result<Backlink[]> {
+    return this.guard(() => this.index.entriesLinkingTo(keys));
+  }
+
   resolveLink(target: string): Result<string | null> {
     return this.guard(() => this.index.resolveLink(target));
   }

@@ -136,6 +136,32 @@ All channels are invoked from the renderer as `window.paroh.<namespace>.<method>
 | `run` | `(tool, input: NoteToolInput, tone?, model?) => Promise<Result<NoteToolResult>>` | Refused unless `notepad-ai` is on; only the title and lines go to Ollama on loopback |
 | `cancel` | `() => Promise<void>` | Stops the tool that is running |
 
+## `pages`
+
+| Method | Signature | Description |
+|---|---|---|
+| `list` | `() => Promise<Result<PageSummary[]>>` | Every page, trashed ones and templates included, with plain text, link targets and the databases it shows |
+| `load` | `(id: string) => Promise<Result<Page>>` | Markdown body, frontmatter and version history |
+| `create` | `(input?: PageInput) => Promise<Result<Page>>` | Added at the end of its parent's pages |
+| `save` | `(page: Page) => Promise<Result<Page>>` | Title, body, cover, properties; keeps a version when due. Parent, order and trash are ignored here |
+| `move` | `(id, parent: string \| null, index: number) => Promise<Result<Page>>` | Refuses to move a page inside itself |
+| `setFavourite` | `(id, on: boolean) => Promise<Result<Page>>` | |
+| `trash` / `restore` | `(id) => Promise<Result<void>>` | Trash takes the pages inside along; restore brings back those trashed with it |
+| `remove` | `(id) => Promise<Result<void>>` | Only from the trash; deletes the page, its pages and their history |
+| `duplicate` | `(id, asTemplate?: boolean) => Promise<Result<Page>>` | A copy, or a template made from the page |
+| `restoreVersion` | `(id, at: string) => Promise<Result<Page>>` | Keeps the current text as a version first |
+| `backlinks` | `(id) => Promise<Result<PageBacklink[]>>` | Pages, notes and journal entries that link here |
+
+## `databases`
+
+| Method | Signature | Description |
+|---|---|---|
+| `list` | `() => Promise<Result<DatabaseSummary[]>>` | Id, title, row count, last change |
+| `load` | `(id) => Promise<Result<Database>>` | Properties, views and rows |
+| `create` | `(title?: string) => Promise<Result<Database>>` | Starts with Status, Due, Priority and Tags and the four views |
+| `save` | `(db: Database) => Promise<Result<Database>>` | Replaces the whole database after checking its limits |
+| `remove` | `(id) => Promise<Result<void>>` | A page that showed it then says it can't be opened |
+
 ## `quickNote`
 
 | Method | Signature | Description |

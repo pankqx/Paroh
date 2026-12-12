@@ -1,41 +1,116 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 
-export type ThemePreference = 'light' | 'dark' | 'system';
+/**
+ * Appearance: a colour palette and a type style. Both are per-device choices (like a reading lamp),
+ * so they live in localStorage rather than the vault, and are applied to <html> before the first render
+ * so there is never a flash of the wrong look.
+ */
+export type Palette = 'forest' | 'sage' | 'ocean' | 'dusk' | 'filament' | 'pixels';
+export type TypeStyle = 'calm' | 'modern' | 'warm';
+/** Light or dark, derived from the palette for the few rules that care (and the OS title bar). */
 export type Theme = 'light' | 'dark';
 
-const KEY = 'paroh.theme';
+export interface PaletteInfo {
+  id: Palette;
+  label: string;
+  mode: Theme;
+  description: string;
+  /** Ground, text and accent: drawn as the little swatch in pickers. */
+  swatch: [string, string, string];
+}
+
+export const PALETTES: PaletteInfo[] = [
+  { id: 'forest', label: 'Forest', mode: 'dark', description: 'Deep green, mint text, a soft lime light.', swatch: ['#0f3b2d', '#e9f3ec', '#c6ec8c'] },
+  { id: 'sage', label: 'Sage', mode: 'light', description: 'For daylight: pale sage paper, never pure white.', swatch: ['#dfe8de', '#16301f', '#2d6a4b'] },
+  { id: 'ocean', label: 'Ocean', mode: 'dark', description: 'Deep teal with sea-glass green.', swatch: ['#0c2d34', '#e3f1f1', '#86dccd'] },
+  { id: 'dusk', label: 'Dusk', mode: 'dark', description: 'Soft indigo night with lavender.', swatch: ['#1c1a30', '#eeedf8', '#bba9ff'] },
+  { id: 'filament', label: 'Filament', mode: 'dark', description: 'Violet night with rays of light from below.', swatch: ['#08060d', '#f7f2ff', '#ff7fe3'] },
+  { id: 'pixels', label: 'Pixels', mode: 'dark', description: 'Arcade black, a fine grid, pixel headings.', swatch: ['#060606', '#f4f4f4', '#ff7a52'] },
+];
+
+export interface TypeStyleInfo {
+  id: TypeStyle;
+  label: string;
+  description: string;
+  /** CSS font-family used to draw the "Aa" sample. */
+  sample: string;
+}
+
+export const TYPE_STYLES: TypeStyleInfo[] = [
+  { id: 'calm', label: 'Calm', description: 'Instrument Serif titles, Geist text.', sample: "'Instrument Serif', Georgia, serif" },
+  { id: 'modern', label: 'Modern', description: 'Sora for everything, soft and geometric.', sample: "'Sora Variable', 'Sora', sans-serif" },
+  { id: 'warm', label: 'Warm', description: 'Fraunces titles, Inter text.', sample: "'Fraunces Variable', Georgia, serif" },
+];
+
+export const DEFAULT_PALETTE: Palette = 'forest';
+export const DEFAULT_TYPE: TypeStyle = 'calm';
+
+const PALETTE_KEY = 'paroh.palette';
+const TYPE_KEY = 'paroh.type';
+/** Paroh 1 stored 'light' or 'dark' here (Ivory and Midnight, now retired). */
+const LEGACY_THEME_KEY = 'paroh.theme';
+
 const listeners = new Set<() => void>();
-const darkQuery = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
-/** A per-device choice (like a reading lamp), so it lives in localStorage rather than the vault. */
-export function readPreference(): ThemePreference {
+function isPalette(v: unknown): v is Palette {
+  return PALETTES.some((p) => p.id === v);
+}
+function isTypeStyle(v: unknown): v is TypeStyle {
+  return TYPE_STYLES.some((t) => t.id === v);
+}
+
+function read(key: string): string | null {
   try {
-    const v = localStorage.getItem(KEY);
-    return v === 'light' || v === 'dark' ? v : 'system';
+    return localStorage.getItem(key);
   } catch {
-    // Storage can be blocked (private window); following the system is the safe default.
-    return 'system';
+    // Storage can be blocked (private window); the defaults are the safe answer.
+    return null;
   }
 }
 
-export function resolveTheme(pref: ThemePreference): Theme {
-  if (pref !== 'system') return pref;
-  return darkQuery?.matches ? 'dark' : 'light';
+/** The saved palette. Someone who picked Ivory (light) in Paroh 1 lands on Sage, the daylight palette. */
+export function readPalette(): Palette {
+  const saved = read(PALETTE_KEY);
+  if (isPalette(saved)) return saved;
+  if (read(LEGACY_THEME_KEY) === 'light') return 'sage';
+  return DEFAULT_PALETTE;
 }
 
-/** Sets `data-theme` on <html>; called before the first render so there is never a flash of the wrong theme. */
-export function applyTheme(pref: ThemePreference = readPreference()): void {
-  document.documentElement.dataset.theme = resolveTheme(pref);
+export function readTypeStyle(): TypeStyle {
+  const saved = read(TYPE_KEY);
+  return isTypeStyle(saved) ? saved : DEFAULT_TYPE;
 }
 
-export function setPreference(pref: ThemePreference): void {
+export function paletteMode(palette: Palette): Theme {
+  return PALETTES.find((p) => p.id === palette)?.mode ?? 'dark';
+}
+
+/** Writes the three switches tokens.css reads. Called before the first render and on every change. */
+export function applyAppearance(palette: Palette = readPalette(), type: TypeStyle = readTypeStyle()): void {
+  const root = document.documentElement;
+  root.dataset.palette = palette;
+  root.dataset.theme = paletteMode(palette);
+  root.dataset.type = type;
+}
+
+function save(key: string, value: string): void {
   try {
-    if (pref === 'system') localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, pref);
+    localStorage.setItem(key, value);
+    localStorage.removeItem(LEGACY_THEME_KEY);
   } catch {
-    // Not persisted, but the theme still changes for this session.
+    // Not persisted, but the look still changes for this session.
   }
-  applyTheme(pref);
+}
+
+export function setPalette(palette: Palette): void {
+  save(PALETTE_KEY, palette);
+  applyAppearance(palette, readTypeStyle());
+  listeners.forEach((l) => l());
+}
+
+export function setTypeStyle(type: TypeStyle): void {
+  save(TYPE_KEY, type);
+  applyAppearance(readPalette(), type);
   listeners.forEach((l) => l());
 }
 
@@ -44,17 +119,8 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-export function useTheme(): { preference: ThemePreference; theme: Theme; setPreference: (p: ThemePreference) => void } {
-  const preference = useSyncExternalStore(subscribe, readPreference);
-  // Follow the OS live while the preference is "system".
-  useEffect(() => {
-    if (!darkQuery || preference !== 'system') return;
-    const onChange = () => {
-      applyTheme('system');
-      listeners.forEach((l) => l());
-    };
-    darkQuery.addEventListener('change', onChange);
-    return () => darkQuery.removeEventListener('change', onChange);
-  }, [preference]);
-  return { preference, theme: resolveTheme(preference), setPreference };
+export function useAppearance(): { palette: Palette; type: TypeStyle; setPalette: (p: Palette) => void; setTypeStyle: (t: TypeStyle) => void } {
+  const palette = useSyncExternalStore(subscribe, readPalette);
+  const type = useSyncExternalStore(subscribe, readTypeStyle);
+  return { palette, type, setPalette, setTypeStyle };
 }

@@ -28,6 +28,11 @@ import type { LifeStory } from '../../src/shared/types/LifeStory';
 import { SettingsPage } from '../../src/renderer/features/settings/SettingsPage';
 import { OnboardingPage } from '../../src/renderer/features/onboarding/OnboardingPage';
 import { HealingPromptsPage } from '../../src/renderer/features/healing/HealingPromptsPage';
+import { TopBar } from '../../src/renderer/app/TopBar';
+import { CommandPalette } from '../../src/renderer/app/CommandPalette';
+import { Dock } from '../../src/renderer/app/Dock';
+import { SectionTabs } from '../../src/renderer/app/SectionTabs';
+import { AppFooter } from '../../src/renderer/app/AppFooter';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const plannerData: PlannerData = {
@@ -194,6 +199,15 @@ describe('accessibility (axe-core)', () => {
   it('Sidebar has no violations', async () => {
     const noop = () => {};
     expect(await violations(<Sidebar view={{ name: 'canvas' }} today="2026-10-02" vaultPath="/home/me/Paroh" onNavigate={noop} onChooseVault={noop} />)).toEqual([]);
+  });
+
+  it('Paroh 2 shell has no violations: top bar, section tabs, dock, command palette, footer', async () => {
+    const noop = () => {};
+    expect(await violations(<TopBar side="mind" crumb="Mind  /  Today" navOpen={false} onMenu={noop} onSide={noop} onOpenPalette={noop} />, 'div')).toEqual([]);
+    expect(await violations(<SectionTabs view={{ name: 'calendar' }} today="2026-10-02" onNavigate={noop} />)).toEqual([]);
+    expect(await violations(<Dock today="2026-10-02" onNavigate={noop} />)).toEqual([]);
+    expect(await violations(<CommandPalette today="2026-10-02" onClose={noop} onNavigate={noop} onSearch={noop} onVoice={noop} />)).toEqual([]);
+    expect(await violations(<AppFooter today="2026-10-02" vaultPath="/home/me/Paroh" onNavigate={noop} />, 'div')).toEqual([]);
   });
 
   it('Calendar and All Entries pages have no violations', async () => {

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { AI_FEATURES } from '../../../shared/aiFeatures';
 import type { SettingsView } from '../../../shared/ipc-contract';
 import { SupportLine } from '../../components/SupportLine';
-import { ThemeToggle } from '../../components/ThemeToggle';
+import { AppearancePicker } from '../../components/AppearancePicker';
 import { chooseVaultFolder } from '../../hooks/useVault';
 import { ApiKeyField, SpeechModelPanel } from './AiFeatureDetails';
 
@@ -88,10 +88,8 @@ export function SettingsPage({ onVaultChanged }: Props) {
         <h2 className="card-title" id="set-look">
           Appearance
         </h2>
-        <p className="small muted">Ivory for daylight, Midnight for late pages, or follow this device. Saved on this device only.</p>
-        <div className="settings-theme">
-          <ThemeToggle id="settings-theme" />
-        </div>
+        <p className="small muted">Six colour themes and three type styles. Forest is easy on the eyes for long evenings; Sage is the daylight one. Saved on this device only.</p>
+        <AppearancePicker />
       </section>
 
       <section className="card settings-section" aria-labelledby="set-vault">

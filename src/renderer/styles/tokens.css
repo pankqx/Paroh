@@ -1,78 +1,29 @@
 /*
- * Paroh design tokens (docs/design-system.md). Two themes share one set of semantic names:
- * components use `--bg`, `--surface`, `--text`… and never a raw colour, so both themes stay in step.
- * The older `--canvas-*` / `--editor-*` names map onto the semantic ones below.
+ * Paroh design tokens (docs/design-system.md).
+ * Components use semantic names (`--bg`, `--surface`, `--text`, `--accent`…) and never a raw colour,
+ * so every palette and type style stays in step.
+ *
+ * Three switches live on <html>, set by app/theme.ts before the first paint:
+ *   data-palette  forest (default) | sage | ocean | dusk | filament | pixels
+ *   data-theme    dark | light      (derived from the palette, for the few rules that care)
+ *   data-type     calm (default) | modern | warm
+ *
+ * House rules: surfaces are always solid (no glass, no blur); lime-like `--accent` marks the one thing to do;
+ * each tool owns one soft tint (`--tint-*`) for its icon, chips and washes, never for body text.
  */
+
+/* Shared: type scale, spacing, radius, motion, tool tints, legacy names. */
 :root {
-  color-scheme: light;
-
-  /* Ivory — the light theme: warm paper, deep ink, an ember accent with a little gold. */
-  --bg: #f4efe6;
-  --bg-glow-1: rgba(226, 150, 92, 0.16);
-  --bg-glow-2: rgba(176, 138, 62, 0.1);
-  --surface: #fffdf9;
-  --surface-2: #faf6ee;
-  --surface-3: #f1ebdf;
-  --surface-glass: rgba(255, 253, 249, 0.72);
-  --border: rgba(52, 41, 22, 0.1);
-  --border-strong: rgba(52, 41, 22, 0.18);
-  --hairline-light: rgba(255, 255, 255, 0.9);
-  --text: #1b1813;
-  --text-2: #5d564a;
-  --text-3: #746c5d;
-  --ink: #1b1813;
-  --ink-2: #3a342a;
-  --on-ink: #fbf7ee;
-  --accent: #b04b20;
-  --accent-hover: #963e18;
-  --accent-bright: #e2793d;
-  --accent-soft: rgba(176, 75, 32, 0.1);
-  --accent-ring: rgba(196, 86, 42, 0.28);
-  --gold: #a9822f;
-  --gold-soft: rgba(169, 130, 47, 0.12);
-  --success: #3f7d52;
-  --success-soft: rgba(63, 125, 82, 0.12);
-  --danger: #b4462f;
-  --danger-soft: rgba(180, 70, 47, 0.1);
-  --warning-bg: #fcf0e0;
-  --warning-text: #7a4a14;
-  --highlight: #fbe1cc;
-  --dot: rgba(52, 41, 22, 0.1);
-
-  /* The deliberately dark "night" cards (daily opener, healing prompt) — dark in both themes. */
-  --night-bg: #191713;
-  --night-bg-2: #24211b;
-  --night-text: #f5efe2;
-  --night-text-2: rgba(245, 239, 226, 0.72);
-  --night-border: rgba(255, 240, 210, 0.12);
-
-  --shadow-xs: 0 1px 1px rgba(52, 41, 22, 0.04);
-  --shadow-card: 0 1px 2px rgba(52, 41, 22, 0.05), 0 4px 14px -6px rgba(52, 41, 22, 0.08);
-  --shadow-card-hover: 0 2px 4px rgba(52, 41, 22, 0.05), 0 16px 32px -12px rgba(52, 41, 22, 0.18);
-  --shadow-popover: 0 12px 32px -8px rgba(40, 30, 15, 0.22), 0 2px 6px rgba(40, 30, 15, 0.08);
-  --shadow-button: 0 1px 2px rgba(27, 24, 19, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-
-  /* Tags and moods */
-  --tag-neutral-bg: rgba(52, 41, 22, 0.06);
-  --tag-neutral-text: #5d564a;
-  --mood-low: #c2513f;
-  --mood-sad: #d98a4a;
-  --mood-meh: #c9a94a;
-  --mood-ok: #8fae6e;
-  --mood-good: #4c8a5e;
-
-  /* Type */
-  --font-sans: 'Inter Variable', 'Inter', -apple-system, 'Segoe UI', sans-serif;
-  --font-serif: 'Fraunces Variable', 'Fraunces', Georgia, 'Times New Roman', serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'Courier New', monospace;
-  --text-display: 500 52px/1.04 var(--font-serif);
-  --text-hero: 500 40px/1.12 var(--font-serif);
-  --text-h1: 500 34px/1.15 var(--font-serif);
+  /* Type: families come from the type style below. */
+  --text-display: var(--display-weight) 52px/1.04 var(--font-display);
+  --text-hero: var(--display-weight) 40px/1.12 var(--font-display);
+  --text-h1: var(--display-weight) 34px/1.15 var(--font-display);
   --text-h2: 600 19px/1.3 var(--font-sans);
   --text-h3: 600 15px/1.4 var(--font-sans);
   --text-body: 400 15.5px/1.6 var(--font-sans);
   --text-small: 400 13.5px/1.5 var(--font-sans);
-  --text-micro: 500 11.5px/1.4 var(--font-sans);
+  --text-micro: 500 12px/1.4 var(--font-sans);
+  --font-mono: 'Geist Mono Variable', 'JetBrains Mono', ui-monospace, 'Courier New', monospace;
 
   /* Spacing, 4px base */
   --space-1: 4px;
@@ -87,8 +38,8 @@
   --space-16: 64px;
 
   /* Radius */
-  --radius-sm: 8px;
-  --radius-md: 14px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
   --radius-lg: 22px;
   --radius-xl: 28px;
   --radius-full: 999px;
@@ -100,7 +51,22 @@
   --dur: 240ms;
   --dur-slow: 520ms;
 
-  /* Legacy names, kept so every screen picks up both themes. */
+  /* Tool tints (pastels for the dark palettes; Sage swaps in deeper ones). Text on a filled tint uses --tint-on. */
+  --tint-home: #bfe8d4;
+  --tint-today: #f2c98d;
+  --tint-journal: #f2b5c4;
+  --tint-habits: #c6ec8c;
+  --tint-audio: #9fd3f0;
+  --tint-lookback: #c9b8ff;
+  --tint-notepad: #f6b89c;
+  --tint-pages: #86dccd;
+  --tint-boards: #f1e08f;
+  --tint-planner: #efa8c8;
+  --tint-tasks: #a9e5b8;
+  --tint-library: #a8d3e6;
+  --tint-on: #10261d;
+
+  /* Legacy names, kept so every screen picks up every palette. */
   --canvas-bg: var(--bg);
   --canvas-dot: var(--dot);
   --canvas-surface: var(--surface);
@@ -109,9 +75,9 @@
   --canvas-text-secondary: var(--text-2);
   --canvas-contrast-bg: var(--night-bg);
   --canvas-contrast-text: var(--night-text);
-  --canvas-sidebar-bg: var(--surface-glass);
-  --canvas-sidebar-active: var(--ink);
-  --canvas-sidebar-active-text: var(--on-ink);
+  --canvas-sidebar-bg: var(--surface);
+  --canvas-sidebar-active: var(--accent);
+  --canvas-sidebar-active-text: var(--on-accent);
   --editor-bg: var(--bg);
   --editor-surface: var(--surface);
   --editor-text-primary: var(--text);
@@ -120,57 +86,300 @@
   --editor-quote-border: var(--accent);
 }
 
-/* Midnight — the dark theme: warm black, candle-lit text, a brighter ember and real gold. */
-:root[data-theme='dark'] {
+/* ---------------------------------------------------------------- palettes */
+
+/* Forest, the default: deep green ground, mint text, a soft lime light. */
+:root {
   color-scheme: dark;
-
-  --bg: #0c0b09;
-  --bg-glow-1: rgba(240, 138, 79, 0.1);
-  --bg-glow-2: rgba(216, 180, 106, 0.07);
-  --surface: #15130f;
-  --surface-2: #1c1914;
-  --surface-3: #25211a;
-  --surface-glass: rgba(21, 19, 15, 0.72);
-  --border: rgba(255, 238, 205, 0.08);
-  --border-strong: rgba(255, 238, 205, 0.15);
-  --hairline-light: rgba(255, 238, 205, 0.06);
-  --text: #f3ede1;
-  --text-2: #b1a895;
-  --text-3: #8c8373;
-  --ink: #f3ede1;
+  --bg: #0f3b2d;
+  --bg-glow-1: rgba(198, 236, 140, 0.11);
+  --bg-glow-2: rgba(134, 220, 205, 0.08);
+  --bg-rule: rgba(233, 243, 236, 0.045);
+  --surface: #134535;
+  --surface-2: #174b3a;
+  --surface-3: #1c5341;
+  /* Kept for older rules; Paroh never uses see-through panels, so it is solid. */
+  --surface-glass: var(--surface);
+  --border: rgba(233, 243, 236, 0.12);
+  --border-strong: rgba(233, 243, 236, 0.22);
+  --hairline-light: rgba(233, 243, 236, 0.06);
+  --text: #e9f3ec;
+  --text-2: #b9d3c4;
+  --text-3: #9dbcaa;
+  --ink: #e9f3ec;
   --ink-2: #ffffff;
-  --on-ink: #15130f;
-  --accent: #f08a4f;
-  --accent-hover: #ff9c63;
-  --accent-bright: #ff9c63;
-  --accent-soft: rgba(240, 138, 79, 0.13);
-  --accent-ring: rgba(240, 138, 79, 0.35);
-  --gold: #d8b46a;
-  --gold-soft: rgba(216, 180, 106, 0.13);
-  --success: #6dbb85;
-  --success-soft: rgba(109, 187, 133, 0.14);
-  --danger: #ec7a62;
-  --danger-soft: rgba(236, 122, 98, 0.12);
-  --warning-bg: #2b2114;
-  --warning-text: #f0c48a;
-  --highlight: rgba(240, 138, 79, 0.28);
-  --dot: rgba(255, 238, 205, 0.06);
+  --on-ink: #0f3b2d;
+  --accent: #c6ec8c;
+  --accent-hover: #d6f3a8;
+  --accent-bright: #d6f3a8;
+  --accent-soft: rgba(198, 236, 140, 0.14);
+  --accent-ring: rgba(198, 236, 140, 0.35);
+  --on-accent: #0f3b2d;
+  --gold: #f2c98d;
+  --gold-soft: rgba(242, 201, 141, 0.14);
+  --success: #a9e5b8;
+  --success-soft: rgba(169, 229, 184, 0.14);
+  --danger: #f4a99d;
+  --danger-soft: rgba(244, 169, 157, 0.14);
+  --warning-bg: #3b4322;
+  --warning-text: #f1e08f;
+  --highlight: rgba(198, 236, 140, 0.26);
+  --dot: rgba(233, 243, 236, 0.07);
 
-  --night-bg: #1a1814;
-  --night-bg-2: #26221b;
-  --night-border: rgba(216, 180, 106, 0.2);
+  /* The deliberately darker "night" cards (daily opener, healing prompt). */
+  --night-bg: #0b2f24;
+  --night-bg-2: #113a2d;
+  --night-text: #e9f3ec;
+  --night-text-2: rgba(233, 243, 236, 0.74);
+  --night-border: rgba(233, 243, 236, 0.13);
+  --night-accent: #f2c98d;
 
-  --shadow-xs: 0 1px 1px rgba(0, 0, 0, 0.3);
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -12px rgba(0, 0, 0, 0.6);
-  --shadow-card-hover: 0 2px 4px rgba(0, 0, 0, 0.4), 0 20px 40px -16px rgba(0, 0, 0, 0.8);
-  --shadow-popover: 0 16px 40px -8px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.4);
-  --shadow-button: 0 1px 2px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  --shadow-xs: 0 1px 1px rgba(0, 0, 0, 0.18);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.18), 0 10px 26px -14px rgba(0, 0, 0, 0.45);
+  --shadow-card-hover: 0 2px 4px rgba(0, 0, 0, 0.2), 0 22px 40px -18px rgba(0, 0, 0, 0.6);
+  --shadow-popover: 0 18px 44px -10px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.25);
+  --shadow-button: 0 1px 2px rgba(0, 0, 0, 0.25);
 
-  --tag-neutral-bg: rgba(255, 238, 205, 0.07);
-  --tag-neutral-text: #c7bead;
-  --mood-low: #e0705c;
-  --mood-sad: #e89a5c;
-  --mood-meh: #d9bd5e;
-  --mood-ok: #a4c482;
-  --mood-good: #6dbb85;
+  --tag-neutral-bg: rgba(233, 243, 236, 0.08);
+  --tag-neutral-text: #c9ddd1;
+  --mood-low: #c9b8ff;
+  --mood-sad: #9fd3f0;
+  --mood-meh: #f1e08f;
+  --mood-ok: #a9e5b8;
+  --mood-good: #c6ec8c;
+}
+
+/* Sage: the daytime palette. Pale sage paper, never pure white. */
+:root[data-palette='sage'] {
+  color-scheme: light;
+  --bg: #dfe8de;
+  --bg-glow-1: rgba(45, 106, 75, 0.1);
+  --bg-glow-2: rgba(169, 105, 47, 0.07);
+  --bg-rule: rgba(22, 48, 31, 0.05);
+  --surface: #eaf0e8;
+  --surface-2: #e3ebe1;
+  --surface-3: #d5e0d4;
+  --border: rgba(22, 48, 31, 0.12);
+  --border-strong: rgba(22, 48, 31, 0.22);
+  --hairline-light: rgba(255, 255, 255, 0.5);
+  --text: #16301f;
+  --text-2: #3d5546;
+  --text-3: #4f6758;
+  --ink: #16301f;
+  --ink-2: #0c1f13;
+  --on-ink: #eef4ec;
+  --accent: #2d6a4b;
+  --accent-hover: #24583e;
+  --accent-bright: #3f8a63;
+  --accent-soft: rgba(45, 106, 75, 0.12);
+  --accent-ring: rgba(45, 106, 75, 0.28);
+  --on-accent: #eef4ec;
+  --gold: #8f5a26;
+  --gold-soft: rgba(143, 90, 38, 0.12);
+  --success: #2f7a4f;
+  --success-soft: rgba(47, 122, 79, 0.12);
+  --danger: #a8402b;
+  --danger-soft: rgba(168, 64, 43, 0.1);
+  --warning-bg: #efe7cc;
+  --warning-text: #6b4b14;
+  --highlight: #cfe5c4;
+  --dot: rgba(22, 48, 31, 0.08);
+  --night-bg: #0f3b2d;
+  --night-bg-2: #134535;
+  --night-text: #e9f3ec;
+  --night-text-2: rgba(233, 243, 236, 0.74);
+  --night-border: rgba(233, 243, 236, 0.13);
+  --shadow-xs: 0 1px 1px rgba(22, 48, 31, 0.05);
+  --shadow-card: 0 1px 2px rgba(22, 48, 31, 0.06), 0 6px 16px -8px rgba(22, 48, 31, 0.12);
+  --shadow-card-hover: 0 2px 4px rgba(22, 48, 31, 0.06), 0 16px 32px -14px rgba(22, 48, 31, 0.22);
+  --shadow-popover: 0 14px 34px -10px rgba(22, 48, 31, 0.28), 0 2px 6px rgba(22, 48, 31, 0.08);
+  --shadow-button: 0 1px 2px rgba(22, 48, 31, 0.18);
+  --tag-neutral-bg: rgba(22, 48, 31, 0.07);
+  --tag-neutral-text: #3d5546;
+  --mood-low: #6a55c4;
+  --mood-sad: #2f7fae;
+  --mood-meh: #8a6d0e;
+  --mood-ok: #3f8a63;
+  --mood-good: #2d6a4b;
+  --tint-home: #2f7a5a;
+  --tint-today: #8f5a26;
+  --tint-journal: #a64462;
+  --tint-habits: #4f7d16;
+  --tint-audio: #2a6f99;
+  --tint-lookback: #5f4bb5;
+  --tint-notepad: #a84f30;
+  --tint-pages: #1d7a6a;
+  --tint-boards: #7d6608;
+  --tint-planner: #a23f70;
+  --tint-tasks: #2a7a48;
+  --tint-library: #2c6684;
+  --tint-on: #ffffff;
+}
+
+/* Ocean: deep teal with sea-glass green. */
+:root[data-palette='ocean'] {
+  --bg: #0c2d34;
+  --bg-glow-1: rgba(134, 220, 205, 0.1);
+  --bg-glow-2: rgba(240, 194, 125, 0.06);
+  --bg-rule: rgba(227, 241, 241, 0.045);
+  --surface: #10373f;
+  --surface-2: #133e47;
+  --surface-3: #17464f;
+  --border: rgba(227, 241, 241, 0.12);
+  --border-strong: rgba(227, 241, 241, 0.22);
+  --text: #e3f1f1;
+  --text-2: #b6d2d3;
+  --text-3: #97b8ba;
+  --ink: #e3f1f1;
+  --on-ink: #0c2d34;
+  --accent: #86dccd;
+  --accent-hover: #a2e6da;
+  --accent-bright: #a2e6da;
+  --accent-soft: rgba(134, 220, 205, 0.14);
+  --accent-ring: rgba(134, 220, 205, 0.35);
+  --on-accent: #0c2d34;
+  --gold: #f0c27d;
+  --highlight: rgba(134, 220, 205, 0.26);
+  --dot: rgba(227, 241, 241, 0.07);
+  --night-bg: #08232a;
+  --night-bg-2: #0e3038;
+  --night-text: #e3f1f1;
+  --night-border: rgba(227, 241, 241, 0.13);
+  --tag-neutral-bg: rgba(227, 241, 241, 0.08);
+  --tag-neutral-text: #c4dcdc;
+}
+
+/* Dusk: soft indigo night with lavender, for late writing. */
+:root[data-palette='dusk'] {
+  --bg: #1c1a30;
+  --bg-glow-1: rgba(187, 169, 255, 0.12);
+  --bg-glow-2: rgba(244, 185, 169, 0.07);
+  --bg-rule: rgba(238, 237, 248, 0.045);
+  --surface: #24213d;
+  --surface-2: #2a2746;
+  --surface-3: #312e50;
+  --border: rgba(238, 237, 248, 0.12);
+  --border-strong: rgba(238, 237, 248, 0.22);
+  --text: #eeedf8;
+  --text-2: #c8c5e2;
+  --text-3: #aaa6cc;
+  --ink: #eeedf8;
+  --on-ink: #1c1a30;
+  --accent: #bba9ff;
+  --accent-hover: #cdbfff;
+  --accent-bright: #cdbfff;
+  --accent-soft: rgba(187, 169, 255, 0.15);
+  --accent-ring: rgba(187, 169, 255, 0.38);
+  --on-accent: #1c1a30;
+  --gold: #f4b9a9;
+  --highlight: rgba(187, 169, 255, 0.28);
+  --dot: rgba(238, 237, 248, 0.07);
+  --night-bg: #15132a;
+  --night-bg-2: #1e1b36;
+  --night-text: #eeedf8;
+  --night-border: rgba(238, 237, 248, 0.13);
+  --tag-neutral-bg: rgba(238, 237, 248, 0.08);
+  --tag-neutral-text: #d2d0e8;
+}
+
+/* Filament: violet night with thin rays of light rising from below. */
+:root[data-palette='filament'] {
+  --bg: #08060d;
+  --bg-glow-1: rgba(255, 127, 227, 0.16);
+  --bg-glow-2: rgba(154, 107, 255, 0.1);
+  --bg-rule: rgba(255, 160, 235, 0.07);
+  --surface: #1a1428;
+  --surface-2: #201930;
+  --surface-3: #271f3a;
+  --border: rgba(255, 255, 255, 0.11);
+  --border-strong: rgba(255, 255, 255, 0.2);
+  --text: #f7f2ff;
+  --text-2: #d0c7e4;
+  --text-3: #b0a6c7;
+  --ink: #f7f2ff;
+  --on-ink: #08060d;
+  --accent: #ff7fe3;
+  --accent-hover: #ff9eea;
+  --accent-bright: #ff9eea;
+  --accent-soft: rgba(255, 127, 227, 0.14);
+  --accent-ring: rgba(255, 127, 227, 0.36);
+  --on-accent: #08060d;
+  --gold: #c6a6ff;
+  --highlight: rgba(255, 127, 227, 0.26);
+  --dot: rgba(255, 255, 255, 0.06);
+  --night-bg: #120d1d;
+  --night-bg-2: #1a1328;
+  --night-text: #f7f2ff;
+  --night-border: rgba(255, 255, 255, 0.12);
+  --tag-neutral-bg: rgba(255, 255, 255, 0.07);
+  --tag-neutral-text: #d9d1ec;
+}
+
+/* Pixels: arcade black, a fine grid, square corners and pixel headings. */
+:root[data-palette='pixels'] {
+  --bg: #060606;
+  --bg-glow-1: rgba(255, 122, 82, 0.08);
+  --bg-glow-2: rgba(61, 220, 151, 0.06);
+  --bg-rule: rgba(255, 255, 255, 0.06);
+  --surface: #121212;
+  --surface-2: #181818;
+  --surface-3: #202020;
+  --border: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.24);
+  --text: #f4f4f4;
+  --text-2: #c6c6c6;
+  --text-3: #a3a3a3;
+  --ink: #f4f4f4;
+  --on-ink: #060606;
+  --accent: #ff7a52;
+  --accent-hover: #ff9574;
+  --accent-bright: #ff9574;
+  --accent-soft: rgba(255, 122, 82, 0.15);
+  --accent-ring: rgba(255, 122, 82, 0.38);
+  --on-accent: #060606;
+  --gold: #ffd166;
+  --success: #3ddc97;
+  --highlight: rgba(255, 122, 82, 0.28);
+  --dot: rgba(255, 255, 255, 0.06);
+  --night-bg: #0b0b0b;
+  --night-bg-2: #141414;
+  --night-text: #f4f4f4;
+  --night-border: rgba(255, 255, 255, 0.14);
+  --tag-neutral-bg: rgba(255, 255, 255, 0.08);
+  --tag-neutral-text: #d4d4d4;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+}
+
+/* ------------------------------------------------------------- type styles */
+
+/* Calm, the default: Instrument Serif for what you read slowly, Geist for what you scan. */
+:root {
+  --font-sans: 'Geist Variable', 'Geist', 'Inter Variable', system-ui, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --display-weight: 400;
+  --display-tracking: -0.01em;
+  /* Big titles only; Pixels swaps this for its pixel font and keeps quotes readable. */
+  --font-display: var(--font-serif);
+}
+:root[data-type='modern'] {
+  --font-sans: 'Sora Variable', 'Sora', system-ui, sans-serif;
+  --font-serif: 'Sora Variable', 'Sora', system-ui, sans-serif;
+  --display-weight: 600;
+  --display-tracking: -0.035em;
+}
+:root[data-type='warm'] {
+  --font-sans: 'Inter Variable', 'Inter', system-ui, sans-serif;
+  --font-serif: 'Fraunces Variable', 'Fraunces', Georgia, serif;
+  --display-weight: 500;
+  --display-tracking: -0.02em;
+}
+/* Pixels puts its big titles in pixels, whatever the type style; quotes and prompts stay readable. */
+:root[data-palette='pixels'] {
+  --font-display: 'Silkscreen', ui-monospace, monospace;
+  --font-serif: var(--font-sans);
+  --display-weight: 400;
+  --display-tracking: 0;
 }

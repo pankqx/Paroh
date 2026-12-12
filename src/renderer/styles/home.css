@@ -7,7 +7,7 @@
 @media (max-width: 900px) { .canvas-grid, .canvas-row { grid-template-columns: 1fr; } }
 
 .home-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-6); flex-wrap: wrap; padding-top: var(--space-2); }
-.home-title { margin: 0; font: 400 46px/1.05 var(--font-serif); letter-spacing: -0.03em; font-variation-settings: 'opsz' 144, 'SOFT' 40; }
+.home-title { margin: 0; font: var(--display-weight) clamp(46px, 5.6vw, 84px)/1 var(--font-display); letter-spacing: var(--display-tracking); font-variation-settings: 'opsz' 144, 'SOFT' 40; }
 .home-stats { display: flex; gap: var(--space-2); margin: 0; }
 .home-stat { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; column-gap: var(--space-2); align-items: center; padding: var(--space-2) var(--space-4) var(--space-2) var(--space-3); border-radius: 14px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-xs); color: var(--accent); }
 .home-stat svg { grid-row: 1 / 3; }
@@ -16,7 +16,7 @@
 
 .home-section { display: flex; flex-direction: column; gap: var(--space-3); }
 .home-section-head { display: flex; align-items: baseline; justify-content: space-between; }
-.home-section-title { margin: 0; font: 500 22px/1.2 var(--font-serif); letter-spacing: -0.015em; }
+.home-section-title { margin: 0; font: var(--display-weight) 30px/1.15 var(--font-display); letter-spacing: var(--display-tracking); }
 
 /* Hero: the one deliberately dark, candle-lit card. */
 .hero-card {
@@ -26,17 +26,17 @@
   border-radius: var(--radius-xl);
   color: var(--night-text);
   background:
-    radial-gradient(120% 120% at 0% 0%, #3a3d2f 0%, transparent 55%),
-    linear-gradient(160deg, #23211b 0%, #15130f 100%);
+    radial-gradient(120% 120% at 0% 0%, color-mix(in srgb, var(--accent) 16%, transparent) 0%, transparent 55%),
+    linear-gradient(160deg, var(--night-bg-2) 0%, var(--night-bg) 100%);
   overflow: hidden;
   display: flex;
-  box-shadow: 0 24px 48px -24px rgba(20, 14, 6, 0.55), var(--shadow-card);
+  box-shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.5), var(--shadow-card);
 }
-.hero-card::before { box-shadow: inset 0 1px 0 rgba(255, 240, 210, 0.1); }
+.hero-card::before { box-shadow: inset 0 1px 0 var(--hairline-light); }
 .hero-card::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0.35; mix-blend-mode: overlay; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E"); }
 .hero-art { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .hero-content { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: center; gap: var(--space-4); max-width: 640px; }
-.hero-card .eyebrow { color: var(--gold); margin: 0; opacity: 0.9; }
+.hero-card .eyebrow { color: var(--night-accent); margin: 0; }
 .hero-card figure { margin: 0; }
 .hero-quote { margin: 0; font: 400 38px/1.14 var(--font-serif); letter-spacing: -0.02em; font-variation-settings: 'opsz' 144, 'SOFT' 50; text-wrap: balance; }
 .hero-attribution { margin-top: var(--space-3); font: italic 400 15px/1.4 var(--font-serif); color: var(--night-text-2); }
@@ -57,8 +57,8 @@
 
 /* Healing prompt (dark card) */
 .prompt-card { flex: 1; background: linear-gradient(165deg, var(--night-bg-2), var(--night-bg)); color: var(--night-text); border-color: var(--night-border); display: flex; flex-direction: column; gap: var(--space-3); }
-.prompt-card::before { box-shadow: inset 0 1px 0 rgba(255, 240, 210, 0.08); }
-.prompt-card .eyebrow { color: var(--gold); margin: 0; }
+.prompt-card::before { box-shadow: inset 0 1px 0 var(--hairline-light); }
+.prompt-card .eyebrow { color: var(--night-accent); margin: 0; }
 .prompt-text { margin: 0; font: 400 19px/1.4 var(--font-serif); letter-spacing: -0.01em; user-select: text; text-wrap: pretty; }
 .prompt-note { margin: 0; font: var(--text-small); color: var(--night-text-2); }
 .prompt-actions { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin-top: auto; }
@@ -67,7 +67,7 @@
 .link-light { color: var(--night-text-2); }
 .link-light:hover { color: var(--night-text); }
 .prompt-more { align-self: flex-start; }
-.prompt-card .error-text { color: #f0a493; }
+.prompt-card .error-text { color: var(--danger); }
 
 /* Mini calendar */
 .calendar-card { display: flex; flex-direction: column; }
@@ -80,8 +80,8 @@
 .day:hover:not(:disabled) { background: var(--surface-3); }
 .day:active:not(:disabled) { transform: scale(0.92); }
 .day:disabled { color: var(--text-3); font-weight: 400; }
-.day.today { background: linear-gradient(180deg, var(--accent-bright), var(--accent)); color: #fff; box-shadow: 0 4px 12px -4px var(--accent); }
-.day.today .dot.visible { background: #fff; }
+.day.today { background: var(--accent); color: var(--on-accent); box-shadow: 0 4px 12px -4px var(--accent); }
+.day.today .dot.visible { background: var(--on-accent); }
 .dot { width: 4px; height: 4px; border-radius: 50%; background: transparent; }
 .dot.visible { background: var(--accent); }
 
@@ -131,3 +131,31 @@
 .entry-card.has-cover::after { display: none; }
 .entry-card-cover { margin: calc(-1 * var(--space-6)) calc(-1 * var(--space-6)) var(--space-3); height: 112px; background: var(--surface-3) center / cover no-repeat; transition: transform var(--dur-slow) var(--ease-out); }
 .entry-card:hover .entry-card-cover { transform: scale(1.03); }
+
+/* Paroh 2 Home: a calm hero with the orbit, then small tinted tiles. */
+.home-hero { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); padding-top: var(--space-4); }
+.home-hero-text { flex: 3 1 460px; min-width: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.home-hero .page-kicker { margin: 0; }
+.home-ask { margin: 0; font: 400 21px/1.4 var(--font-sans); color: var(--text-2); }
+.home-hero-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-3); }
+.orbit { flex: 1 1 280px; margin: 0; display: flex; flex-direction: column; align-items: center; gap: var(--space-3); }
+.orbit-art { width: min(300px, 100%); height: auto; overflow: visible; }
+.orbit-rings circle { stroke: var(--text-3); stroke-opacity: 0.5; }
+.orbit-dot { fill: color-mix(in srgb, var(--text) 14%, transparent); }
+.orbit-dot.on { animation: orbit-float 6s ease-in-out infinite; }
+@keyframes orbit-float { 50% { transform: translateY(-3px); } }
+.orbit-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; font: 400 13px/1.4 var(--font-sans); color: var(--text-2); }
+.orbit-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.orbit-legend i { width: 9px; height: 9px; border-radius: 50%; }
+
+.home-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--space-3); }
+.home-tile-wrap { position: relative; }
+.home-tile { width: 100%; min-height: 88px; display: flex; align-items: center; gap: var(--space-4); padding: var(--space-4); border-radius: 18px; border: 1px solid var(--border); background: var(--surface); color: var(--text); text-align: left; box-shadow: var(--shadow-xs); transition: transform var(--dur-fast) var(--ease-out), border-color var(--dur-fast), box-shadow var(--dur-fast); }
+.home-tile:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--tint) 55%, transparent); box-shadow: var(--shadow-card-hover); }
+.home-tile-icon { flex-shrink: 0; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; background: color-mix(in srgb, var(--tint) 22%, var(--surface)); color: var(--tint); }
+.home-tile-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.home-tile-name { font: 600 16px/1.25 var(--font-sans); }
+.home-tile-note { font: 400 13.5px/1.35 var(--font-sans); color: var(--text-2); }
+.home-tile-hide { position: absolute; top: -8px; right: -8px; width: 32px; height: 32px; border-radius: 50%; background: var(--ink); color: var(--on-ink); box-shadow: var(--shadow-card); }
+.home-tile-hide:hover:not(:disabled) { background: var(--ink-2); color: var(--on-ink); }
+.home-hidden { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }

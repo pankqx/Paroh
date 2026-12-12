@@ -1,4 +1,5 @@
-import { ArrowRight, Mic, PenLine } from 'lucide-react';
+import { ArrowRight, Mic, NotebookPen, PenLine } from 'lucide-react';
+import { openNewNote } from '../notepad/newNote';
 import type { EntrySummary } from '../../../shared/types/Entry';
 import type { Navigate } from '../../app/App';
 import { fromEntryDate } from '../../domain/dates';
@@ -55,6 +56,10 @@ export function CanvasPage({ today, entries, loadError, onOpenEntry, onEntriesCh
                 Voice note
               </button>
             )}
+            <button className="btn btn-large" onClick={() => void openNewNote(onNavigate)}>
+              <NotebookPen size={17} strokeWidth={2} aria-hidden="true" />
+              Quick note
+            </button>
           </div>
         </div>
         <WeekOrbit today={today} entries={entries} streak={streak} />

@@ -4,7 +4,7 @@ import type { SettingsView } from '../../../shared/ipc-contract';
 import { SupportLine } from '../../components/SupportLine';
 import { AppearancePicker } from '../../components/AppearancePicker';
 import { chooseVaultFolder } from '../../hooks/useVault';
-import { ApiKeyField, SpeechModelPanel } from './AiFeatureDetails';
+import { ApiKeyField, LocalAiPanel, SpeechModelPanel } from './AiFeatureDetails';
 
 interface Props {
   onVaultChanged: () => void;
@@ -180,6 +180,7 @@ export function SettingsPage({ onVaultChanged }: Props) {
                     </p>
                     {on && settings && f.id === 'editors-note' && <ApiKeyField settings={settings} onChanged={() => void load()} />}
                     {on && f.id === 'transcription' && <SpeechModelPanel />}
+                    {on && f.id === 'notepad-ai' && <LocalAiPanel />}
                   </li>
                 );
               })}

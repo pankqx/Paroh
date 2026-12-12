@@ -15,6 +15,7 @@ import { HealingPromptsPage } from '../features/healing/HealingPromptsPage';
 import { TodoPage } from '../features/todo/TodoPage';
 import { BoardsPage } from '../features/boards/BoardsPage';
 import { PlannerPage } from '../features/planner/PlannerPage';
+import { NotepadPage } from '../features/notepad/NotepadPage';
 import { useEntries } from '../hooks/useEntries';
 import { useVault } from '../hooks/useVault';
 import { AppFooter } from './AppFooter';
@@ -39,6 +40,8 @@ export type View =
   | { name: 'chapters' }
   | { name: 'horizons' }
   | { name: 'boards' }
+  /** The Notepad, optionally opened on one note. */
+  | { name: 'notepad'; id?: string }
   | { name: 'planner' }
   | { name: 'settings' };
 export type Navigate = (view: View) => void;
@@ -58,9 +61,14 @@ export function App() {
   // Ctrl/Cmd+K opens the command palette from anywhere.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'k') {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setPaletteOpen(true);
+      }
+      // Ctrl+Alt+N: the floating quick note (the desktop-wide shortcut, for when the system kept the key).
+      if (e.ctrlKey && e.altKey && !e.shiftKey && e.key.toLowerCase() === 'n') {
+        e.preventDefault();
+        void window.paroh.quickNote.open();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -128,7 +136,7 @@ export function App() {
                 {/* Each screen rises into place, so a change of room is felt, not just seen. */}
                 <motion.div
                   key={view.name === 'editor' ? `editor:${view.date}` : view.name}
-                  className="view"
+                  className={view.name === 'notepad' ? 'view view-fill' : 'view'}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
@@ -151,6 +159,7 @@ export function App() {
                   {view.name === 'habits' && <HabitsPage today={today} />}
                   {view.name === 'todo' && <TodoPage today={today} />}
                   {view.name === 'boards' && <BoardsPage today={today} />}
+                  {view.name === 'notepad' && <NotepadPage openId={view.id} onOpen={(id) => setView({ name: 'notepad', id })} />}
                   {view.name === 'planner' && <PlannerPage today={today} entries={entries} onOpenEntry={openEntry} />}
                   {view.name === 'audio' && <AudioLogsPage onOpenEntry={openEntry} />}
                   {view.name === 'calendar' && <CalendarPage today={today} entries={entries} onOpenEntry={openEntry} />}
@@ -161,7 +170,8 @@ export function App() {
                 </motion.div>
               </main>
             </div>
-            <Dock today={today} onNavigate={navigate} />
+            {/* The Notepad has its own dock (the symbol dock) along its bottom edge. */}
+            {view.name !== 'notepad' && <Dock today={today} onNavigate={navigate} />}
             {paletteOpen && <PaletteWithRecorder today={today} onClose={() => setPaletteOpen(false)} onNavigate={navigate} onSearch={(query) => navigate({ name: 'entries', query })} />}
           </div>
         </RecorderProvider>

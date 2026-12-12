@@ -19,13 +19,15 @@ import './styles/habits.css';
 import './styles/boards.css';
 import './styles/planner.css';
 import './styles/app.css';
+import './styles/notepad.css';
 import { App } from './app/App';
 import { applyAppearance } from './app/theme';
+import { QuickNote } from './features/notepad/QuickNote';
 
 applyAppearance();
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// The floating quick note (Ctrl+Alt+N) is the same app in a small window, opened at #quick-note.
+const quick = window.location.hash === '#quick-note';
+if (quick) document.documentElement.classList.add('is-quick-note');
+
+createRoot(document.getElementById('root')!).render(<StrictMode>{quick ? <QuickNote /> : <App />}</StrictMode>);

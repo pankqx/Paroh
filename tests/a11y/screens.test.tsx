@@ -28,6 +28,7 @@ import type { LifeStory } from '../../src/shared/types/LifeStory';
 import { SettingsPage } from '../../src/renderer/features/settings/SettingsPage';
 import { OnboardingPage } from '../../src/renderer/features/onboarding/OnboardingPage';
 import { HealingPromptsPage } from '../../src/renderer/features/healing/HealingPromptsPage';
+import { NotepadPage } from '../../src/renderer/features/notepad/NotepadPage';
 import type { Note } from '../../src/shared/types/Note';
 import { TopBar } from '../../src/renderer/app/TopBar';
 import { CommandPalette } from '../../src/renderer/app/CommandPalette';
@@ -71,7 +72,7 @@ const sampleNote: Note = {
   original: [{ id: 'o', type: 'p', text: 'um finish the paroh demo' }],
   history: [{ at: '2026-12-09T16:12:00.000Z', label: 'Before: Clean up dictation', title: '', blocks: [{ id: 'h', type: 'p', text: 'um' }] }],
 };
-const noNotes = false;
+let noNotes = false;
 const notesList = () =>
   noNotes
     ? []
@@ -309,6 +310,17 @@ describe('accessibility (axe-core)', () => {
     } finally {
       api.platform = 'desktop';
     }
+  });
+
+  it('Notepad has no violations: a note, AI tools on and off, and no notes at all', async () => {
+    const noop = () => {};
+    expect(await violations(<NotepadPage openId="2026-12-09-214100-abcd" onOpen={noop} />)).toEqual([]);
+    aiFeatures = { 'notepad-ai': true, transcription: true };
+    expect(await violations(<NotepadPage onOpen={noop} />)).toEqual([]);
+    aiFeatures = {};
+    noNotes = true;
+    expect(await violations(<NotepadPage onOpen={noop} />)).toEqual([]);
+    noNotes = false;
   });
 
   it('Boards list and a board have no violations', async () => {

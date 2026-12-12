@@ -45,14 +45,21 @@ export async function transcribeRecording(recordingId: string, onProgress?: (p: 
     return err(`This recording could not be decoded: ${(e as Error).message}`);
   }
   if (audio.length < SAMPLE_RATE / 4) return err('This recording is too short to transcribe.');
+  return transcribeAudio(audio, { onProgress });
+}
 
+/**
+ * Runs 16 kHz mono audio through the on-device model (the Notepad sends one spoken phrase at a time).
+ * Requests queue in the one worker, so phrases come back in the order they were sent.
+ */
+export function transcribeAudio(audio: Float32Array, options: { language?: string; onProgress?: (p: TranscribeProgress) => void } = {}): Promise<Result<string>> {
   const id = nextId++;
   const w = getWorker();
   return new Promise((resolve) => {
     const onMessage = (event: MessageEvent<WorkerResponse>) => {
       const m = event.data;
       if (m.id !== id) return;
-      if (m.type === 'progress') return onProgress?.(m.stage === 'loading' ? { stage: 'loading', percent: m.percent } : { stage: 'transcribing' });
+      if (m.type === 'progress') return options.onProgress?.(m.stage === 'loading' ? { stage: 'loading', percent: m.percent } : { stage: 'transcribing' });
       w.removeEventListener('message', onMessage);
       w.removeEventListener('error', onError);
       resolve(m.type === 'done' ? (m.text ? ok(m.text) : err('No speech was found in this recording.')) : err(describeWorkerError(m.message)));
@@ -66,7 +73,7 @@ export async function transcribeRecording(recordingId: string, onProgress?: (p: 
     };
     w.addEventListener('message', onMessage);
     w.addEventListener('error', onError);
-    const request: WorkerRequest = { id, audio };
+    const request: WorkerRequest = { id, audio, ...(options.language ? { language: options.language } : {}) };
     w.postMessage(request, [audio.buffer]);
   });
 }

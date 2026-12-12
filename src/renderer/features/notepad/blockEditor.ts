@@ -1,0 +1,442 @@
+import { cloneBlocks, marker } from '../../../shared/noteBlocks';
+import type { Block, BlockType } from '../../../shared/types/Note';
+import { backspaceAtStart, deleteAtEnd, pasteLines, setBlockType, splitBlock, toggleChecked, typeInto, type Caret, type Edit } from '../../domain/noteEditing';
+
+/**
+ * The Notepad's typewriter editor: each line is its own small plain-text field, so a list item, a
+ * checkbox or a heading is always exactly one line. The rules live in `domain/noteEditing.ts`; this
+ * class only wires them to the page. It keeps its own undo history because rebuilding a line (when a
+ * list continues, say) would wipe the browser's.
+ */
+export interface BlockEditorOptions {
+  onChange: (blocks: Block[]) => void;
+  /** The style of the line the caret is in, for the format buttons. */
+  onFocusType?: (type: BlockType | null) => void;
+  placeholder?: string;
+}
+
+interface Snapshot {
+  blocks: Block[];
+  caret: Caret | null;
+}
+
+const PLAIN = (() => {
+  if (typeof document === 'undefined') return false;
+  const d = document.createElement('div');
+  d.contentEditable = 'plaintext-only';
+  return d.contentEditable === 'plaintext-only';
+})();
+/** Keystrokes closer together than this undo as one step. */
+const TYPING_BURST_MS = 900;
+const MAX_UNDO = 200;
+
+export class BlockEditor {
+  private blocks: Block[];
+  private focusId: string | null = null;
+  private readOnly = false;
+  private speaking: string | null = null;
+  private past: Snapshot[] = [];
+  private future: Snapshot[] = [];
+  private lastTypeAt = 0;
+  private lastTypeId: string | null = null;
+  private live: HTMLElement | null = null;
+  private readonly listeners: [string, EventListener][] = [];
+
+  constructor(
+    private root: HTMLElement,
+    blocks: Block[],
+    private opts: BlockEditorOptions,
+  ) {
+    this.blocks = blocks.length ? cloneBlocks(blocks) : [{ id: 'empty', type: 'p', text: '' }];
+    root.classList.add('np-editor');
+    this.on('keydown', (e) => this.keydown(e as KeyboardEvent));
+    this.on('beforeinput', (e) => this.beforeInput(e as InputEvent));
+    this.on('input', (e) => this.input(e));
+    this.on('focusin', (e) => this.focusIn(e));
+    this.on('click', (e) => this.click(e as MouseEvent));
+    this.on('paste', (e) => this.paste(e as ClipboardEvent));
+    this.render();
+  }
+
+  destroy(): void {
+    for (const [type, fn] of this.listeners) this.root.removeEventListener(type, fn);
+    this.root.replaceChildren();
+  }
+
+  getBlocks(): Block[] {
+    return cloneBlocks(this.blocks);
+  }
+
+  /** Replaces everything (an AI change, a restore, dictation). With `record`, Ctrl+Z brings the old text back. */
+  setBlocks(blocks: Block[], record = false): void {
+    if (record) this.remember();
+    this.blocks = blocks.length ? cloneBlocks(blocks) : [{ id: 'empty', type: 'p', text: '' }];
+    if (this.focusId && !this.blocks.some((b) => b.id === this.focusId)) this.focusId = null;
+    this.render();
+  }
+
+  setReadOnly(readOnly: boolean): void {
+    if (this.readOnly === readOnly) return;
+    this.readOnly = readOnly;
+    this.render();
+  }
+
+  /** The line being spoken by Read aloud. */
+  highlight(id: string | null): void {
+    this.speaking = id;
+    for (const el of this.root.querySelectorAll('.np-blk.speaking')) el.classList.remove('speaking');
+    if (!id) return;
+    const el = this.root.querySelector<HTMLElement>(`.np-blk[data-id="${CSS.escape(id)}"]`);
+    el?.classList.add('speaking');
+    el?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+  }
+
+  /**
+   * While dictating: a soft pulse after the last line while you speak, and a "…" while the words are
+   * being written. `null` removes it.
+   */
+  setLive(state: 'hearing' | 'writing' | null): void {
+    this.live?.remove();
+    this.live = null;
+    if (!state) return;
+    const last = this.root.querySelector('.np-blk:last-child .np-txt');
+    if (!last) return;
+    const span = document.createElement('span');
+    span.className = `np-live ${state}`;
+    span.setAttribute('aria-hidden', 'true');
+    span.textContent = state === 'writing' ? ' · · ·' : '';
+    // Inside the line's text, so the pulse sits right after the last word. The line is read-only while dictating.
+    last.append(span);
+    this.live = span;
+  }
+
+  currentType(): BlockType | null {
+    return this.blocks.find((b) => b.id === this.focusId)?.type ?? null;
+  }
+
+  /** The format buttons. Keeps the caret where it was. */
+  setType(type: BlockType): void {
+    const id = this.focusId ?? this.blocks[this.blocks.length - 1].id;
+    const offset = this.caretOffset(id);
+    this.remember();
+    this.blocks = setBlockType(this.blocks, id, type);
+    this.render();
+    this.placeCaret({ id, offset });
+    this.changed();
+  }
+
+  focusStart(): void {
+    this.placeCaret({ id: this.blocks[0].id, offset: 0 });
+  }
+
+  focusEnd(): void {
+    const last = this.blocks[this.blocks.length - 1];
+    this.placeCaret({ id: last.id, offset: last.text.length });
+  }
+
+  /** Marks this moment so Ctrl+Z can come back to it (before dictation starts, say). */
+  checkpoint(): void {
+    this.remember();
+  }
+
+  canUndo(): boolean {
+    return this.past.length > 0;
+  }
+
+  undo(): void {
+    const snap = this.past.pop();
+    if (!snap) return;
+    this.future.push({ blocks: cloneBlocks(this.blocks), caret: this.caret() });
+    this.restore(snap);
+  }
+
+  redo(): void {
+    const snap = this.future.pop();
+    if (!snap) return;
+    this.past.push({ blocks: cloneBlocks(this.blocks), caret: this.caret() });
+    this.restore(snap);
+  }
+
+  // ---------- events ----------
+
+  private on(type: string, fn: EventListener): void {
+    this.root.addEventListener(type, fn);
+    this.listeners.push([type, fn]);
+  }
+
+  private keydown(e: KeyboardEvent): void {
+    if (this.readOnly) return;
+    const mod = e.ctrlKey || e.metaKey;
+    const key = e.key.toLowerCase();
+    if (mod && key === 'z') {
+      e.preventDefault();
+      if (e.shiftKey) this.redo();
+      else this.undo();
+      return;
+    }
+    if (mod && key === 'y') {
+      e.preventDefault();
+      this.redo();
+      return;
+    }
+    const span = (e.target as HTMLElement).closest?.('.np-txt');
+    const id = span?.closest<HTMLElement>('.np-blk')?.dataset.id;
+    if (!span || !id) return;
+    const offset = this.caretOffset(id);
+    const collapsed = window.getSelection()?.isCollapsed ?? true;
+    const text = this.blocks.find((b) => b.id === id)?.text ?? '';
+
+    if (e.key === 'Enter' && mod) {
+      e.preventDefault();
+      if (this.blocks.find((b) => b.id === id)?.type === 'todo') this.toggle(id);
+      return;
+    }
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      this.apply(splitBlock(this.blocks, { id, offset }));
+      return;
+    }
+    if (e.key === 'Backspace' && collapsed && offset === 0) {
+      e.preventDefault();
+      const edit = backspaceAtStart(this.blocks, id);
+      if (edit) this.apply(edit);
+      return;
+    }
+    if (e.key === 'Delete' && collapsed && offset === text.length) {
+      e.preventDefault();
+      const edit = deleteAtEnd(this.blocks, id);
+      if (edit) this.apply(edit);
+      return;
+    }
+    const i = this.blocks.findIndex((b) => b.id === id);
+    const prev = this.blocks[i - 1];
+    const next = this.blocks[i + 1];
+    if ((e.key === 'ArrowUp' && this.onEdgeLine(span, 'top')) || (e.key === 'ArrowLeft' && collapsed && offset === 0)) {
+      if (!prev) return;
+      e.preventDefault();
+      this.placeCaret({ id: prev.id, offset: prev.text.length });
+    } else if ((e.key === 'ArrowDown' && this.onEdgeLine(span, 'bottom')) || (e.key === 'ArrowRight' && collapsed && offset === text.length)) {
+      if (!next) return;
+      e.preventDefault();
+      this.placeCaret({ id: next.id, offset: e.key === 'ArrowDown' ? Math.min(offset, next.text.length) : 0 });
+    }
+  }
+
+  private beforeInput(e: InputEvent): void {
+    if (e.inputType === 'historyUndo' || e.inputType === 'historyRedo') {
+      e.preventDefault();
+      if (e.inputType === 'historyUndo') this.undo();
+      else this.redo();
+    }
+  }
+
+  private input(e: Event): void {
+    const span = (e.target as HTMLElement).closest?.('.np-txt') as HTMLElement | null;
+    const id = span?.closest<HTMLElement>('.np-blk')?.dataset.id;
+    if (!span || !id) return;
+    const before = this.blocks.find((b) => b.id === id);
+    if (!before) return;
+    const now = Date.now();
+    if (now - this.lastTypeAt > TYPING_BURST_MS || this.lastTypeId !== id) this.remember(before.text.length ? { id, offset: before.text.length } : { id, offset: 0 });
+    this.lastTypeAt = now;
+    this.lastTypeId = id;
+    const text = PLAIN ? (span.textContent ?? '') : span.innerText.replace(/\n$/, '');
+    const { blocks, shortcut } = typeInto(this.blocks, id, text);
+    this.blocks = blocks;
+    if (shortcut) {
+      this.render();
+      this.placeCaret({ id, offset: 0 });
+    } else {
+      const el = span.closest('.np-blk');
+      if (before.ai) {
+        el?.classList.remove('is-ai');
+        el?.querySelector('.np-ai-star')?.remove();
+      }
+      if (this.blocks.length === 1) span.toggleAttribute('data-ph', !text);
+    }
+    this.changed();
+  }
+
+  private focusIn(e: Event): void {
+    const id = (e.target as HTMLElement).closest?.<HTMLElement>('.np-blk')?.dataset.id;
+    if (!id) return;
+    this.focusId = id;
+    this.opts.onFocusType?.(this.currentType());
+  }
+
+  private click(e: MouseEvent): void {
+    const tick = (e.target as HTMLElement).closest?.('.np-tick');
+    const id = tick?.closest<HTMLElement>('.np-blk')?.dataset.id;
+    if (!tick || !id || this.readOnly) return;
+    e.preventDefault();
+    this.toggle(id);
+  }
+
+  private paste(e: ClipboardEvent): void {
+    if (this.readOnly) return;
+    const text = e.clipboardData?.getData('text/plain') ?? '';
+    const id = (e.target as HTMLElement).closest?.<HTMLElement>('.np-blk')?.dataset.id;
+    if (!id) return;
+    const edit = pasteLines(this.blocks, { id, offset: this.caretOffset(id) }, text);
+    if (!edit) return;
+    e.preventDefault();
+    this.apply(edit);
+  }
+
+  // ---------- model ----------
+
+  private toggle(id: string): void {
+    this.remember();
+    this.blocks = toggleChecked(this.blocks, id);
+    const el = this.root.querySelector(`.np-blk[data-id="${CSS.escape(id)}"]`);
+    const done = this.blocks.find((b) => b.id === id)?.checked === true;
+    el?.classList.toggle('done', done);
+    el?.querySelector('.np-tick')?.setAttribute('aria-checked', String(done));
+    this.changed();
+  }
+
+  private apply(edit: Edit): void {
+    this.remember();
+    this.blocks = edit.blocks;
+    this.render();
+    this.placeCaret(edit.caret);
+    this.changed();
+  }
+
+  private remember(caret: Caret | null = this.caret()): void {
+    this.past.push({ blocks: cloneBlocks(this.blocks), caret });
+    if (this.past.length > MAX_UNDO) this.past.shift();
+    this.future = [];
+    // The next keystroke starts a new undo step.
+    this.lastTypeAt = 0;
+  }
+
+  private restore(snap: Snapshot): void {
+    this.blocks = cloneBlocks(snap.blocks);
+    this.render();
+    if (snap.caret && this.blocks.some((b) => b.id === snap.caret!.id)) this.placeCaret(snap.caret);
+    this.changed();
+  }
+
+  private changed(): void {
+    this.opts.onChange(cloneBlocks(this.blocks));
+    this.opts.onFocusType?.(this.currentType());
+  }
+
+  // ---------- DOM ----------
+
+  private render(): void {
+    const only = this.blocks.length === 1 && !this.blocks[0].text;
+    const rows = this.blocks.map((b, i) => {
+      const row = document.createElement('div');
+      row.className = `np-blk t-${b.type}${b.ai ? ' is-ai' : ''}${b.checked ? ' done' : ''}${this.speaking === b.id ? ' speaking' : ''}`;
+      row.dataset.id = b.id;
+      if (b.ai) {
+        const star = document.createElement('span');
+        star.className = 'np-ai-star';
+        star.contentEditable = 'false';
+        star.title = 'Written by local AI. Edit it to make it yours.';
+        star.textContent = '✦';
+        row.append(star);
+      }
+      const mk = marker(this.blocks, i);
+      if (mk) {
+        const m = document.createElement('span');
+        m.className = 'np-mk';
+        m.contentEditable = 'false';
+        m.setAttribute('aria-hidden', 'true');
+        m.textContent = mk;
+        row.append(m);
+      }
+      if (b.type === 'todo') {
+        const tick = document.createElement('button');
+        tick.type = 'button';
+        tick.className = 'np-tick';
+        tick.contentEditable = 'false';
+        tick.setAttribute('role', 'checkbox');
+        tick.setAttribute('aria-checked', String(!!b.checked));
+        tick.setAttribute('aria-label', b.text ? `Done: ${b.text.slice(0, 60)}` : 'Done');
+        tick.disabled = this.readOnly;
+        row.append(tick);
+      }
+      const txt = document.createElement('span');
+      txt.className = 'np-txt';
+      txt.textContent = b.text;
+      txt.spellcheck = true;
+      txt.setAttribute('role', 'textbox');
+      txt.setAttribute('aria-label', b.type === 'h' ? 'Heading' : b.type === 'todo' ? 'Checklist item' : b.type === 'p' ? 'Text' : 'List item');
+      if (!this.readOnly) txt.contentEditable = PLAIN ? 'plaintext-only' : 'true';
+      else txt.setAttribute('aria-readonly', 'true');
+      if (only && this.opts.placeholder) {
+        txt.dataset.placeholder = this.opts.placeholder;
+        txt.toggleAttribute('data-ph', true);
+      }
+      row.append(txt);
+      return row;
+    });
+    this.live = null;
+    this.root.replaceChildren(...rows);
+  }
+
+  private span(id: string): HTMLElement | null {
+    return this.root.querySelector<HTMLElement>(`.np-blk[data-id="${CSS.escape(id)}"] .np-txt`);
+  }
+
+  private caret(): Caret | null {
+    if (!this.focusId) return null;
+    return { id: this.focusId, offset: this.caretOffset(this.focusId) };
+  }
+
+  private caretOffset(id: string): number {
+    const span = this.span(id);
+    const text = this.blocks.find((b) => b.id === id)?.text ?? '';
+    const sel = window.getSelection();
+    if (!span || !sel?.rangeCount) return text.length;
+    const r = sel.getRangeAt(0);
+    if (!span.contains(r.startContainer)) return text.length;
+    const pre = document.createRange();
+    pre.selectNodeContents(span);
+    pre.setEnd(r.startContainer, r.startOffset);
+    return pre.toString().length;
+  }
+
+  private placeCaret(caret: Caret): void {
+    const span = this.span(caret.id);
+    if (!span || this.readOnly) return;
+    span.focus({ preventScroll: false });
+    const sel = window.getSelection();
+    if (!sel) return;
+    const range = document.createRange();
+    let left = caret.offset;
+    let node: Text | null = null;
+    const walk = document.createTreeWalker(span, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+      const n = walk.currentNode as Text;
+      if (left <= n.length) {
+        node = n;
+        break;
+      }
+      left -= n.length;
+    }
+    if (node) range.setStart(node, left);
+    else {
+      range.selectNodeContents(span);
+      range.collapse(caret.offset === 0);
+    }
+    range.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(range);
+    this.focusId = caret.id;
+  }
+
+  /** Whether the caret sits on the first (or last) visual line of a wrapped line of text. */
+  private onEdgeLine(span: Element, edge: 'top' | 'bottom'): boolean {
+    const sel = window.getSelection();
+    if (!sel?.rangeCount || !sel.isCollapsed) return false;
+    const rect = sel.getRangeAt(0).getBoundingClientRect?.();
+    const box = span.getBoundingClientRect?.();
+    if (!rect || !box || (rect.height === 0 && rect.top === 0)) return true;
+    const line = parseFloat(getComputedStyle(span).lineHeight) || 24;
+    return edge === 'top' ? rect.top - box.top < line * 0.75 : box.bottom - rect.bottom < line * 0.75;
+  }
+}

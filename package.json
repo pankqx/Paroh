@@ -77,6 +77,7 @@
     },
     "onnxruntime-node": "file:./tools/stubs/onnxruntime-node",
     "sharp": "file:./tools/stubs/sharp",
+    "tar": "^8.1.7",
     "xcode": {
       "uuid": "^11.1.1"
     }

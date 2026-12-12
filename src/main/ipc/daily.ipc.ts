@@ -1,7 +1,9 @@
-import { ipcMain, type IpcMainInvokeEvent } from 'electron';
+import { writeFile } from 'node:fs/promises';
+import { BrowserWindow, dialog, ipcMain, type IpcMainInvokeEvent } from 'electron';
+import { boardExportBytes, boardExportName, type BoardExportKind } from '../../shared/boardExport';
 import { IPC, type HabitInput, type TaskInput } from '../../shared/ipc-contract';
 import type { LifeStoryInput } from '../../shared/types/LifeStory';
-import { err, type Result } from '../../shared/types/Result';
+import { err, ok, type Result } from '../../shared/types/Result';
 import { aiFeatureEnabled } from '../ai/aiFeatureEnabled';
 import type { NudgeAction } from '../../shared/types/Task';
 import type { AudioStore } from '../stores/AudioStore';
@@ -59,6 +61,20 @@ export function registerDailyIpc(stores: () => DailyStores, onNotesChanged: (sen
   ipcMain.handle(IPC.boardsCreate, (_e, title: string) => stores().boards.create(String(title ?? '')));
   ipcMain.handle(IPC.boardsSave, (_e, board: Board) => stores().boards.save(board));
   ipcMain.handle(IPC.boardsRemove, (_e, id: string) => stores().boards.remove(String(id ?? '')));
+  ipcMain.handle(IPC.boardsExport, async (event, title: string, kind: BoardExportKind, data: string): Promise<Result<{ path: string } | null>> => {
+    const bytes = boardExportBytes(kind, data);
+    if (!bytes.ok) return bytes;
+    const win = BrowserWindow.fromWebContents(event.sender) ?? undefined;
+    const options = { title: 'Export the board', defaultPath: boardExportName(String(title ?? ''), kind), filters: [kind === 'png' ? { name: 'PNG picture', extensions: ['png'] } : { name: 'SVG drawing', extensions: ['svg'] }] };
+    const choice = win ? await dialog.showSaveDialog(win, options) : await dialog.showSaveDialog(options);
+    if (choice.canceled || !choice.filePath) return ok(null);
+    try {
+      await writeFile(choice.filePath, bytes.value);
+      return ok({ path: choice.filePath });
+    } catch (e) {
+      return err(`The board was not saved: ${(e as Error).message}`);
+    }
+  });
   ipcMain.handle(IPC.notesList, () => stores().notes.list());
   ipcMain.handle(IPC.notesLoad, (_e, id: string) => stores().notes.load(String(id ?? '')));
   // Other windows (the main window and the quick note) hear about every change, so their lists stay true.

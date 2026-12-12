@@ -1,4 +1,4 @@
-import type { BoardItem, BoardItemType } from '../../../shared/types/Board';
+import type { BoardItem, BoardItemType, BoardTone, ChartKind, ConnectorEnd, ConnectorStyle, ShapeKind, StickerKind } from '../../../shared/types/Board';
 
 export interface Camera {
   x: number;
@@ -53,8 +53,10 @@ export function newId(): string {
   return `${Date.now().toString(36)}${counter.toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
+type Creatable = Exclude<BoardItemType, 'draw' | 'arrow' | 'image' | 'connector'>;
+
 /** A fresh item of a kind, centred on `at`. */
-export function createItem(type: Exclude<BoardItemType, 'draw' | 'arrow' | 'image'>, at: Point, opts: { today?: string; variant?: string } = {}): BoardItem {
+export function createItem(type: Creatable, at: Point, opts: { today?: string; variant?: string } = {}): BoardItem {
   const id = newId();
   const centred = (w: number, h: number) => ({ id, x: Math.round(at.x - w / 2), y: Math.round(at.y - h / 2), w, h });
   switch (type) {
@@ -65,13 +67,30 @@ export function createItem(type: Exclude<BoardItemType, 'draw' | 'arrow' | 'imag
       if (opts.variant === 'date') return { ...centred(360, 52), type, color: '#d9692f', text: opts.today ?? '', size: 30, serif: true };
       return { ...centred(260, 40), type, color: 'ink', text: '', size: 20 };
     case 'shape': {
-      const shape = (opts.variant as 'rect' | 'ellipse' | 'diamond') ?? 'rect';
-      return { ...centred(200, shape === 'rect' ? 130 : 160), type, shape, fill: PAPERS[4].color, stroke: 'ink', text: '' };
+      const shape = (opts.variant as ShapeKind) ?? 'rect';
+      const size: Record<ShapeKind, [number, number]> = { rect: [200, 130], ellipse: [180, 160], diamond: [180, 160], triangle: [180, 160], hexagon: [190, 160], star: [170, 160], pill: [200, 64], bubble: [220, 150] };
+      const [w, h] = size[shape];
+      return { ...centred(w, h), type, shape, fill: PAPERS[4].color, stroke: 'ink', text: '' };
     }
     case 'checklist':
       return { ...centred(260, 200), type, title: 'Checklist', color: PAPERS[3].color, entries: [{ text: 'First thing', done: false }, { text: 'Second thing', done: false }] };
     case 'frame':
       return { ...centred(640, 420), type, title: 'Section', color: PAPERS[5].color };
+    case 'sticker':
+      return { ...centred(72, 72), type, icon: (opts.variant as StickerKind) ?? 'spark', color: 'ink' };
+    case 'chart': {
+      const kind = (opts.variant as ChartKind) ?? 'bar';
+      const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      if (kind === 'progress') return { ...centred(300, 96), type, kind, title: 'Progress', values: [60, 100], labels: [], color: 'accent' };
+      if (kind === 'donut') return { ...centred(240, 240), type, kind, title: 'Split', values: [50, 30, 20], labels: ['Mind', 'Make', 'Rest'], color: 'accent' };
+      return { ...centred(320, 220), type, kind, title: kind === 'line' ? 'Trend' : 'This week', values: [3, 5, 4, 7, 9, 6, 10], labels: days, color: 'accent' };
+    }
+    case 'table':
+      return { ...centred(360, 150), type, cells: [['Task', 'Owner', 'Due'], ['', '', ''], ['', '', '']] };
+    case 'comment':
+      return { ...centred(30, 30), type, text: '' };
+    case 'timer':
+      return { ...centred(150, 64), type, seconds: 5 * 60 };
   }
 }
 
@@ -197,4 +216,365 @@ export class History {
   get canRedo() {
     return this.future.length > 0;
   }
+}
+
+// ----- Paper tones -----
+
+export const TONES: { id: BoardTone; label: string }[] = [
+  { id: 'theme', label: 'Theme' },
+  { id: 'bw', label: 'B&W' },
+  { id: 'night', label: 'Night' },
+];
+
+export interface Palette {
+  paper: string;
+  ink: string;
+  /** B&W and Night draw everything in one ink on plain paper. */
+  mono: boolean;
+}
+
+export function paletteFor(tone: BoardTone = 'theme'): Palette {
+  if (tone === 'bw') return { paper: '#ffffff', ink: '#0b0b0b', mono: true };
+  if (tone === 'night') return { paper: '#050505', ink: '#f2f2f0', mono: true };
+  return { paper: 'var(--surface-2)', ink: 'var(--text)', mono: false };
+}
+
+/** A fill: paper colours stay in Theme; on B&W and Night every fill is the paper itself, and `ink` is solid ink. */
+export function fillOf(color: string, pal: Palette): string {
+  if (color === 'none') return 'transparent';
+  if (color === 'ink') return pal.ink;
+  if (color === 'accent') return pal.mono ? pal.ink : 'var(--accent)';
+  return pal.mono ? pal.paper : color;
+}
+
+/** A line or text colour: kept in Theme, one ink otherwise. */
+export function strokeOf(color: string, pal: Palette): string {
+  if (pal.mono || color === 'ink') return pal.ink;
+  if (color === 'accent') return 'var(--accent)';
+  return color;
+}
+
+/** Text that reads on a fill: dark on the pale paper colours, paper-coloured on solid ink. */
+export function textOn(fill: string, pal: Palette): string {
+  if (fill === 'ink') return pal.mono ? pal.paper : 'var(--bg)';
+  if (pal.mono || fill === 'none') return pal.ink;
+  return '#1f1d18';
+}
+
+// ----- Shapes -----
+
+/** The outline of a shape in a w×h box, as an SVG path, shared by the board and the exporter. */
+export function shapePath(shape: ShapeKind, w: number, h: number, i = 1.5): string {
+  const r = (x: number) => Math.round(x * 10) / 10;
+  const poly = (pts: [number, number][]) => `M${pts.map(([x, y]) => `${r(x)},${r(y)}`).join(' L')} Z`;
+  const rounded = (rad: number, bottom = h - i) => {
+    const k = Math.min(rad, (w - 2 * i) / 2, (bottom - i) / 2);
+    return `M${r(i + k)},${r(i)} H${r(w - i - k)} A${r(k)},${r(k)} 0 0 1 ${r(w - i)},${r(i + k)} V${r(bottom - k)} A${r(k)},${r(k)} 0 0 1 ${r(w - i - k)},${r(bottom)} H${r(i + k)} A${r(k)},${r(k)} 0 0 1 ${r(i)},${r(bottom - k)} V${r(i + k)} A${r(k)},${r(k)} 0 0 1 ${r(i + k)},${r(i)} Z`;
+  };
+  switch (shape) {
+    case 'rect':
+      return rounded(12);
+    case 'pill':
+      return rounded(Math.min(w, h) / 2);
+    case 'ellipse':
+      return `M${r(i)},${r(h / 2)} A${r(w / 2 - i)},${r(h / 2 - i)} 0 1 1 ${r(w - i)},${r(h / 2)} A${r(w / 2 - i)},${r(h / 2 - i)} 0 1 1 ${r(i)},${r(h / 2)} Z`;
+    case 'diamond':
+      return poly([[w / 2, i], [w - i, h / 2], [w / 2, h - i], [i, h / 2]]);
+    case 'triangle':
+      return poly([[w / 2, i], [w - i, h - i], [i, h - i]]);
+    case 'hexagon':
+      return poly([[w * 0.25, i], [w * 0.75, i], [w - i, h / 2], [w * 0.75, h - i], [w * 0.25, h - i], [i, h / 2]]);
+    case 'star': {
+      const pts: [number, number][] = [];
+      for (let k = 0; k < 10; k++) {
+        const a = -Math.PI / 2 + (k * Math.PI) / 5;
+        const rad = k % 2 ? 0.42 : 1;
+        pts.push([w / 2 + Math.cos(a) * (w / 2 - i) * rad, h * 0.53 + Math.sin(a) * (h * 0.53 - i) * rad]);
+      }
+      return poly(pts);
+    }
+    case 'bubble': {
+      const body = h * 0.8;
+      const k = Math.min(16, w / 4, body / 3);
+      return `M${r(i + k)},${r(i)} H${r(w - i - k)} A${r(k)},${r(k)} 0 0 1 ${r(w - i)},${r(i + k)} V${r(body - k)} A${r(k)},${r(k)} 0 0 1 ${r(w - i - k)},${r(body)} H${r(w * 0.34)} L${r(w * 0.16)},${r(h - i)} L${r(w * 0.2)},${r(body)} H${r(i + k)} A${r(k)},${r(k)} 0 0 1 ${r(i)},${r(body - k)} V${r(i + k)} A${r(k)},${r(k)} 0 0 1 ${r(i + k)},${r(i)} Z`;
+    }
+  }
+}
+
+/** Where a shape's label sits inside its box, so text stays inside triangles and bubbles. */
+export function shapeTextBox(shape: ShapeKind, w: number, h: number): Rect {
+  if (shape === 'triangle') return { x: w * 0.22, y: h * 0.42, w: w * 0.56, h: h * 0.52 };
+  if (shape === 'bubble') return { x: 10, y: 6, w: w - 20, h: h * 0.8 - 12 };
+  if (shape === 'diamond' || shape === 'star') return { x: w * 0.2, y: h * 0.25, w: w * 0.6, h: h * 0.5 };
+  if (shape === 'hexagon' || shape === 'ellipse') return { x: w * 0.14, y: 8, w: w * 0.72, h: h - 16 };
+  return { x: 10, y: 6, w: w - 20, h: h - 12 };
+}
+
+// ----- Connectors -----
+
+export type Side = 'top' | 'right' | 'bottom' | 'left';
+export interface Anchor extends Point {
+  side?: Side;
+}
+
+const centre = (b: Rect): Point => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+
+export function sidePoint(b: Rect, side: Side): Point {
+  if (side === 'top') return { x: b.x + b.w / 2, y: b.y };
+  if (side === 'bottom') return { x: b.x + b.w / 2, y: b.y + b.h };
+  if (side === 'left') return { x: b.x, y: b.y + b.h / 2 };
+  return { x: b.x + b.w, y: b.y + b.h / 2 };
+}
+
+/** The side of a box that faces a point, measured relative to the box's shape so wide boxes prefer their ends. */
+export function facingSide(b: Rect, toward: Point): Side {
+  const c = centre(b);
+  const dx = (toward.x - c.x) / Math.max(b.w, 1);
+  const dy = (toward.y - c.y) / Math.max(b.h, 1);
+  if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? 'right' : 'left';
+  return dy >= 0 ? 'bottom' : 'top';
+}
+
+type ConnectorItem = Extract<BoardItem, { type: 'connector' }>;
+
+/** Where a connector's two ends are now: on the facing sides of the items it is stuck to, or at its free points. */
+export function connectorEnds(c: ConnectorItem, byId: Map<string, BoardItem>): { a: Anchor; b: Anchor } {
+  const itemA = c.from.id ? byId.get(c.from.id) : undefined;
+  const itemB = c.to.id ? byId.get(c.to.id) : undefined;
+  const boxA = itemA && itemA.type !== 'connector' ? itemBounds(itemA) : null;
+  const boxB = itemB && itemB.type !== 'connector' ? itemBounds(itemB) : null;
+  const towardB = boxB ? centre(boxB) : { x: c.to.x, y: c.to.y };
+  const towardA = boxA ? centre(boxA) : { x: c.from.x, y: c.from.y };
+  const end = (box: Rect | null, toward: Point, free: ConnectorEnd): Anchor => {
+    if (!box) return { x: free.x, y: free.y };
+    const side = facingSide(box, toward);
+    return { ...sidePoint(box, side), side };
+  };
+  return { a: end(boxA, towardB, c.from), b: end(boxB, towardA, c.to) };
+}
+
+const NORMAL: Record<Side, Point> = { top: { x: 0, y: -1 }, bottom: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
+
+/** The path between two anchors in a style, with the angles at each end (for arrowheads) and a midpoint for a label. */
+export function connectorPath(style: ConnectorStyle, a: Anchor, b: Anchor): { d: string; startAngle: number; endAngle: number; mid: Point } {
+  const r = (n: number) => Math.round(n * 10) / 10;
+  const angle = (from: Point, to: Point) => Math.atan2(to.y - from.y, to.x - from.x);
+  if (style === 'curve') {
+    const dist = Math.hypot(b.x - a.x, b.y - a.y);
+    const k = Math.min(160, Math.max(30, dist * 0.4));
+    const dirA = a.side ? NORMAL[a.side] : unit(b.x - a.x, b.y - a.y);
+    const dirB = b.side ? NORMAL[b.side] : unit(a.x - b.x, a.y - b.y);
+    const c1 = { x: a.x + dirA.x * k, y: a.y + dirA.y * k };
+    const c2 = { x: b.x + dirB.x * k, y: b.y + dirB.y * k };
+    const mid = { x: 0.125 * a.x + 0.375 * c1.x + 0.375 * c2.x + 0.125 * b.x, y: 0.125 * a.y + 0.375 * c1.y + 0.375 * c2.y + 0.125 * b.y };
+    return { d: `M${r(a.x)},${r(a.y)} C${r(c1.x)},${r(c1.y)} ${r(c2.x)},${r(c2.y)} ${r(b.x)},${r(b.y)}`, startAngle: angle(c1, a), endAngle: angle(c2, b), mid };
+  }
+  if (style === 'elbow') {
+    const flat = (an: Anchor, other: Point) => (an.side ? an.side === 'left' || an.side === 'right' : Math.abs(other.x - an.x) >= Math.abs(other.y - an.y));
+    const hA = flat(a, b);
+    const hB = flat(b, a);
+    let pts: Point[];
+    if (hA && hB) {
+      const mx = (a.x + b.x) / 2;
+      pts = [a, { x: mx, y: a.y }, { x: mx, y: b.y }, b];
+    } else if (!hA && !hB) {
+      const my = (a.y + b.y) / 2;
+      pts = [a, { x: a.x, y: my }, { x: b.x, y: my }, b];
+    } else if (hA) pts = [a, { x: b.x, y: a.y }, b];
+    else pts = [a, { x: a.x, y: b.y }, b];
+    const m = Math.floor((pts.length - 1) / 2);
+    const mid = { x: (pts[m].x + pts[m + 1].x) / 2, y: (pts[m].y + pts[m + 1].y) / 2 };
+    return { d: `M${pts.map((p) => `${r(p.x)},${r(p.y)}`).join(' L')}`, startAngle: angle(pts[1], pts[0]), endAngle: angle(pts[pts.length - 2], pts[pts.length - 1]), mid };
+  }
+  return { d: `M${r(a.x)},${r(a.y)} L${r(b.x)},${r(b.y)}`, startAngle: angle(b, a), endAngle: angle(a, b), mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+}
+
+function unit(x: number, y: number): Point {
+  const l = Math.hypot(x, y) || 1;
+  return { x: x / l, y: y / l };
+}
+
+/** An arrowhead at `tip`, pointing along `angle`, as SVG polygon points. */
+export function arrowHead(tip: Point, angle: number, size = 12): string {
+  const p = (a: number) => `${Math.round((tip.x - size * Math.cos(a)) * 10) / 10},${Math.round((tip.y - size * Math.sin(a)) * 10) / 10}`;
+  return `${Math.round(tip.x * 10) / 10},${Math.round(tip.y * 10) / 10} ${p(angle - 0.42)} ${p(angle + 0.42)}`;
+}
+
+export function createConnector(from: ConnectorEnd, to: ConnectorEnd, style: ConnectorStyle = 'straight', head: 'none' | 'end' | 'both' = 'end', color = 'ink'): BoardItem {
+  const c: BoardItem = { id: newId(), type: 'connector', from, to, style, head, color, x: 0, y: 0, w: 0, h: 0 };
+  return settleConnectors([c])[0];
+}
+
+/**
+ * Moves connector ends to follow the items they are stuck to, and refreshes each connector's box. Returns
+ * the same array when nothing moved, so it is cheap to run on every render.
+ */
+export function settleConnectors(items: BoardItem[]): BoardItem[] {
+  if (!items.some((i) => i.type === 'connector')) return items;
+  const byId = new Map(items.filter((i) => i.type !== 'connector').map((i) => [i.id, i]));
+  let changed = false;
+  const out = items.map((i) => {
+    if (i.type !== 'connector') return i;
+    const { a, b } = connectorEnds(i, byId);
+    const r = (n: number) => Math.round(n);
+    const box = { x: r(Math.min(a.x, b.x)), y: r(Math.min(a.y, b.y)), w: r(Math.abs(b.x - a.x)), h: r(Math.abs(b.y - a.y)) };
+    if (i.from.x === r(a.x) && i.from.y === r(a.y) && i.to.x === r(b.x) && i.to.y === r(b.y) && i.x === box.x && i.y === box.y && i.w === box.w && i.h === box.h) return i;
+    changed = true;
+    return { ...i, ...box, from: { ...i.from, x: r(a.x), y: r(a.y) }, to: { ...i.to, x: r(b.x), y: r(b.y) } };
+  });
+  return changed ? out : items;
+}
+
+/** The topmost item under a board point, leaving out lines and pins; frames only when nothing else is there. */
+export function itemAt(items: BoardItem[], p: Point, skip?: string): BoardItem | null {
+  let frame: BoardItem | null = null;
+  for (let k = items.length - 1; k >= 0; k--) {
+    const i = items[k];
+    if (i.id === skip || i.type === 'connector' || i.type === 'arrow' || i.type === 'comment' || i.type === 'draw') continue;
+    const b = itemBounds(i);
+    if (p.x >= b.x - 4 && p.x <= b.x + b.w + 4 && p.y >= b.y - 4 && p.y <= b.y + b.h + 4) {
+      if (i.type !== 'frame') return i;
+      frame ??= i;
+    }
+  }
+  return frame;
+}
+
+// ----- Selection helpers -----
+
+/** Removes items (never locked ones) and any connector stuck to them. */
+export function removeItems(items: BoardItem[], ids: Set<string>): BoardItem[] {
+  const gone = new Set(items.filter((i) => ids.has(i.id) && !i.locked).map((i) => i.id));
+  return items.filter((i) => !gone.has(i.id) && !(i.type === 'connector' && ((i.from.id && gone.has(i.from.id)) || (i.to.id && gone.has(i.to.id)))));
+}
+
+/** Widens a selection to whole groups. */
+export function withGroups(items: BoardItem[], ids: Set<string>): Set<string> {
+  const groups = new Set(items.filter((i) => ids.has(i.id) && i.group).map((i) => i.group));
+  if (!groups.size) return ids;
+  return new Set(items.filter((i) => ids.has(i.id) || (i.group && groups.has(i.group))).map((i) => i.id));
+}
+
+export function groupItems(items: BoardItem[], ids: Set<string>): BoardItem[] {
+  const group = `g-${newId()}`;
+  return items.map((i) => (ids.has(i.id) ? { ...i, group } : i));
+}
+
+export function ungroupItems(items: BoardItem[], ids: Set<string>): BoardItem[] {
+  return items.map((i) => {
+    if (!ids.has(i.id) || !i.group) return i;
+    const next = { ...i };
+    delete next.group;
+    return next;
+  });
+}
+
+export type Alignment = 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom' | 'spread-x' | 'spread-y';
+
+/** Lines up the chosen items (not lines, not locked ones) on one edge or centre, or spaces them evenly. */
+export function alignItems(items: BoardItem[], ids: Set<string>, how: Alignment): BoardItem[] {
+  const moving = items.filter((i) => ids.has(i.id) && !i.locked && i.type !== 'connector');
+  const all = unionBounds(moving);
+  if (!all || moving.length < 2) return items;
+  const target = new Map<string, Point>();
+  if (how === 'spread-x' || how === 'spread-y') {
+    const x = how === 'spread-x';
+    const sorted = [...moving].sort((p, q) => (x ? p.x - q.x : p.y - q.y));
+    const total = sorted.reduce((n, i) => n + (x ? i.w : i.h), 0);
+    const gap = ((x ? all.w : all.h) - total) / (sorted.length - 1);
+    let at = x ? all.x : all.y;
+    for (const i of sorted) {
+      target.set(i.id, x ? { x: Math.round(at), y: i.y } : { x: i.x, y: Math.round(at) });
+      at += (x ? i.w : i.h) + gap;
+    }
+  } else {
+    for (const i of moving) {
+      const x = how === 'left' ? all.x : how === 'right' ? all.x + all.w - i.w : how === 'center' ? all.x + (all.w - i.w) / 2 : i.x;
+      const y = how === 'top' ? all.y : how === 'bottom' ? all.y + all.h - i.h : how === 'middle' ? all.y + (all.h - i.h) / 2 : i.y;
+      target.set(i.id, { x: Math.round(x), y: Math.round(y) });
+    }
+  }
+  return settleConnectors(items.map((i) => (target.has(i.id) ? { ...i, ...target.get(i.id)! } : i)));
+}
+
+/** Adds (or with a negative step, removes) dot votes on a note or shape. */
+export function vote(items: BoardItem[], id: string, step: 1 | -1): BoardItem[] {
+  return items.map((i) => ((i.type === 'sticky' || i.type === 'shape') && i.id === id && !i.locked ? { ...i, votes: Math.max(0, (i.votes ?? 0) + step) || undefined } : i));
+}
+
+/** Frames in reading order (rows top to bottom, then left to right), for presenting. */
+export function slideOrder(items: BoardItem[]): BoardItem[] {
+  return items.filter((i) => i.type === 'frame').sort((p, q) => Math.round(p.y / 160) - Math.round(q.y / 160) || p.x - q.x);
+}
+
+// ----- Mind maps -----
+
+type ShapeItem = Extract<BoardItem, { type: 'shape' }>;
+
+function mindNode(at: Point, text: string, root = false): ShapeItem {
+  const w = root ? 190 : 150;
+  const h = root ? 58 : 46;
+  return { id: newId(), type: 'shape', shape: 'pill', x: Math.round(at.x - w / 2), y: Math.round(at.y - h / 2), w, h, fill: root ? 'ink' : 'none', stroke: 'ink', text, mind: true, bold: root || undefined };
+}
+
+export function mindParent(items: BoardItem[], id: string): string | undefined {
+  const c = items.find((i) => i.type === 'connector' && i.to.id === id && i.from.id);
+  return c?.type === 'connector' ? c.from.id : undefined;
+}
+
+function mindChildren(items: BoardItem[], id: string): BoardItem[] {
+  const ids = new Set(items.flatMap((i) => (i.type === 'connector' && i.from.id === id && i.to.id ? [i.to.id] : [])));
+  return items.filter((i) => ids.has(i.id));
+}
+
+/** Adds a branch to a mind-map node: away from its own parent, or on whichever side of the root has fewer. */
+export function addMindChild(items: BoardItem[], parentId: string, text = ''): { items: BoardItem[]; id: string } | null {
+  const parent = items.find((i) => i.id === parentId);
+  if (!parent || parent.type !== 'shape') return null;
+  const pc = centre(parent);
+  const grand = mindParent(items, parentId);
+  const gp = grand ? items.find((i) => i.id === grand) : undefined;
+  const kids = mindChildren(items, parentId);
+  let side: 1 | -1;
+  if (gp) side = centre(gp).x <= pc.x ? 1 : -1;
+  else side = kids.filter((k) => centre(k).x >= pc.x).length <= kids.filter((k) => centre(k).x < pc.x).length ? 1 : -1;
+  const sameSide = kids.filter((k) => (centre(k).x >= pc.x ? 1 : -1) === side);
+  const node = mindNode({ x: 0, y: 0 }, text);
+  node.x = side > 0 ? parent.x + parent.w + 90 : parent.x - 90 - node.w;
+  node.y = sameSide.length ? Math.max(...sameSide.map((k) => k.y + k.h)) + 22 : Math.round(pc.y - node.h / 2);
+  const link = createConnector({ id: parentId, x: pc.x, y: pc.y }, { id: node.id, x: node.x, y: node.y }, 'curve', 'none');
+  return { items: settleConnectors([...items, node, link]), id: node.id };
+}
+
+/** Adds a sibling beside a mind-map node, or a first branch when the node is the root. */
+export function addMindSibling(items: BoardItem[], id: string): { items: BoardItem[]; id: string } | null {
+  const parent = mindParent(items, id);
+  return addMindChild(items, parent ?? id);
+}
+
+/** A starter mind map around `at`: a root and four branches. */
+export function mindMap(at: Point, title = 'Main idea', branches = ['Why', 'What', 'How', 'When']): BoardItem[] {
+  const root = mindNode(at, title, true);
+  let items: BoardItem[] = [root];
+  for (const b of branches) items = addMindChild(items, root.id, b)!.items;
+  return items;
+}
+
+/** How many of `dates` (ISO times) fall on each of the seven days ending `today`, with short day names. */
+export function perDay(dates: string[], today: Date): { values: number[]; labels: string[] } {
+  const key = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  const days = Array.from({ length: 7 }, (_, k) => new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6 + k));
+  const counts = new Map(days.map((d) => [key(d), 0]));
+  for (const iso of dates) {
+    const k = key(new Date(iso));
+    if (counts.has(k)) counts.set(k, counts.get(k)! + 1);
+  }
+  return { values: days.map((d) => counts.get(key(d))!), labels: days.map((d) => d.toLocaleDateString(undefined, { weekday: 'short' })) };
+}
+
+/** The camera that shows a frame as a slide: as big as fits, up to twice its size. */
+export function slideCamera(rect: Rect, size: { w: number; h: number }): Camera {
+  const margin = Math.min(64, size.w * 0.06);
+  const z = Math.min(2, Math.max(MIN_ZOOM, Math.min((size.w - margin * 2) / Math.max(rect.w, 1), (size.h - margin * 2 - 60) / Math.max(rect.h, 1))));
+  return { z, x: size.w / 2 - (rect.x + rect.w / 2) * z, y: (size.h - 60) / 2 - (rect.y + rect.h / 2) * z };
 }

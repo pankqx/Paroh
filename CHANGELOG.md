@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Paroh 2, part 3 (Pages). A Notion-style space on the Make side: nested
+  pages in a tree you drag to reorder, favourites, tabs and split view, and
+  a Trash. Type `/` for headings, lists, to-dos, toggles, callouts, quotes,
+  code, tables, columns, maths (KaTeX, offline), images, sub-pages, page
+  links and web links. Databases with Board, Table, Calendar and Gallery
+  views, filters, sorts and your own properties, which can sit inside any
+  page. `[[links]]` with backlinks from pages, notes and the journal, a
+  small link graph, an outline, page properties, covers, templates and a
+  version history with Restore. Pages are Markdown in `pages/`, databases
+  are JSON in `databases/`. Ctrl K gets a New page command and Home a
+  Pages tile.
+
 - Paroh 2, part 2 (Notepad). The Noting AI notebook is now part of Paroh, on
   the Make side. You type on a typewriter-style page with lists, checkboxes,
   headings and quotes, and it saves as you type, with its own undo. Live

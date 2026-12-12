@@ -25,6 +25,10 @@ import { BoardStore } from './stores/BoardStore';
 import { PlannerStore } from './stores/PlannerStore';
 import { HorizonStore } from './stores/HorizonStore';
 import { TaskStore } from './stores/TaskStore';
+import { NoteStore } from './stores/NoteStore';
+import { LocalAiService } from './ai/LocalAiService';
+import { broadcastNotesChanged, openQuickNote, registerQuickNote, unregisterQuickNote, wantsQuickNote } from './quickNote';
+import { OllamaClient } from './ai/OllamaClient';
 
 let service: EntryService;
 let stores: DailyStores;
@@ -32,6 +36,12 @@ let notes: EditorsNoteService;
 
 // AppImage on Ubuntu 24.04+: see linuxSandbox.ts. Must run before the app is ready.
 if (appImageNeedsNoSandbox(process.platform, process.env, (path) => readFileSync(path, 'utf8'))) app.commandLine.appendSwitch('no-sandbox');
+if (process.platform === 'linux') {
+  // Read aloud uses the system voices, which Chromium only reaches on Linux through speech-dispatcher when asked to.
+  app.commandLine.appendSwitch('enable-speech-dispatcher');
+  // Lets Ctrl+Alt+N reach the app from anywhere on Wayland desktops that offer the global shortcuts portal.
+  app.commandLine.appendSwitch('enable-features', 'GlobalShortcutsPortal');
+}
 
 // Model files reach the renderer through this read-only scheme; it must be registered before the app is ready.
 protocol.registerSchemesAsPrivileged([{ scheme: MODEL_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }]);
@@ -46,10 +56,14 @@ async function openVault(path: string): Promise<void> {
   next.watch((dates) => broadcast({ dates }));
   const previous = service;
   service = next;
-  stores = { habits: new HabitStore(next), tasks: new TaskStore(next.fs), audio: new AudioStore(next), horizons: new HorizonStore(next.fs), media: new MediaStore(next.fs), boards: new BoardStore(next.fs), planner: new PlannerStore(next.fs) };
+  stores = { habits: new HabitStore(next), tasks: new TaskStore(next.fs), audio: new AudioStore(next), horizons: new HorizonStore(next.fs), media: new MediaStore(next.fs), boards: new BoardStore(next.fs), planner: new PlannerStore(next.fs), notes: new NoteStore(next.fs) };
   await stores.audio.syncTranscriptIndex();
   previous?.close();
 }
+
+let mainWindow: BrowserWindow | null = null;
+const PRELOAD = join(__dirname, '../preload/index.js');
+const RENDERER_FILE = join(__dirname, '../renderer/index.html');
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -64,7 +78,7 @@ function createWindow(): void {
     autoHideMenuBar: true,
     show: false,
     webPreferences: {
-      preload: join(__dirname, '../preload/index.js'),
+      preload: PRELOAD,
       // Renderer isolation (architecture.md §IPC & Process Boundary): no Node in the page, ever.
       contextIsolation: true,
       nodeIntegration: false,
@@ -72,6 +86,10 @@ function createWindow(): void {
     },
   });
 
+  mainWindow = win;
+  win.on('closed', () => {
+    if (mainWindow === win) mainWindow = null;
+  });
   win.once('ready-to-show', () => win.show());
   // External links open in the system browser; the app window never navigates away.
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -81,14 +99,20 @@ function createWindow(): void {
   win.webContents.on('will-navigate', (e) => e.preventDefault());
 
   if (process.env.ELECTRON_RENDERER_URL) void win.loadURL(process.env.ELECTRON_RENDERER_URL);
-  else void win.loadFile(join(__dirname, '../renderer/index.html'));
+  else void win.loadFile(RENDERER_FILE);
+}
+
+function quickNote(): void {
+  openQuickNote(PRELOAD, process.env.ELECTRON_RENDERER_URL, RENDERER_FILE);
 }
 
 // One Paroh at a time: a second launch focuses the open window instead of opening the vault twice.
 if (!app.requestSingleInstanceLock()) app.quit();
-app.on('second-instance', () => {
-  const win = BrowserWindow.getAllWindows()[0];
-  if (!win) return;
+app.on('second-instance', (_e, argv) => {
+  // `paroh --quick-note` (a custom keyboard shortcut) opens the floating note, not the main window.
+  if (wantsQuickNote(argv)) return quickNote();
+  const win = mainWindow;
+  if (!win) return createWindow();
   if (win.isMinimized()) win.restore();
   win.focus();
 });
@@ -96,12 +120,14 @@ app.on('second-instance', () => {
 if (process.platform === 'win32') app.setAppUserModelId('org.paroh.app');
 
 app.whenReady().then(async () => {
-  // The microphone (for Audio Logs) is the only permission the app ever grants, and only to its own page.
+  // The microphone (for Audio Logs and dictation) and writing to the clipboard (Copy in the Notepad) are the
+  // only permissions the app ever grants, and only to its own pages.
   session.defaultSession.setPermissionRequestHandler((wc, permission, callback, details) => {
     const own = wc.getURL().startsWith('file://') || (process.env.ELECTRON_RENDERER_URL && wc.getURL().startsWith(process.env.ELECTRON_RENDERER_URL));
-    callback(Boolean(own) && permission === 'media' && (details as { mediaTypes?: string[] }).mediaTypes?.every((t) => t === 'audio') !== false);
+    const audioOnly = permission === 'media' && (details as { mediaTypes?: string[] }).mediaTypes?.every((t) => t === 'audio') !== false;
+    callback(Boolean(own) && (audioOnly || permission === 'clipboard-sanitized-write'));
   });
-  session.defaultSession.setPermissionCheckHandler((_wc, permission) => permission === 'media');
+  session.defaultSession.setPermissionCheckHandler((_wc, permission) => permission === 'media' || permission === 'clipboard-sanitized-write');
 
   const keys = new ApiKeyStore(join(app.getPath('userData'), 'secrets.json'), {
     available: () => safeStorage.isEncryptionAvailable(),
@@ -139,10 +165,12 @@ app.whenReady().then(async () => {
       return apiKey ? new CloudAIProvider({ apiKey, baseURL }) : null;
     },
   });
-  registerAiIpc(keys, () => notes, speechModel);
+  const localAi = new LocalAiService(new OllamaClient(), () => aiFeatureEnabled('notepad-ai'));
+  registerAiIpc(keys, () => notes, speechModel, localAi);
 
   registerEntriesIpc(() => service);
-  registerDailyIpc(() => stores);
+  registerDailyIpc(() => stores, broadcastNotesChanged);
+  registerQuickNote(quickNote);
   const reminders = new ReminderScheduler();
   reminders.set((await readSettings()).reminderTime);
   registerVaultIpc(
@@ -155,7 +183,8 @@ app.whenReady().then(async () => {
     keys,
   );
 
-  createWindow();
+  if (wantsQuickNote(process.argv)) quickNote();
+  else createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
@@ -165,4 +194,7 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
 
-app.on('will-quit', () => service?.close());
+app.on('will-quit', () => {
+  unregisterQuickNote();
+  service?.close();
+});

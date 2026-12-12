@@ -28,6 +28,8 @@ import type { LifeStory } from '../../src/shared/types/LifeStory';
 import { SettingsPage } from '../../src/renderer/features/settings/SettingsPage';
 import { OnboardingPage } from '../../src/renderer/features/onboarding/OnboardingPage';
 import { HealingPromptsPage } from '../../src/renderer/features/healing/HealingPromptsPage';
+import { NotepadPage } from '../../src/renderer/features/notepad/NotepadPage';
+import type { Note } from '../../src/shared/types/Note';
 import { TopBar } from '../../src/renderer/app/TopBar';
 import { CommandPalette } from '../../src/renderer/app/CommandPalette';
 import { Dock } from '../../src/renderer/app/Dock';
@@ -51,6 +53,33 @@ const tasks: Task[] = [
   { id: 't2', text: 'Finish chapter 3', createdDate: '2026-10-02', dueDate: '2026-10-02', done: false, recurring: 'daily' },
 ];
 let aiFeatures: Record<string, boolean> = {};
+const sampleNote: Note = {
+  schema_version: 1,
+  id: '2026-12-09-214100-abcd',
+  title: 'Plan for Friday',
+  blocks: [
+    { id: 'a', type: 'p', text: 'Finish the Paroh demo before the review.' },
+    { id: 'b', type: 'ol', text: 'Test the .deb on Ubuntu 22.04 and 24.04' },
+    { id: 'c', type: 'todo', text: 'Book the lab for Friday', checked: false },
+    { id: 'd', type: 'p', text: 'Cleaned up by the model', ai: true },
+  ],
+  tags: ['paroh', 'review'],
+  pinned: true,
+  archived: false,
+  createdAt: '2026-12-09T16:11:00.000Z',
+  updatedAt: '2026-12-09T16:12:00.000Z',
+  spokenSeconds: 42,
+  original: [{ id: 'o', type: 'p', text: 'um finish the paroh demo' }],
+  history: [{ at: '2026-12-09T16:12:00.000Z', label: 'Before: Clean up dictation', title: '', blocks: [{ id: 'h', type: 'p', text: 'um' }] }],
+};
+let noNotes = false;
+const notesList = () =>
+  noNotes
+    ? []
+    : [
+        { id: sampleNote.id, title: sampleNote.title, text: 'Finish the Paroh demo', tags: sampleNote.tags, pinned: true, archived: false, createdAt: sampleNote.createdAt, updatedAt: sampleNote.updatedAt, spokenSeconds: 42, words: 20 },
+        { id: '2026-12-08-100000-wxyz', title: '', text: 'Coffee beans, oats, curd', tags: [], pinned: false, archived: false, createdAt: '2026-12-08T10:00:00.000Z', updatedAt: '2026-12-08T10:00:00.000Z', spokenSeconds: 0, words: 4 },
+      ];
 const story: LifeStory = { id: 'health/run-a-5k', schema_version: 1, title: 'Run a 5k', life_area: 'health', status: 'in-motion', created: '2026-06-01', when: '2027-Q2', linked_entries: ['2026-10-01'], why: 'To feel strong.' };
 window.paroh = {
   platform: 'desktop',
@@ -148,6 +177,20 @@ window.paroh = {
       remove: async () => ({ ok: true, value: undefined }),
       onChanged: () => () => {},
     },
+  },
+  notes: {
+    list: async () => ({ ok: true, value: notesList() }),
+    load: async (id) => ({ ok: true, value: { ...sampleNote, id } }),
+    create: async () => ({ ok: true, value: { ...sampleNote, id: 'new', title: '', blocks: [{ id: 'n1', type: 'p', text: '' }] } }),
+    save: async (n) => ({ ok: true, value: n }),
+    remove: async () => ({ ok: true, value: undefined }),
+    onChanged: () => () => {},
+  },
+  quickNote: { open: async () => {}, close: async () => {}, status: async () => ({ shortcut: true }) },
+  localAi: {
+    status: async () => ({ enabled: aiFeatures['notepad-ai'] === true, reachable: true, models: ['qwen3.5:4b', 'qwen2.5-coder:7b'], model: 'qwen3.5:4b' }),
+    run: async () => ({ ok: true, value: { kind: 'items', items: ['Book the lab'], model: 'qwen3.5:4b' } }),
+    cancel: async () => {},
   },
   vault: {
     info: async () => ({ path: '/home/me/Paroh' }),
@@ -267,6 +310,17 @@ describe('accessibility (axe-core)', () => {
     } finally {
       api.platform = 'desktop';
     }
+  });
+
+  it('Notepad has no violations: a note, AI tools on and off, and no notes at all', async () => {
+    const noop = () => {};
+    expect(await violations(<NotepadPage openId="2026-12-09-214100-abcd" onOpen={noop} />)).toEqual([]);
+    aiFeatures = { 'notepad-ai': true, transcription: true };
+    expect(await violations(<NotepadPage onOpen={noop} />)).toEqual([]);
+    aiFeatures = {};
+    noNotes = true;
+    expect(await violations(<NotepadPage onOpen={noop} />)).toEqual([]);
+    noNotes = false;
   });
 
   it('Boards list and a board have no violations', async () => {

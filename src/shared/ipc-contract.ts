@@ -8,6 +8,8 @@ import type { PromptLog } from './types/Prompt';
 import type { Result } from './types/Result';
 import type { Backlink, SearchFilters, SearchResult } from './types/Search';
 import type { Board, BoardSummary } from './types/Board';
+import type { Note, NoteInput, NoteListItem } from './types/Note';
+import type { LocalAiStatus, NoteTone, NoteToolId, NoteToolInput, NoteToolResult } from './noteTools';
 import type { PlanEvent, PlanEventInput, PlanGoal, PlanGoalInput, PlannerData } from './types/Planner';
 import type { NudgeAction, Priority, Recurrence, Task } from './types/Task';
 
@@ -57,6 +59,16 @@ export const IPC = {
   boardsCreate: 'boards:create',
   boardsSave: 'boards:save',
   boardsRemove: 'boards:remove',
+  notesList: 'notes:list',
+  notesLoad: 'notes:load',
+  notesCreate: 'notes:create',
+  notesSave: 'notes:save',
+  notesRemove: 'notes:remove',
+  /** main → renderer: a note was added or changed in another window (the quick note). */
+  notesChanged: 'notes:changed',
+  quickNoteOpen: 'quickNote:open',
+  quickNoteClose: 'quickNote:close',
+  quickNoteStatus: 'quickNote:status',
   horizonsList: 'horizons:list',
   horizonsSave: 'horizons:save',
   horizonsRemove: 'horizons:remove',
@@ -82,6 +94,9 @@ export const IPC = {
   aiModelStatus: 'ai:modelStatus',
   aiModelDownload: 'ai:modelDownload',
   aiModelRemove: 'ai:modelRemove',
+  localAiStatus: 'localAi:status',
+  localAiRun: 'localAi:run',
+  localAiCancel: 'localAi:cancel',
   /** main → renderer: speech model download progress and state changes. */
   aiModelChanged: 'ai:modelChanged',
   /** main → renderer: entry files changed outside the app (or the vault itself was switched). */
@@ -213,6 +228,26 @@ export interface ParohApi {
     save(board: Board): Promise<Result<Board>>;
     remove(id: string): Promise<Result<void>>;
   };
+  notes: {
+    /** Every note, newest first, with its plain text for searching. */
+    list(): Promise<Result<NoteListItem[]>>;
+    load(id: string): Promise<Result<Note>>;
+    create(input?: NoteInput): Promise<Result<Note>>;
+    /** Replaces the whole note; returns it with the new `updatedAt`. */
+    save(note: Note): Promise<Result<Note>>;
+    /** Deletes the note and its history for good. */
+    remove(id: string): Promise<Result<void>>;
+    /** Called when a note changes in another window; returns an unsubscribe function. */
+    onChanged(listener: () => void): () => void;
+  };
+  quickNote: {
+    /** Opens the small floating note window (Ctrl+Alt+N does the same from anywhere). */
+    open(): Promise<void>;
+    /** Closes the floating note window this is called from. */
+    close(): Promise<void>;
+    /** Whether Ctrl+Alt+N could be claimed for the whole desktop. */
+    status(): Promise<{ shortcut: boolean }>;
+  };
   horizons: {
     list(): Promise<Result<HorizonsData>>;
     /** Creates a story, or updates the one with `id`. */
@@ -246,6 +281,13 @@ export interface ParohApi {
       remove(): Promise<Result<void>>;
       onChanged(listener: (status: SpeechModelStatus) => void): () => void;
     };
+  };
+  localAi: {
+    /** Whether Ollama runs here and which models it has. `model` asks for that model if it is installed. */
+    status(model?: string | null): Promise<LocalAiStatus>;
+    /** Refused unless the Notepad AI switch is on. Sends only the note's title and lines to Ollama on 127.0.0.1. */
+    run(tool: NoteToolId, input: NoteToolInput, tone?: NoteTone, model?: string | null): Promise<Result<NoteToolResult>>;
+    cancel(): Promise<void>;
   };
   vault: {
     info(): Promise<VaultInfo>;

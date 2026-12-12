@@ -117,6 +117,35 @@ All channels are invoked from the renderer as `window.paroh.<namespace>.<method>
 
 ---
 
+## `notes` (Notepad)
+
+| Method | Signature | Description |
+|---|---|---|
+| `list` | `() => Promise<Result<NoteListItem[]>>` | Every note, newest first, with its plain text for word search |
+| `load` | `(id: string) => Promise<Result<Note>>` | Markdown plus the sidecar (original dictation, history, summary) |
+| `create` | `(input?: NoteInput) => Promise<Result<Note>>` | |
+| `save` | `(note: Note) => Promise<Result<Note>>` | Replaces the whole note; refused if it was deleted meanwhile |
+| `remove` | `(id: string) => Promise<Result<void>>` | Deletes the note and its history |
+| `onChanged` | `(listener) => Unsubscribe` | Another window (the quick note) changed a note |
+
+## `localAi` (Notepad AI tools)
+
+| Method | Signature | Description |
+|---|---|---|
+| `status` | `(model?: string \| null) => Promise<LocalAiStatus>` | Switch state, whether Ollama answers, its chat models and the one in use |
+| `run` | `(tool, input: NoteToolInput, tone?, model?) => Promise<Result<NoteToolResult>>` | Refused unless `notepad-ai` is on; only the title and lines go to Ollama on loopback |
+| `cancel` | `() => Promise<void>` | Stops the tool that is running |
+
+## `quickNote`
+
+| Method | Signature | Description |
+|---|---|---|
+| `open` | `() => Promise<void>` | Opens the floating note window |
+| `close` | `() => Promise<void>` | Closes the window it is called from |
+| `status` | `() => Promise<{ shortcut: boolean }>` | Whether Ctrl+Alt+N could be claimed desktop-wide |
+
+---
+
 ## Event Subscriptions (not request/response — see `architecture.md` §Internal Event Architecture)
 
 | Method | Signature | Description |

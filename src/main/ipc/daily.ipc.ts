@@ -1,7 +1,7 @@
-import { ipcMain } from 'electron';
+import { ipcMain, type IpcMainInvokeEvent } from 'electron';
 import { IPC, type HabitInput, type TaskInput } from '../../shared/ipc-contract';
 import type { LifeStoryInput } from '../../shared/types/LifeStory';
-import { err } from '../../shared/types/Result';
+import { err, type Result } from '../../shared/types/Result';
 import { aiFeatureEnabled } from '../ai/aiFeatureEnabled';
 import type { NudgeAction } from '../../shared/types/Task';
 import type { AudioStore } from '../stores/AudioStore';
@@ -12,6 +12,8 @@ import type { BoardStore } from '../stores/BoardStore';
 import type { PlannerStore } from '../stores/PlannerStore';
 import type { HorizonStore } from '../stores/HorizonStore';
 import type { MediaStore } from '../stores/MediaStore';
+import type { NoteStore } from '../stores/NoteStore';
+import type { Note, NoteInput } from '../../shared/types/Note';
 import type { TaskStore } from '../stores/TaskStore';
 
 export interface DailyStores {
@@ -22,10 +24,11 @@ export interface DailyStores {
   media: MediaStore;
   boards: BoardStore;
   planner: PlannerStore;
+  notes: NoteStore;
 }
 
 /** Habits, tasks, audio (feature-specifications.md §6–8) and Horizons (§10): the stores beside the entries. */
-export function registerDailyIpc(stores: () => DailyStores): void {
+export function registerDailyIpc(stores: () => DailyStores, onNotesChanged: (senderId: number) => void = () => {}): void {
   ipcMain.handle(IPC.habitsList, () => stores().habits.list());
   ipcMain.handle(IPC.habitsCreate, (_e, input: HabitInput) => stores().habits.create(input));
   ipcMain.handle(IPC.habitsUpdate, (_e, id: string, input: HabitInput) => stores().habits.update(id, input));
@@ -56,6 +59,16 @@ export function registerDailyIpc(stores: () => DailyStores): void {
   ipcMain.handle(IPC.boardsCreate, (_e, title: string) => stores().boards.create(String(title ?? '')));
   ipcMain.handle(IPC.boardsSave, (_e, board: Board) => stores().boards.save(board));
   ipcMain.handle(IPC.boardsRemove, (_e, id: string) => stores().boards.remove(String(id ?? '')));
+  ipcMain.handle(IPC.notesList, () => stores().notes.list());
+  ipcMain.handle(IPC.notesLoad, (_e, id: string) => stores().notes.load(String(id ?? '')));
+  // Other windows (the main window and the quick note) hear about every change, so their lists stay true.
+  const tell = <T>(e: IpcMainInvokeEvent, r: Result<T>): Result<T> => {
+    if (r.ok) onNotesChanged(e.sender.id);
+    return r;
+  };
+  ipcMain.handle(IPC.notesCreate, async (e, input?: NoteInput) => tell(e, await stores().notes.create(input ?? {})));
+  ipcMain.handle(IPC.notesSave, async (e, note: Note) => tell(e, await stores().notes.save(note)));
+  ipcMain.handle(IPC.notesRemove, async (e, id: string) => tell(e, await stores().notes.remove(String(id ?? ''))));
   ipcMain.handle(IPC.mediaSave, (_e, fileName: string, bytes: Uint8Array) => stores().media.save(String(fileName ?? ''), bytes));
   ipcMain.handle(IPC.mediaRead, (_e, path: string) => stores().media.read(String(path ?? '')));
   ipcMain.handle(IPC.audioBegin, () => stores().audio.begin());

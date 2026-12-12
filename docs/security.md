@@ -41,9 +41,11 @@ Each `AIProvider`-backed feature has its own boolean in `AppSettings.aiFeatures`
 2. Requires an explicit toggle action, never a bundled "accept all" consent screen
 3. Is independently revocable at any time, and revoking takes effect on the next action, not requiring a restart
 
+Notepad AI (`notepad-ai`) follows the same rule. It is off by default, main checks the switch on every run, and it only ever talks to Ollama on a loopback address (`OLLAMA_HOST` is honoured only if it points at loopback). Only the note's title and lines are sent. On-device dictation sits under the `transcription` switch with the speech model.
+
 ## Clipboard & External Content
 
-Clipboard is never read programmatically — only written to on explicit user copy actions. External links open via the OS default browser (`shell.openExternal`), never loaded inside an in-app `BrowserWindow` or iframe. Images pasted/embedded are stored locally in `vault/attachments/`; remote image URLs in pasted content are downloaded and localized on paste, never left as live remote references that would leak the user's IP/activity on every future entry render.
+Clipboard is never read programmatically — only written to on explicit user copy actions (the app's pages are granted `clipboard-sanitized-write` and nothing else beyond the microphone). External links open via the OS default browser (`shell.openExternal`), never loaded inside an in-app `BrowserWindow` or iframe. Images pasted/embedded are stored locally in `vault/attachments/`; remote image URLs in pasted content are downloaded and localized on paste, never left as live remote references that would leak the user's IP/activity on every future entry render.
 
 ## Logging Discipline
 

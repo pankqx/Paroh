@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { SPEECH_MODEL } from '../../../shared/speechModel';
 import type { SettingsView } from '../../../shared/ipc-contract';
 import { formatMegabytes, useSpeechModel } from '../../hooks/useAiStatus';
+import { useLocalAi } from '../notepad/useLocalAi';
 
 /** The Anthropic API key for Editor's Note. The key goes to main once and never comes back. */
 export function ApiKeyField({ settings, onChanged }: { settings: SettingsView; onChanged: () => void }) {
@@ -112,6 +113,33 @@ export function SpeechModelPanel() {
           {error ?? (status?.state === 'error' ? status.message : '')}
         </p>
       )}
+    </div>
+  );
+}
+
+/** Whether Ollama is running here and which model the Notepad's tools will use. */
+export function LocalAiPanel() {
+  const { status, refresh } = useLocalAi();
+  return (
+    <div className="ai-details" aria-live="polite">
+      {status === null && <span className="small muted">Looking for Ollama…</span>}
+      {status && status.reachable && status.model && (
+        <span className="small">
+          Ollama is running. The Notepad uses <b>{status.model}</b>
+          {status.models.length > 1 ? `; you can pick another of your ${status.models.length} models in the Notepad.` : '.'}
+        </span>
+      )}
+      {status && (!status.reachable || !status.model) && (
+        <div className="settings-actions">
+          <span className="small">{status.error}</span>
+          <button className="btn" onClick={() => void refresh()}>
+            Check again
+          </button>
+        </div>
+      )}
+      <p className="micro muted">
+        Get Ollama from <a href="https://ollama.com/download" target="_blank" rel="noreferrer">ollama.com</a>, then run “ollama pull qwen3.5:4b”. Paroh only ever talks to Ollama on this computer.
+      </p>
     </div>
   );
 }

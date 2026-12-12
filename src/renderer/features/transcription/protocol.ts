@@ -2,6 +2,8 @@
 export interface WorkerRequest {
   id: number;
   audio: Float32Array;
+  /** A Whisper language code such as `en`; left out, the model guesses (fine for long recordings, shaky for short phrases). */
+  language?: string;
 }
 
 export type WorkerResponse =

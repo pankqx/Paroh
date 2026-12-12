@@ -40,11 +40,11 @@ function load(id: number): Promise<AutomaticSpeechRecognitionPipeline> {
 }
 
 self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
-  const { id, audio } = event.data;
+  const { id, audio, language } = event.data;
   try {
     const transcriber = await load(id);
     post({ type: 'progress', id, stage: 'transcribing' });
-    const output = await transcriber(audio, { chunk_length_s: 30, stride_length_s: 5, task: 'transcribe' });
+    const output = await transcriber(audio, { chunk_length_s: 30, stride_length_s: 5, task: 'transcribe', ...(language ? { language } : {}) });
     const text = (Array.isArray(output) ? output.map((o) => o.text).join(' ') : output.text).trim();
     post({ type: 'done', id, text });
   } catch (e) {

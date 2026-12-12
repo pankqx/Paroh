@@ -5,8 +5,10 @@ import { aiFeatureEnabled } from '../ai/aiFeatureEnabled';
 import { looksLikeAnthropicKey, type ApiKeyStore } from '../ai/apiKeyStore';
 import type { EditorsNoteService } from '../ai/EditorsNoteService';
 import type { SpeechModelStore } from '../ai/SpeechModelStore';
+import type { LocalAiService } from '../ai/LocalAiService';
+import type { NoteTone, NoteToolId, NoteToolInput } from '../../shared/noteTools';
 
-export function registerAiIpc(keys: ApiKeyStore, notes: () => EditorsNoteService, model: SpeechModelStore): void {
+export function registerAiIpc(keys: ApiKeyStore, notes: () => EditorsNoteService, model: SpeechModelStore, localAi: LocalAiService): void {
   ipcMain.handle(IPC.aiSetApiKey, async (_e, key: string | null): Promise<Result<void>> => {
     if (key !== null && (typeof key !== 'string' || !looksLikeAnthropicKey(key))) return err('That does not look like an Anthropic API key. Keys start with sk-ant-.');
     try {
@@ -29,4 +31,10 @@ export function registerAiIpc(keys: ApiKeyStore, notes: () => EditorsNoteService
     return model.download();
   });
   ipcMain.handle(IPC.aiModelRemove, () => model.remove());
+
+  ipcMain.handle(IPC.localAiStatus, (_e, wanted?: string | null) => localAi.status(typeof wanted === 'string' ? wanted : null));
+  ipcMain.handle(IPC.localAiRun, (_e, tool: NoteToolId, input: NoteToolInput, tone?: NoteTone, wanted?: string | null) =>
+    localAi.run(tool, input, tone ?? undefined, typeof wanted === 'string' ? wanted : null),
+  );
+  ipcMain.handle(IPC.localAiCancel, () => localAi.cancel());
 }

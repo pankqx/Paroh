@@ -8,7 +8,7 @@ export interface AiFeature {
   leavesDevice: string;
 }
 
-export type AiFeatureId = 'editors-note' | 'transcription';
+export type AiFeatureId = 'editors-note' | 'transcription' | 'notepad-ai';
 
 export const AI_FEATURES: readonly AiFeature[] = [
   {
@@ -22,6 +22,12 @@ export const AI_FEATURES: readonly AiFeature[] = [
     label: 'Transcribe recordings on this computer',
     leavesDevice:
       'Nothing about you leaves this computer. Paroh downloads a speech model from Hugging Face once, then turns recordings into text here, offline.',
+  },
+  {
+    id: 'notepad-ai',
+    label: 'Notepad AI tools with Ollama',
+    leavesDevice:
+      'Nothing leaves this computer. When you run a tool, that one note is sent to Ollama on this computer (127.0.0.1) and the answer comes back to you to keep or discard.',
   },
 ];
 

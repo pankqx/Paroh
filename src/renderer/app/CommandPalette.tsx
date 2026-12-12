@@ -4,6 +4,7 @@ import type { Navigate } from './App';
 import { TOOLS } from './navigation';
 import { PALETTES, TYPE_STYLES, setPalette, setTypeStyle } from './theme';
 import { TOOL_ICONS } from './toolIcons';
+import { openNewNote } from '../features/notepad/newNote';
 
 interface Props {
   today: string;
@@ -38,6 +39,8 @@ export function CommandPalette({ today, onClose, onNavigate, onSearch, onVoice }
     return [
       ...TOOLS.map((t) => ({ id: `go-${t.id}`, group: t.side === 'mind' ? 'Mind' : t.side === 'make' ? 'Make' : 'Go to', label: t.label, run: done(() => onNavigate(t.open(today))) })),
       { id: 'new-entry', group: 'Create', label: 'Write today’s entry', run: done(() => onNavigate({ name: 'editor', date: today })) },
+      { id: 'new-note', group: 'Create', label: 'New note in the Notepad', run: done(() => void openNewNote(onNavigate)) },
+      { id: 'quick-note', group: 'Create', label: 'Quick note (Ctrl+Alt+N)', run: done(() => void window.paroh.quickNote.open()) },
       { id: 'voice', group: 'Create', label: 'Start or stop a voice note', run: done(onVoice) },
       { id: 'new-task', group: 'Create', label: 'Add a task', run: done(() => onNavigate({ name: 'todo' })) },
       { id: 'new-board', group: 'Create', label: 'Open boards', run: done(() => onNavigate({ name: 'boards' })) },

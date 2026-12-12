@@ -18,7 +18,7 @@
 
 /* The editor fills the main area. */
 .board-editor { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); overflow: hidden; }
-.board-topbar { position: relative; z-index: 3; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(12px); }
+.board-topbar { position: relative; z-index: 3; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--border); background: var(--bg); }
 .board-title-input { min-width: 120px; max-width: 360px; border: 0; background: none; outline: none; padding: 4px 8px; border-radius: 8px; font: 500 20px/1.2 var(--font-serif); color: var(--text); letter-spacing: -0.01em; }
 .board-title-input:hover { background: var(--surface-3); }
 .board-title-input:focus { background: var(--surface); box-shadow: 0 0 0 3px var(--accent-ring); }
@@ -75,7 +75,7 @@
 .board-empty p { margin: 0; font: var(--text-body); }
 
 /* Floating docks */
-.board-tools { position: absolute; z-index: 4; left: var(--space-4); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 2px; padding: 6px; border-radius: 18px; background: var(--surface-glass); border: 1px solid var(--border); backdrop-filter: blur(16px) saturate(1.2); box-shadow: var(--shadow-popover); margin-top: 26px; }
+.board-tools { position: absolute; z-index: 4; left: var(--space-4); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 2px; padding: 6px; border-radius: 18px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-popover); margin-top: 26px; }
 .board-tool { width: 42px; height: 42px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 12px; background: none; color: var(--text-2); transition: background-color var(--dur-fast), color var(--dur-fast), transform var(--dur-fast) var(--ease-spring); }
 .board-tool:hover { background: var(--surface-3); color: var(--text); }
 .board-tool:active { transform: scale(0.9); }
@@ -89,7 +89,7 @@
 .board-widget-name { font: 600 14px/1.3 var(--font-sans); }
 .board-widget-hint { font: 400 12px/1.3 var(--font-sans); color: var(--text-3); }
 
-.board-context { position: absolute; z-index: 4; left: 50%; top: 70px; transform: translateX(-50%); display: flex; align-items: center; gap: var(--space-2); padding: 6px 8px; border-radius: 16px; background: var(--surface-glass); border: 1px solid var(--border); backdrop-filter: blur(16px) saturate(1.2); box-shadow: var(--shadow-popover); animation: pop-in 200ms var(--ease-out); }
+.board-context { position: absolute; z-index: 4; left: 50%; top: 70px; transform: translateX(-50%); display: flex; align-items: center; gap: var(--space-2); padding: 6px 8px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-popover); animation: pop-in 200ms var(--ease-out); }
 .board-swatches { display: flex; gap: 4px; padding-right: 8px; border-right: 1px solid var(--border); }
 .board-swatches:last-child { border-right: 0; padding-right: 0; }
 .board-swatch { width: 24px; height: 24px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--text) 15%, transparent); transition: transform var(--dur-fast) var(--ease-spring), box-shadow var(--dur-fast); }
@@ -99,7 +99,7 @@
 .board-swatch.ink span { width: 12px; height: 12px; border-radius: 50%; background: currentColor; }
 .board-actions { display: flex; gap: 2px; }
 
-.board-zoom { position: absolute; z-index: 4; right: var(--space-4); bottom: var(--space-4); display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 14px; background: var(--surface-glass); border: 1px solid var(--border); backdrop-filter: blur(16px); box-shadow: var(--shadow-card); }
+.board-zoom { position: absolute; z-index: 4; right: var(--space-4); bottom: var(--space-4); display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-card); }
 .board-zoom-value { min-width: 54px; border: 0; background: none; font: 600 12.5px/1 var(--font-sans); font-variant-numeric: tabular-nums; color: var(--text-2); padding: 8px 4px; border-radius: 8px; }
 .board-zoom-value:hover { background: var(--surface-3); }
 

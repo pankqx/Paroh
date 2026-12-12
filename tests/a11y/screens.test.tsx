@@ -14,6 +14,8 @@ import type { Task } from '../../src/shared/types/Task';
 import { RecorderProvider } from '../../src/renderer/app/RecorderContext';
 import { HabitsPage } from '../../src/renderer/features/habits/HabitsPage';
 import { BoardEditor } from '../../src/renderer/features/boards/BoardEditor';
+import { BoardLibraryPanel } from '../../src/renderer/features/boards/BoardLibraryPanel';
+import { BoardSelectionBar } from '../../src/renderer/features/boards/BoardSelectionBar';
 import { BoardsPage } from '../../src/renderer/features/boards/BoardsPage';
 import type { Board } from '../../src/shared/types/Board';
 import type { PlannerData } from '../../src/shared/types/Planner';
@@ -418,9 +420,24 @@ describe('accessibility (axe-core)', () => {
         { id: 'b', type: 'checklist', x: 240, y: 0, w: 240, h: 160, title: 'Bring', color: '#cfe4f7', entries: [{ text: 'Tea', done: true }] },
         { id: 'c', type: 'shape', shape: 'ellipse', x: 0, y: 240, w: 160, h: 100, fill: '#fdd5b8', stroke: 'ink', text: 'Walk' },
         { id: 'd', type: 'frame', x: -20, y: -40, w: 600, h: 400, title: 'Week', color: '#e3d7f6' },
+        { id: 'e', type: 'connector', from: { id: 'a', x: 200, y: 100 }, to: { id: 'c', x: 80, y: 240 }, style: 'elbow', head: 'end', color: 'ink', x: 80, y: 100, w: 120, h: 140, label: 'then' },
+        { id: 'f', type: 'chart', kind: 'bar', title: 'Week', values: [1, 3, 2], labels: ['M', 'T', 'W'], color: 'accent', x: 600, y: 0, w: 320, h: 220 },
+        { id: 'g', type: 'table', cells: [['Task', 'Due'], ['Demo', 'Fri']], x: 600, y: 260, w: 300, h: 100 },
+        { id: 'h', type: 'timer', seconds: 300, x: 600, y: 400, w: 150, h: 64, locked: true },
+        { id: 'i', type: 'comment', text: 'Check', x: 300, y: 300, w: 30, h: 30 },
+        { id: 'j', type: 'sticker', icon: 'heart', color: 'ink', x: 500, y: 400, w: 72, h: 72 },
+        { id: 'k', type: 'shape', shape: 'star', x: 300, y: 420, w: 160, h: 150, fill: 'ink', stroke: 'ink', text: 'Win', mind: true, votes: 2 },
       ],
     };
     expect(await violations(<BoardEditor initial={board} today="2026-10-02" onBack={noop} />)).toEqual([]);
+    expect(await violations(<BoardEditor initial={{ ...board, tone: 'bw' }} today="2026-10-02" onBack={noop} />)).toEqual([]);
+    for (const tab of ['Elements', 'Templates', 'Text', 'Uploads']) {
+      const pick = (host: HTMLElement) => [...host.querySelectorAll<HTMLButtonElement>('[role=tab]')].find((b) => b.textContent === tab)?.click();
+      expect(await violations(<BoardLibraryPanel pictures={[{ src: 'media/2026-10/a.png', w: 200, h: 150 }]} onAdd={noop} onPickPictures={noop} onDropFiles={noop} />, 'main', pick)).toEqual([]);
+    }
+    const sel = board.items.filter((i) => i.id === 'c' || i.id === 'k');
+    expect(await violations(<BoardSelectionBar selection={sel} left={200} top={200} onPatch={noop} onAlign={noop} onLayer={noop} onGroup={noop} onLock={noop} onDuplicate={noop} onDelete={noop} />)).toEqual([]);
+    expect(await violations(<BoardSelectionBar selection={[board.items[4]]} left={200} top={200} onPatch={noop} onAlign={noop} onLayer={noop} onGroup={noop} onLock={noop} onDuplicate={noop} onDelete={noop} />)).toEqual([]);
   });
 
   it('Monthly and yearly planners and the plan dialog have no violations', async () => {

@@ -175,7 +175,8 @@ export function App() {
               </main>
             </div>
             {/* The Notepad has its own dock (the symbol dock) along its bottom edge. */}
-            {view.name !== 'notepad' && view.name !== 'pages' && <Dock today={today} onNavigate={navigate} />}
+            {/* Notepad, Pages and Boards are full-screen workspaces with their own ways to start things. */}
+            {view.name !== 'notepad' && view.name !== 'pages' && view.name !== 'boards' && <Dock today={today} onNavigate={navigate} />}
             {paletteOpen && <PaletteWithRecorder today={today} onClose={() => setPaletteOpen(false)} onNavigate={navigate} onSearch={(query) => navigate({ name: 'entries', query })} />}
           </div>
         </RecorderProvider>

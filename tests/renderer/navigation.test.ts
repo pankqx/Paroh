@@ -13,11 +13,12 @@ describe('navigation: Mind and Make', () => {
     expect(toolOf({ name: 'horizons' }, today)).toBe('lookback');
     expect(toolOf({ name: 'todo' }, today)).toBe('tasks');
     expect(toolOf({ name: 'notepad', id: 'x' }, today)).toBe('notepad');
+    expect(toolOf({ name: 'pages', id: 'x' }, today)).toBe('pages');
   });
 
   it('keeps Mind to five tools and gives Home and Settings no side', () => {
     expect(toolsOn('mind').map((t) => t.label)).toEqual(['Today', 'Journal', 'Habits', 'Audio logs', 'Look back']);
-    expect(toolsOn('make').map((t) => t.id)).toEqual(['notepad', 'boards', 'planner', 'tasks']);
+    expect(toolsOn('make').map((t) => t.id)).toEqual(['notepad', 'pages', 'boards', 'planner', 'tasks']);
     expect(sideOf({ name: 'canvas' }, today)).toBeNull();
     expect(sideOf({ name: 'settings' }, today)).toBeNull();
     expect(sideOf({ name: 'boards' }, today)).toBe('make');

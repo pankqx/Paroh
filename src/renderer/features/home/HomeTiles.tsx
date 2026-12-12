@@ -10,6 +10,7 @@ const TILES: { id: ToolId; note: string }[] = [
   { id: 'audio', note: 'Voice notes, transcribed here' },
   { id: 'lookback', note: 'Chapters and horizons' },
   { id: 'notepad', note: 'Quick notes, typed or spoken' },
+  { id: 'pages', note: 'Docs, wikis and databases' },
   { id: 'boards', note: 'Map ideas out' },
   { id: 'planner', note: 'Months and years' },
   { id: 'tasks', note: 'What needs doing' },

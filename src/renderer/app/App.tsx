@@ -16,6 +16,7 @@ import { TodoPage } from '../features/todo/TodoPage';
 import { BoardsPage } from '../features/boards/BoardsPage';
 import { PlannerPage } from '../features/planner/PlannerPage';
 import { NotepadPage } from '../features/notepad/NotepadPage';
+import { PagesPage } from '../features/pages/PagesPage';
 import { useEntries } from '../hooks/useEntries';
 import { useVault } from '../hooks/useVault';
 import { AppFooter } from './AppFooter';
@@ -39,7 +40,9 @@ export type View =
   | { name: 'prompts' }
   | { name: 'chapters' }
   | { name: 'horizons' }
-  | { name: 'boards' }
+  | { name: 'boards'; id?: string }
+  /** Pages, optionally opened on one page. */
+  | { name: 'pages'; id?: string }
   /** The Notepad, optionally opened on one note. */
   | { name: 'notepad'; id?: string }
   | { name: 'planner' }
@@ -136,7 +139,7 @@ export function App() {
                 {/* Each screen rises into place, so a change of room is felt, not just seen. */}
                 <motion.div
                   key={view.name === 'editor' ? `editor:${view.date}` : view.name}
-                  className={view.name === 'notepad' ? 'view view-fill' : 'view'}
+                  className={view.name === 'notepad' || view.name === 'pages' ? 'view view-fill' : 'view'}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
@@ -158,7 +161,8 @@ export function App() {
                   )}
                   {view.name === 'habits' && <HabitsPage today={today} />}
                   {view.name === 'todo' && <TodoPage today={today} />}
-                  {view.name === 'boards' && <BoardsPage today={today} />}
+                  {view.name === 'boards' && <BoardsPage today={today} openId={view.id} />}
+                  {view.name === 'pages' && <PagesPage openId={view.id} onNavigate={navigate} />}
                   {view.name === 'notepad' && <NotepadPage openId={view.id} onOpen={(id) => setView({ name: 'notepad', id })} />}
                   {view.name === 'planner' && <PlannerPage today={today} entries={entries} onOpenEntry={openEntry} />}
                   {view.name === 'audio' && <AudioLogsPage onOpenEntry={openEntry} />}
@@ -171,7 +175,7 @@ export function App() {
               </main>
             </div>
             {/* The Notepad has its own dock (the symbol dock) along its bottom edge. */}
-            {view.name !== 'notepad' && <Dock today={today} onNavigate={navigate} />}
+            {view.name !== 'notepad' && view.name !== 'pages' && <Dock today={today} onNavigate={navigate} />}
             {paletteOpen && <PaletteWithRecorder today={today} onClose={() => setPaletteOpen(false)} onNavigate={navigate} onSearch={(query) => navigate({ name: 'entries', query })} />}
           </div>
         </RecorderProvider>

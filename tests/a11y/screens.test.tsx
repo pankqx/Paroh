@@ -32,6 +32,8 @@ import { NotepadPage } from '../../src/renderer/features/notepad/NotepadPage';
 import type { Note } from '../../src/shared/types/Note';
 import type { Page, PageSummary } from '../../src/shared/types/Page';
 import type { Database } from '../../src/shared/types/Database';
+import { PagesPage } from '../../src/renderer/features/pages/PagesPage';
+import { DatabaseView } from '../../src/renderer/features/pages/database/DatabaseView';
 import { TopBar } from '../../src/renderer/app/TopBar';
 import { CommandPalette } from '../../src/renderer/app/CommandPalette';
 import { Dock } from '../../src/renderer/app/Dock';
@@ -390,6 +392,15 @@ describe('accessibility (axe-core)', () => {
     noNotes = true;
     expect(await violations(<NotepadPage onOpen={noop} />)).toEqual([]);
     noNotes = false;
+  });
+
+  it('Pages has no violations: the tree, a page with blocks, the right column, and every database view', async () => {
+    localStorage.setItem('paroh.pages.tabs', JSON.stringify({ tabs: ['p1', 'trash'], active: 'p1' }));
+    expect(await violations(<PagesPage onNavigate={() => {}} />)).toEqual([]);
+    localStorage.setItem('paroh.pages.tabs', JSON.stringify({ tabs: ['trash'], active: 'trash' }));
+    expect(await violations(<PagesPage onNavigate={() => {}} />)).toEqual([]);
+    for (const view of ['board', 'table', 'calendar', 'gallery']) expect(await violations(<DatabaseView id="db-1" viewId={view} full />)).toEqual([]);
+    localStorage.removeItem('paroh.pages.tabs');
   });
 
   it('Boards list and a board have no violations', async () => {

@@ -5,7 +5,7 @@ import type { View } from './App';
  * The rail shows one side at a time; Home and Settings belong to neither.
  */
 export type Side = 'mind' | 'make';
-export type ToolId = 'home' | 'today' | 'journal' | 'habits' | 'audio' | 'lookback' | 'notepad' | 'boards' | 'planner' | 'tasks' | 'settings';
+export type ToolId = 'home' | 'today' | 'journal' | 'habits' | 'audio' | 'lookback' | 'notepad' | 'pages' | 'boards' | 'planner' | 'tasks' | 'settings';
 
 export interface Tool {
   id: ToolId;
@@ -30,6 +30,7 @@ export const TOOLS: Tool[] = [
   { id: 'audio', label: 'Audio logs', side: 'mind', open: () => ({ name: 'audio' }) },
   { id: 'lookback', label: 'Look back', side: 'mind', open: () => ({ name: 'chapters' }) },
   { id: 'notepad', label: 'Notepad', side: 'make', open: () => ({ name: 'notepad' }) },
+  { id: 'pages', label: 'Pages', side: 'make', open: () => ({ name: 'pages' }) },
   { id: 'boards', label: 'Boards', side: 'make', open: () => ({ name: 'boards' }) },
   { id: 'planner', label: 'Planner', side: 'make', open: () => ({ name: 'planner' }) },
   { id: 'tasks', label: 'Tasks', side: 'make', open: () => ({ name: 'todo' }) },
@@ -81,6 +82,8 @@ export function toolOf(view: View, today: string): ToolId {
       return 'lookback';
     case 'notepad':
       return 'notepad';
+    case 'pages':
+      return 'pages';
     case 'boards':
       return 'boards';
     case 'planner':

@@ -4,7 +4,7 @@ import type { Board, BoardSummary } from '../../../shared/types/Board';
 import { BoardEditor } from './BoardEditor';
 
 /** The list of boards, each with a little map of what's on it, and the board itself once opened. */
-export function BoardsPage({ today }: { today: string }) {
+export function BoardsPage({ today, openId }: { today: string; openId?: string }) {
   const [boards, setBoards] = useState<BoardSummary[] | null>(null);
   const [open, setOpen] = useState<Board | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -18,6 +18,12 @@ export function BoardsPage({ today }: { today: string }) {
   useEffect(() => {
     void window.paroh.boards.list().then((r) => (r.ok ? setBoards(r.value) : setError(r.error)));
   }, []);
+
+  // Opened from a card on a page: go straight to that board.
+  useEffect(() => {
+    if (!openId) return;
+    void window.paroh.boards.load(openId).then((r) => (r.ok ? setOpen(r.value) : setError(r.error)));
+  }, [openId]);
 
   async function create() {
     const r = await window.paroh.boards.create('Untitled board');

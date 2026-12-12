@@ -5,7 +5,11 @@ import { readJsonFile, writeJsonFile } from '../vault/jsonFile';
 
 const DIR = 'boards';
 const ID_RE = /^[a-z0-9-]{1,80}$/;
-const TYPES = new Set<BoardItem['type']>(['sticky', 'text', 'shape', 'draw', 'arrow', 'image', 'checklist', 'frame']);
+const TYPES = new Set<BoardItem['type']>(['sticky', 'text', 'shape', 'draw', 'arrow', 'connector', 'image', 'checklist', 'frame', 'sticker', 'chart', 'table', 'comment', 'timer']);
+const SHAPES = new Set(['rect', 'ellipse', 'diamond', 'triangle', 'hexagon', 'star', 'pill', 'bubble']);
+const TONES = new Set(['theme', 'bw', 'night']);
+/** Limits on what one item can hold, so a bad paste can't make a board unreadable. */
+const LIMITS = { text: 20_000, chartValues: 50, tableRows: 40, tableCols: 12, cell: 2000, timer: 24 * 60 * 60 };
 /** A board is a working surface, not an archive; the cap keeps one runaway paste from making a 100 MB file. */
 const MAX_ITEMS = 5000;
 
@@ -104,12 +108,47 @@ function validate(board: Board): string | null {
   if (!board || !ID_RE.test(board.id)) return 'That board does not exist';
   if (!Array.isArray(board.items)) return 'The board is missing its items';
   if (board.items.length > MAX_ITEMS) return `A board holds up to ${MAX_ITEMS} items`;
+  if (board.tone !== undefined && !TONES.has(board.tone)) return 'The board has a paper colour Paroh does not know';
   for (const item of board.items) {
     if (!item || !TYPES.has(item.type) || typeof item.id !== 'string') return 'The board has an item Paroh does not understand';
     if (![item.x, item.y, item.w, item.h].every(Number.isFinite)) return 'The board has an item with no position';
-    if (item.type === 'image' && (typeof item.src !== 'string' || !item.src.startsWith('media/'))) return 'Board pictures must live in the journal folder';
+    const problem = checkItem(item);
+    if (problem) return problem;
   }
   return null;
+}
+
+function checkItem(item: BoardItem): string | null {
+  const long = (t: unknown) => typeof t === 'string' && t.length > LIMITS.text;
+  switch (item.type) {
+    case 'image':
+      // Pictures are copied into the vault first; a board never points at a web address or another folder.
+      if (typeof item.src !== 'string' || !/^media\/[\w./-]+$/.test(item.src) || item.src.includes('..')) return 'Board pictures must live in the journal folder';
+      return null;
+    case 'shape':
+      return SHAPES.has(item.shape) ? (long(item.text) ? 'A shape label is too long' : null) : 'The board has a shape Paroh does not know';
+    case 'sticky':
+    case 'text':
+    case 'comment':
+      return long(item.text) ? 'A note on the board is too long' : null;
+    case 'connector':
+      if (![item.from?.x, item.from?.y, item.to?.x, item.to?.y].every(Number.isFinite)) return 'A connector on the board has no ends';
+      return long(item.label) ? 'A connector label is too long' : null;
+    case 'chart':
+      if (!Array.isArray(item.values) || item.values.length > LIMITS.chartValues || !item.values.every(Number.isFinite)) return 'A chart on the board has values Paroh cannot draw';
+      return Array.isArray(item.labels) && item.labels.length <= LIMITS.chartValues ? null : 'A chart on the board has too many labels';
+    case 'table':
+      if (!Array.isArray(item.cells) || item.cells.length > LIMITS.tableRows) return `A table holds up to ${LIMITS.tableRows} rows`;
+      for (const row of item.cells) {
+        if (!Array.isArray(row) || row.length > LIMITS.tableCols) return `A table holds up to ${LIMITS.tableCols} columns`;
+        if (row.some((c) => typeof c !== 'string' || c.length > LIMITS.cell)) return 'A table cell is too long';
+      }
+      return null;
+    case 'timer':
+      return Number.isFinite(item.seconds) && item.seconds > 0 && item.seconds <= LIMITS.timer ? null : 'A timer runs for up to a day';
+    default:
+      return null;
+  }
 }
 
 function summarize(board: Board): BoardSummary {
@@ -118,7 +157,11 @@ function summarize(board: Board): BoardSummary {
     title: board.title,
     updatedAt: board.updatedAt,
     itemCount: board.items.length,
-    preview: board.items.slice(0, 60).map((i) => ({ type: i.type, x: i.x, y: i.y, w: i.w, h: i.h, color: 'color' in i ? i.color : 'fill' in i ? i.fill : undefined })),
+    // Lines and pins would only clutter a thumbnail that size.
+    preview: board.items
+      .filter((i) => i.type !== 'connector' && i.type !== 'comment')
+      .slice(0, 60)
+      .map((i) => ({ type: i.type, x: i.x, y: i.y, w: i.w, h: i.h, color: 'color' in i ? i.color : 'fill' in i ? i.fill : undefined })),
   };
 }
 

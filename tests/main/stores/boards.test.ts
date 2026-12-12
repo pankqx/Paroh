@@ -62,4 +62,39 @@ describe('BoardStore', () => {
     value(await store.remove(b.id));
     expect(value(await store.list())).toEqual([]);
   });
+
+  it('keeps the new kinds of items and refuses ones it cannot trust', async () => {
+    const board = value(await store.create('Plan'));
+    const items: BoardItem[] = [
+      sticky,
+      { id: 'b', type: 'shape', shape: 'hexagon', x: 300, y: 0, w: 190, h: 160, fill: 'none', stroke: 'ink', text: 'Build', dash: true, mind: true },
+      { id: 'c', type: 'connector', from: { id: 'a', x: 210, y: 120 }, to: { id: 'b', x: 300, y: 80 }, style: 'elbow', head: 'end', color: 'ink', x: 210, y: 80, w: 90, h: 40, label: 'next' },
+      { id: 'd', type: 'chart', kind: 'bar', title: 'Week', values: [1, 2, 3], labels: ['M', 'T', 'W'], color: 'accent', x: 0, y: 300, w: 320, h: 220 },
+      { id: 'e', type: 'table', cells: [['a', 'b'], ['c', 'd']], x: 400, y: 300, w: 300, h: 120 },
+      { id: 'f', type: 'timer', seconds: 300, x: 0, y: 600, w: 150, h: 64, locked: true, group: 'g1' },
+      { id: 'g', type: 'comment', text: 'Check this', x: 50, y: 50, w: 30, h: 30 },
+      { id: 'h', type: 'sticker', icon: 'heart', color: 'ink', x: 500, y: 600, w: 72, h: 72 },
+    ];
+    const saved = value(await store.save({ ...board, tone: 'bw', items }));
+    expect(saved.tone).toBe('bw');
+    expect(value(await store.load(board.id)).items).toEqual(items);
+    const summary = value(await store.list())[0];
+    expect(summary.preview.map((p) => p.type)).not.toContain('connector');
+
+    const bad = async (item: BoardItem, why: RegExp) => {
+      const r = await store.save({ ...board, items: [item] });
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.error).toMatch(why);
+    };
+    await bad({ id: 'x', type: 'image', src: 'media/../../etc/passwd', x: 0, y: 0, w: 1, h: 1 }, /journal folder/);
+    await bad({ id: 'x', type: 'image', src: 'https://example.com/a.png', x: 0, y: 0, w: 1, h: 1 }, /journal folder/);
+    await bad({ id: 'x', type: 'connector', from: { x: Number.NaN, y: 0 }, to: { x: 1, y: 1 }, style: 'straight', head: 'end', color: 'ink', x: 0, y: 0, w: 1, h: 1 }, /no ends/);
+    await bad({ id: 'x', type: 'table', cells: Array.from({ length: 41 }, () => ['']), x: 0, y: 0, w: 1, h: 1 }, /40 rows/);
+    await bad({ id: 'x', type: 'chart', kind: 'bar', title: '', values: [1, Number.POSITIVE_INFINITY], labels: [], color: 'ink', x: 0, y: 0, w: 1, h: 1 }, /cannot draw/);
+    await bad({ id: 'x', type: 'timer', seconds: 0, x: 0, y: 0, w: 1, h: 1 }, /up to a day/);
+    await bad({ id: 'x', type: 'shape', shape: 'cloud' as 'rect', fill: 'none', stroke: 'ink', text: '', x: 0, y: 0, w: 1, h: 1 }, /shape/);
+    const r = await store.save({ ...board, tone: 'neon' as 'bw', items: [] });
+    expect(r.ok).toBe(false);
+  });
 });
+

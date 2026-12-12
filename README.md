@@ -21,6 +21,18 @@ npm run build:android  # with the Android SDK: build the debug APK
 
 Install the `.deb` with `sudo apt install ./dist/Paroh-*.deb`, or make the `.AppImage` executable and run it.
 
+### Ubuntu 22.04, 24.04 and 26.04
+
+One `.deb` installs on all three LTS releases. It is built on Ubuntu 22.04 (so it never needs a newer system library), and its dependencies list both the 24.04 `t64` package names and the 22.04 ones. On 24.04 and newer the `.deb` also installs an AppArmor profile so Chromium's sandbox keeps working. The `Build Ubuntu` workflow installs the `.deb` on 22.04, 24.04 and 26.04 and checks that Paroh starts.
+
+The `.AppImage` cannot install an AppArmor profile, so on 24.04 and newer it starts without Chromium's process sandbox (context isolation stays on). Prefer the `.deb` there.
+
+## Look and feel
+
+Paroh has two sides: **Mind** (Today, Journal, Habits, Audio logs, Look back) and **Make** (Boards, Planner, Tasks), with one switch at the top to flip between them. Press **Ctrl K** anywhere to jump to a tool, start something, search your journal or change the look. The dock at the bottom only starts new things.
+
+There are six colour themes (**Forest**, the default, plus Sage for daylight, Ocean, Dusk, Filament and Pixels) and three type styles (**Calm**, Modern and Warm), in the top bar and in **Settings → Appearance**. Surfaces are always solid: no glass, no blur. If you used Paroh 1, Ivory becomes Sage and Midnight becomes Forest.
+
 Your vault defaults to `~/Paroh`. On first launch Paroh asks where to keep it; change it later in **Settings**, or set `PAROH_VAULT=/path/to/folder` when starting the app.
 
 Each day is one file: `<vault>/YYYY-MM/YYYY-MM-DD.md`. You can open, edit or back up these files with any editor.

@@ -45,6 +45,8 @@ Notepad AI (`notepad-ai`) follows the same rule. It is off by default, main chec
 
 ## Clipboard & External Content
 
+Board exports are written by the main process only after checking that the data is really a PNG (signature) or an SVG, and only to the place chosen in the save dialog. The SVG is self-contained (embedded fonts and pictures, no links), and board pictures must be files under the vault's `media/` folder.
+
 Pages read HTML inside Markdown only into the blocks they know (callouts, toggles, columns, maths, tables, databases, page cards and embeds); the editor schema drops everything else, including `<script>` and event attributes. A web embed keeps its link only if it starts with `https://` and opens in the browser, never inside Paroh. Page covers must be files under the vault's `media/` folder. KaTeX renders with `trust: false`, so formulas can't make links or load pictures.
 
 Clipboard is never read programmatically — only written to on explicit user copy actions (the app's pages are granted `clipboard-sanitized-write` and nothing else beyond the microphone). External links open via the OS default browser (`shell.openExternal`), never loaded inside an in-app `BrowserWindow` or iframe. Images pasted/embedded are stored locally in `vault/attachments/`; remote image URLs in pasted content are downloaded and localized on paste, never left as live remote references that would leak the user's IP/activity on every future entry render.

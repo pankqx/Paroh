@@ -1,5 +1,6 @@
 import type { ParohApi, VaultChange } from '../shared/ipc-contract';
 import { err, ok, type Result } from '../shared/types/Result';
+import { boardExportBytes, boardExportName } from '../shared/boardExport';
 import { MemoryIndex } from '../main/index-db/MemoryIndex';
 import { AudioStore } from '../main/stores/AudioStore';
 import { HabitStore } from '../main/stores/HabitStore';
@@ -124,6 +125,20 @@ export async function createMobileApi(fs: VaultFs, version: string): Promise<Par
       create: (title) => boards.create(String(title ?? '')),
       save: (board) => boards.save(board),
       remove: (id) => boards.remove(String(id ?? '')),
+      // No save dialog on the phone: the drawing goes into the vault's exports folder, where a sync app can carry it.
+      exportFile: async (title, kind, data) => {
+        const bytes = boardExportBytes(kind, data);
+        if (!bytes.ok) return bytes;
+        try {
+          const path = `exports/${boardExportName(String(title ?? ''), kind)}`;
+          await fs.mkdir('exports');
+          await fs.remove(path);
+          await fs.appendBytes(path, bytes.value);
+          return ok({ path });
+        } catch (e) {
+          return err(`The board was not saved: ${(e as Error).message}`);
+        }
+      },
     },
     notes: {
       list: () => notes.list(),

@@ -199,6 +199,7 @@ window.paroh = {
     create: async () => ({ ok: false, error: 'none' }),
     save: async () => ({ ok: false, error: 'none' }),
     remove: async () => ({ ok: true, value: undefined }),
+    exportFile: async () => ({ ok: true, value: null }),
   },
   horizons: {
     list: async () => ({ ok: true, value: { areas: ['career', 'health'], stories: [story] } }),

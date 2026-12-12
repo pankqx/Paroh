@@ -68,6 +68,7 @@ const api: ParohApi = {
     create: (title) => ipcRenderer.invoke(IPC.boardsCreate, title),
     save: (board) => ipcRenderer.invoke(IPC.boardsSave, board),
     remove: (id) => ipcRenderer.invoke(IPC.boardsRemove, id),
+    exportFile: (title, kind, data) => ipcRenderer.invoke(IPC.boardsExport, title, kind, data),
   },
   notes: {
     list: () => ipcRenderer.invoke(IPC.notesList),

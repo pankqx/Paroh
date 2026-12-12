@@ -134,6 +134,14 @@ Pank asked for a much richer UI and named Lucide, Tailwind, Phosphor, shadcn/ui 
 - **No glassmorphism.** Every surface is solid; all `backdrop-filter` and blur transitions were removed. `--surface-glass` remains only as an alias of `--surface`.
 - **Ubuntu 22.04 to 26.04 from one `.deb`.** Build on 22.04, list `t64` and pre-`t64` names as alternatives, rely on electron-builder's AppArmor profile, and test-install on all three in CI. The AppImage drops Chromium's sandbox only where AppArmor restricts user namespaces, since it cannot install a profile.
 
+### 2026-12-12 — Notepad: Noting AI merged, on-device dictation, local AI only
+- **Notes are Markdown, one file each, in `<vault>/notes/<id>.md`**, with readable frontmatter (title, tags, pinned, archived, times, spoken seconds). Ids are sortable timestamps (`2026-12-12-164105-k3fz`), so a title change never renames a file. AI-written lines start with `✦ `, so the file itself says which lines came from the model. The original dictation, earlier versions and the summary live in `.paroh/notes/<id>.json`, written before the Markdown, so a crash between the two never leaves new text without its history.
+- **Notes are flat lines (paragraph, heading, numbered, bullet, checkbox, quote), not a rich-text tree.** That is Noting AI's typewriter model: dictation, the symbol dock and the AI tools all work line by line, and Pages (part 3) is where rich documents go. The editor is a small hand-built one with its own undo, because rebuilding a line (when a list continues) wipes the browser's undo.
+- **Dictation uses Whisper on this computer, not the Web Speech API.** Electron has no Google speech service, and nothing spoken should leave the laptop. Audio is cut into phrases at the pauses, each phrase is transcribed in order, and a tapped symbol waits behind the phrase before it, so it still lands after those words. The symbol replaces Whisper's own punctuation guess instead of stacking on it.
+- **AI is Ollama on loopback only, behind its own switch.** Noting AI's Gemini calls are gone. Only the note's title and lines go to `127.0.0.1`. Even when `OLLAMA_HOST` points elsewhere, Paroh uses loopback. Replies are asked for with a JSON schema and `think: false` (thinking models spend minutes on a comma otherwise), stepping down for older Ollama versions. Every result is a preview first; a kept change saves the previous version and offers Undo.
+- **Read aloud uses the system voices for now** (Chromium needs `--enable-speech-dispatcher` on Linux). Noting AI's soft neural voice needs its own model download, so it comes with the local AI part.
+- **The quick note is a second, frameless window**, opened by a global Ctrl+Alt+N where the desktop allows it, and by `paroh --quick-note`, which works as a custom Ubuntu shortcut on Wayland and starts Paroh if needed. The Wayland global shortcuts portal is enabled where the desktop has it.
+
 ---
 
 ## Template for New Entries

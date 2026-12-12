@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- Paroh 2, part 2 (Notepad). The Noting AI notebook is now part of Paroh, on
+  the Make side. You type on a typewriter-style page with lists, checkboxes,
+  headings and quotes, and it saves as you type, with its own undo. Live
+  dictation runs on-device with Whisper. Phrases are written in the order
+  you said them, a symbol dock places punctuation and structure right after
+  your last words, and spoken commands work too. Local AI tools run through
+  Ollama: clean up, summarise, checklist, tone, action items (which can go
+  to Tasks), and title and tags. Each is a preview first, marked ✦ once
+  kept, and can be undone. Read aloud uses the system voices. Ctrl Alt N
+  (or `paroh --quick-note`) opens a floating quick note. The original
+  dictation and earlier versions are always kept, and notes are plain
+  Markdown in `notes/`.
+
 - Paroh 2, part 1 (look and shell). A new P-Dot logo and app icons, and an
   opening where a grid of dots glitches into the logo. Two sides, Mind and
   Make, with a slim tinted rail, a Mind / Make switch, Ctrl K to reach

@@ -29,13 +29,26 @@ The `.AppImage` cannot install an AppArmor profile, so on 24.04 and newer it sta
 
 ## Look and feel
 
-Paroh has two sides: **Mind** (Today, Journal, Habits, Audio logs, Look back) and **Make** (Boards, Planner, Tasks), with one switch at the top to flip between them. Press **Ctrl K** anywhere to jump to a tool, start something, search your journal or change the look. The dock at the bottom only starts new things.
+Paroh has two sides: **Mind** (Today, Journal, Habits, Audio logs, Look back) and **Make** (Notepad, Boards, Planner, Tasks), with one switch at the top to flip between them. Press **Ctrl K** anywhere to jump to a tool, start something, search your journal or change the look. The dock at the bottom only starts new things.
 
 There are six colour themes (**Forest**, the default, plus Sage for daylight, Ocean, Dusk, Filament and Pixels) and three type styles (**Calm**, Modern and Warm), in the top bar and in **Settings → Appearance**. Surfaces are always solid: no glass, no blur. If you used Paroh 1, Ivory becomes Sage and Midnight becomes Forest.
 
 Your vault defaults to `~/Paroh`. On first launch Paroh asks where to keep it; change it later in **Settings**, or set `PAROH_VAULT=/path/to/folder` when starting the app.
 
 Each day is one file: `<vault>/YYYY-MM/YYYY-MM-DD.md`. You can open, edit or back up these files with any editor.
+
+## Notepad
+
+The Notepad (Make side) is for quick notes, typed or spoken. It merges in the earlier Noting AI app.
+
+- **Type** in a plain, typewriter-style page. `1. `, `- `, `[] `, `# ` and `> ` start lists, checkboxes, headings and quotes; Enter continues a list; Ctrl Z and Ctrl Shift Z undo and redo. Notes save as you type.
+- **Talk.** Press the mic and speak. Whisper turns what you say into text on this computer, phrase by phrase, so nothing you say leaves the laptop. The speech model (about 80 MB) downloads once, from the Notepad or **Settings → AI features**. While you talk, tap the symbol dock (`.` `,` `?` `!` `↵` `¶` `1.` `•` `☐` `H` `“` `⌫`) or press the same keys, and the symbol lands right after the words you have said. You can also say “comma”, “new line”, “numbered list”, “checkbox”, “next” or “new heading”. Space pauses and Esc stops. When you are not dictating, the same dock formats the line you are on.
+- **AI tools, on this computer.** Turn on **Notepad AI tools with Ollama** and the tools appear: Clean up dictation, Summarise, Make a checklist, Rewrite tone, Action items, and Title and tags. Each answer is a preview you keep or discard. Kept text is marked ✦, and Undo brings the note back. Action items can go straight to Tasks. Paroh only talks to Ollama on `127.0.0.1`. Install Ollama from [ollama.com](https://ollama.com/download), then run `ollama pull qwen3.5:4b`. Paroh uses `qwen3.5:4b` when it is installed, and you can pick another model in the Notepad.
+- **Read aloud** with the system's voices. On Ubuntu that needs `sudo apt install speech-dispatcher espeak-ng`.
+- **Quick note: Ctrl Alt N** opens a small floating note from anywhere, and it saves into the Notepad. If your desktop keeps that key for itself (some Wayland sessions do), add it yourself: **Settings → Keyboard → Custom Shortcuts**, with the command `paroh --quick-note`. That command also works when Paroh is not open.
+- Your exact words are always kept. **Original and earlier versions**, under each note, shows what you said and every version an AI tool or a restore replaced, with a Restore button for each.
+
+Each note is `<vault>/notes/<id>.md`, plain Markdown that opens in any editor. Lines the AI wrote start with `✦ `. The original dictation and earlier versions live beside it in `<vault>/.paroh/notes/<id>.json`.
 
 ## Checks
 

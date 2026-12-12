@@ -1,12 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="512" height="512">
   <defs>
-    <radialGradient id="g" cx="30%" cy="0%" r="140%">
-      <stop offset="0%" stop-color="#4b5a46"/>
-      <stop offset="45%" stop-color="#2c3329"/>
-      <stop offset="100%" stop-color="#1b1b19"/>
-    </radialGradient>
+    <linearGradient id="p" gradientUnits="userSpaceOnUse" x1="0" y1="9" x2="0" y2="37.5"><stop offset="0" stop-color="#1b5a44"/><stop offset="1" stop-color="#0c3326"/></linearGradient>
+    <filter id="s" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="1.4"/><feOffset dy="1.1" result="b"/><feFlood flood-color="#06231a" flood-opacity="0.32"/><feComposite in2="b" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   </defs>
-  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#g)"/>
-  <path d="M176 380 V132 h92 c52 0 88 30 88 76 s-36 76 -88 76 h-44" fill="none" stroke="#f5f3ec" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="330" cy="372" r="22" fill="#e2793d"/>
+  <rect x="1" y="1" width="46" height="46" rx="13" fill="#eaf4ec"/>
+  <g filter="url(#s)"><circle cx="26" cy="19.5" r="10.5" fill="url(#p)"/><rect x="15.5" y="19.5" width="7" height="18" rx="3.5" fill="url(#p)"/></g>
 </svg>

@@ -9,6 +9,8 @@ import type { Result } from './types/Result';
 import type { Backlink, SearchFilters, SearchResult } from './types/Search';
 import type { Board, BoardSummary } from './types/Board';
 import type { Note, NoteInput, NoteListItem } from './types/Note';
+import type { Page, PageBacklink, PageInput, PageSummary } from './types/Page';
+import type { Database, DatabaseSummary } from './types/Database';
 import type { LocalAiStatus, NoteTone, NoteToolId, NoteToolInput, NoteToolResult } from './noteTools';
 import type { PlanEvent, PlanEventInput, PlanGoal, PlanGoalInput, PlannerData } from './types/Planner';
 import type { NudgeAction, Priority, Recurrence, Task } from './types/Task';
@@ -67,6 +69,23 @@ export const IPC = {
   /** main → renderer: a note was added or changed in another window (the quick note). */
   notesChanged: 'notes:changed',
   quickNoteOpen: 'quickNote:open',
+  pagesList: 'pages:list',
+  pagesLoad: 'pages:load',
+  pagesCreate: 'pages:create',
+  pagesSave: 'pages:save',
+  pagesMove: 'pages:move',
+  pagesFavourite: 'pages:favourite',
+  pagesTrash: 'pages:trash',
+  pagesRestore: 'pages:restore',
+  pagesRemove: 'pages:remove',
+  pagesDuplicate: 'pages:duplicate',
+  pagesRestoreVersion: 'pages:restoreVersion',
+  pagesBacklinks: 'pages:backlinks',
+  dbList: 'databases:list',
+  dbLoad: 'databases:load',
+  dbCreate: 'databases:create',
+  dbSave: 'databases:save',
+  dbRemove: 'databases:remove',
   quickNoteClose: 'quickNote:close',
   quickNoteStatus: 'quickNote:status',
   horizonsList: 'horizons:list',
@@ -239,6 +258,35 @@ export interface ParohApi {
     remove(id: string): Promise<Result<void>>;
     /** Called when a note changes in another window; returns an unsubscribe function. */
     onChanged(listener: () => void): () => void;
+  };
+  pages: {
+    /** Every page (trashed and templates included), in tree order, with its links and a little text. */
+    list(): Promise<Result<PageSummary[]>>;
+    load(id: string): Promise<Result<Page>>;
+    create(input?: PageInput): Promise<Result<Page>>;
+    /** Writes title, body, cover and properties. Tree position and trash state change only through the calls below. */
+    save(page: Page): Promise<Result<Page>>;
+    /** Puts a page under `parent` (null for the top) at `index` among its siblings. */
+    move(id: string, parent: string | null, index: number): Promise<Result<void>>;
+    setFavourite(id: string, favourite: boolean): Promise<Result<void>>;
+    /** Moves the page and everything under it to the trash. */
+    trash(id: string): Promise<Result<void>>;
+    restore(id: string): Promise<Result<void>>;
+    /** Deletes a trashed page and everything under it for good. */
+    remove(id: string): Promise<Result<void>>;
+    /** A copy next to it, or with `asTemplate` a new template. */
+    duplicate(id: string, asTemplate?: boolean): Promise<Result<Page>>;
+    /** Puts an earlier version back; the current text is kept as a version first. */
+    restoreVersion(id: string, at: string): Promise<Result<Page>>;
+    /** Pages, notes and journal entries that link here with `[[this page's title]]`. */
+    backlinks(id: string): Promise<Result<PageBacklink[]>>;
+  };
+  databases: {
+    list(): Promise<Result<DatabaseSummary[]>>;
+    load(id: string): Promise<Result<Database>>;
+    create(title?: string): Promise<Result<Database>>;
+    save(db: Database): Promise<Result<Database>>;
+    remove(id: string): Promise<Result<void>>;
   };
   quickNote: {
     /** Opens the small floating note window (Ctrl+Alt+N does the same from anywhere). */

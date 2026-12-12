@@ -8,6 +8,9 @@ import { PlannerStore } from '../main/stores/PlannerStore';
 import { HorizonStore } from '../main/stores/HorizonStore';
 import { MediaStore } from '../main/stores/MediaStore';
 import { NoteStore } from '../main/stores/NoteStore';
+import { PageStore } from '../main/stores/PageStore';
+import { DatabaseStore } from '../main/stores/DatabaseStore';
+import { collectBacklinks, linkKeys } from '../main/pageLinks';
 import { TaskStore } from '../main/stores/TaskStore';
 import { VaultService } from '../main/VaultService';
 import type { VaultFs } from '../shared/fs/VaultFs';
@@ -43,6 +46,8 @@ export async function createMobileApi(fs: VaultFs, version: string): Promise<Par
   const planner = new PlannerStore(fs);
   const media = new MediaStore(fs);
   const notes = new NoteStore(fs);
+  const pages = new PageStore(fs);
+  const databases = new DatabaseStore(fs);
   await audio.syncTranscriptIndex();
 
   // A sync app may have changed files while Paroh was in the background; catch up when it returns.
@@ -127,6 +132,35 @@ export async function createMobileApi(fs: VaultFs, version: string): Promise<Par
       save: (note) => notes.save(note),
       remove: (id) => notes.remove(String(id ?? '')),
       onChanged: () => () => {},
+    },
+    pages: {
+      list: () => pages.list(),
+      load: (id) => pages.load(String(id ?? '')),
+      create: (input) => pages.create(input ?? {}),
+      save: (page) => pages.save(page),
+      move: (id, parent, index) => pages.move(String(id ?? ''), typeof parent === 'string' ? parent : null, Number.isFinite(index) ? Math.trunc(index) : 0),
+      setFavourite: (id, favourite) => pages.setFavourite(String(id ?? ''), favourite === true),
+      trash: (id) => pages.trash(String(id ?? '')),
+      restore: (id) => pages.restore(String(id ?? '')),
+      remove: (id) => pages.remove(String(id ?? '')),
+      duplicate: (id, asTemplate) => pages.duplicate(String(id ?? ''), asTemplate === true),
+      restoreVersion: (id, at) => pages.restoreVersion(String(id ?? ''), String(at ?? '')),
+      backlinks: async (id) => {
+        const all = await pages.list();
+        if (!all.ok) return all;
+        const page = all.value.find((p) => p.id === id);
+        if (!page) return { ok: false, error: 'That page does not exist' };
+        const list = await notes.list();
+        const entries = service.entriesLinkingTo(linkKeys(page));
+        return { ok: true, value: collectBacklinks(page, all.value, list.ok ? list.value : [], entries.ok ? entries.value : []) };
+      },
+    },
+    databases: {
+      list: () => databases.list(),
+      load: (id) => databases.load(String(id ?? '')),
+      create: (title) => databases.create(typeof title === 'string' ? title : undefined),
+      save: (db) => databases.save(db),
+      remove: (id) => databases.remove(String(id ?? '')),
     },
     quickNote: {
       open: async () => {},

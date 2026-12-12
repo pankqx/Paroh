@@ -197,6 +197,14 @@ export class IndexRepository implements SearchIndex {
     return rows;
   }
 
+  entriesLinkingTo(keys: string[]): Backlink[] {
+    const clean = [...new Set(keys.map((k) => k.trim().toLowerCase()).filter(Boolean))];
+    if (!clean.length) return [];
+    return this.db
+      .prepare(`SELECT DISTINCT e.date, e.title FROM links l JOIN entries e ON e.date = l.source WHERE l.target IN (${clean.map(() => '?').join(',')}) ORDER BY e.date DESC`)
+      .all(...clean) as unknown as Backlink[];
+  }
+
   /** Resolves a wikilink target to an entry date: a date that exists, else the newest entry with that title. */
   resolveLink(target: string): string | null {
     const key = normalizeLinkTarget(target);

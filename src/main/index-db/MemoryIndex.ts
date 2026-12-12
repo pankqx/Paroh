@@ -116,6 +116,13 @@ export class MemoryIndex implements SearchIndex {
       .map((d) => ({ date: d.entry.date, title: d.entry.title }));
   }
 
+  entriesLinkingTo(keys: string[]): Backlink[] {
+    const wanted = new Set(keys.map((k) => k.trim().toLowerCase()).filter(Boolean));
+    return this.sorted()
+      .filter((d) => d.links.some((l) => wanted.has(l)))
+      .map((d) => ({ date: d.entry.date, title: d.entry.title }));
+  }
+
   resolveLink(target: string): string | null {
     const key = normalizeLinkTarget(target);
     if (this.docs.has(key)) return key;

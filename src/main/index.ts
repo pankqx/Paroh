@@ -26,12 +26,15 @@ import { PlannerStore } from './stores/PlannerStore';
 import { HorizonStore } from './stores/HorizonStore';
 import { TaskStore } from './stores/TaskStore';
 import { NoteStore } from './stores/NoteStore';
+import { PageStore } from './stores/PageStore';
+import { DatabaseStore } from './stores/DatabaseStore';
+import { registerPagesIpc, type PageStores } from './ipc/pages.ipc';
 import { LocalAiService } from './ai/LocalAiService';
 import { broadcastNotesChanged, openQuickNote, registerQuickNote, unregisterQuickNote, wantsQuickNote } from './quickNote';
 import { OllamaClient } from './ai/OllamaClient';
 
 let service: EntryService;
-let stores: DailyStores;
+let stores: DailyStores & PageStores;
 let notes: EditorsNoteService;
 
 // AppImage on Ubuntu 24.04+: see linuxSandbox.ts. Must run before the app is ready.
@@ -56,7 +59,7 @@ async function openVault(path: string): Promise<void> {
   next.watch((dates) => broadcast({ dates }));
   const previous = service;
   service = next;
-  stores = { habits: new HabitStore(next), tasks: new TaskStore(next.fs), audio: new AudioStore(next), horizons: new HorizonStore(next.fs), media: new MediaStore(next.fs), boards: new BoardStore(next.fs), planner: new PlannerStore(next.fs), notes: new NoteStore(next.fs) };
+  stores = { habits: new HabitStore(next), tasks: new TaskStore(next.fs), audio: new AudioStore(next), horizons: new HorizonStore(next.fs), media: new MediaStore(next.fs), boards: new BoardStore(next.fs), planner: new PlannerStore(next.fs), notes: new NoteStore(next.fs), pages: new PageStore(next.fs), databases: new DatabaseStore(next.fs) };
   await stores.audio.syncTranscriptIndex();
   previous?.close();
 }
@@ -170,6 +173,7 @@ app.whenReady().then(async () => {
 
   registerEntriesIpc(() => service);
   registerDailyIpc(() => stores, broadcastNotesChanged);
+  registerPagesIpc(() => stores, (keys) => (service ? service.entriesLinkingTo(keys) : null));
   registerQuickNote(quickNote);
   const reminders = new ReminderScheduler();
   reminders.set((await readSettings()).reminderTime);

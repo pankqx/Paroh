@@ -30,6 +30,8 @@ import { OnboardingPage } from '../../src/renderer/features/onboarding/Onboardin
 import { HealingPromptsPage } from '../../src/renderer/features/healing/HealingPromptsPage';
 import { NotepadPage } from '../../src/renderer/features/notepad/NotepadPage';
 import type { Note } from '../../src/shared/types/Note';
+import type { Page, PageSummary } from '../../src/shared/types/Page';
+import type { Database } from '../../src/shared/types/Database';
 import { TopBar } from '../../src/renderer/app/TopBar';
 import { CommandPalette } from '../../src/renderer/app/CommandPalette';
 import { Dock } from '../../src/renderer/app/Dock';
@@ -73,6 +75,52 @@ const sampleNote: Note = {
   history: [{ at: '2026-12-09T16:12:00.000Z', label: 'Before: Clean up dictation', title: '', blocks: [{ id: 'h', type: 'p', text: 'um' }] }],
 };
 let noNotes = false;
+const samplePage: Page = {
+  schema_version: 1,
+  id: 'p1',
+  title: 'Semester project',
+  parent: null,
+  order: 0,
+  favourite: true,
+  tint: 'pages',
+  cover: null,
+  coverLabel: 'Semester 3',
+  properties: [
+    { name: 'Status', type: 'select', value: 'In progress', options: ['Not started', 'In progress', 'Done'] },
+    { name: 'Due', type: 'date', value: '2026-12-18' },
+    { name: 'Tags', type: 'tags', value: ['mca', 'paroh'] },
+  ],
+  template: false,
+  trashedAt: null,
+  createdAt: '2026-12-10T10:00:00.000Z',
+  updatedAt: '2026-12-12T10:00:00.000Z',
+  body: '> [!tip]\n> Demo on **Friday**.\n\n## Plan\n\n- [ ] Test on Ubuntu\n\n<details open>\n<summary>Research notes</summary>\n\nSee [[Offline sync]]. Throughput $n / t$.\n\n</details>\n\n<div data-database="db-1"></div>',
+  history: [{ at: '2026-12-11T18:12:00.000Z', title: 'Semester project', body: 'older' }],
+};
+const pageSummary = (p: Page, extra: Partial<PageSummary> = {}): PageSummary => ({ id: p.id, title: p.title, parent: p.parent, order: p.order, favourite: p.favourite, tint: p.tint, template: p.template, trashedAt: p.trashedAt, createdAt: p.createdAt, updatedAt: p.updatedAt, links: ['offline sync'], databases: ['db-1'], text: '', ...extra });
+const pageList: PageSummary[] = [pageSummary(samplePage), pageSummary({ ...samplePage, id: 'p2', title: 'Research', parent: 'p1', favourite: false, tint: 'library' }), pageSummary({ ...samplePage, id: 'p3', title: 'Old idea', trashedAt: '2026-12-11T10:00:00.000Z' })];
+const sampleDb: Database = {
+  schema_version: 1,
+  id: 'db-1',
+  title: 'Tasks',
+  properties: [
+    { id: 'status', name: 'Status', type: 'select', options: [{ id: 'todo', name: 'To do', tint: 'library' }, { id: 'done', name: 'Done', tint: 'habits' }] },
+    { id: 'due', name: 'Due', type: 'date' },
+    { id: 'tags', name: 'Tags', type: 'multi', options: [] },
+  ],
+  rows: [
+    { id: 'r1', title: 'Write the demo script', values: { status: 'todo', due: '2026-12-16' }, notes: '', createdAt: '', updatedAt: '' },
+    { id: 'r2', title: 'Pick the theme', values: { status: 'done' }, notes: '', createdAt: '', updatedAt: '' },
+  ],
+  views: [
+    { id: 'board', name: 'Board', type: 'board', groupBy: 'status' },
+    { id: 'table', name: 'Table', type: 'table' },
+    { id: 'calendar', name: 'Calendar', type: 'calendar', dateProp: 'due' },
+    { id: 'gallery', name: 'Gallery', type: 'gallery' },
+  ],
+  createdAt: '',
+  updatedAt: '',
+};
 const notesList = () =>
   noNotes
     ? []
@@ -187,6 +235,27 @@ window.paroh = {
     onChanged: () => () => {},
   },
   quickNote: { open: async () => {}, close: async () => {}, status: async () => ({ shortcut: true }) },
+  pages: {
+    list: async () => ({ ok: true, value: pageList }),
+    load: async (id) => ({ ok: true, value: { ...samplePage, id } }),
+    create: async () => ({ ok: true, value: samplePage }),
+    save: async (p) => ({ ok: true, value: p }),
+    move: async () => ({ ok: true, value: undefined }),
+    setFavourite: async () => ({ ok: true, value: undefined }),
+    trash: async () => ({ ok: true, value: undefined }),
+    restore: async () => ({ ok: true, value: undefined }),
+    remove: async () => ({ ok: true, value: undefined }),
+    duplicate: async () => ({ ok: true, value: samplePage }),
+    restoreVersion: async () => ({ ok: true, value: samplePage }),
+    backlinks: async () => ({ ok: true, value: [{ kind: 'note', id: 'n1', title: 'Plan for Friday' }, { kind: 'entry', id: '2026-12-09', title: 'A long day' }] }),
+  },
+  databases: {
+    list: async () => ({ ok: true, value: [{ id: 'db-1', title: 'Tasks', rows: 2, updatedAt: '' }] }),
+    load: async () => ({ ok: true, value: sampleDb }),
+    create: async () => ({ ok: true, value: sampleDb }),
+    save: async (d) => ({ ok: true, value: d }),
+    remove: async () => ({ ok: true, value: undefined }),
+  },
   localAi: {
     status: async () => ({ enabled: aiFeatures['notepad-ai'] === true, reachable: true, models: ['qwen3.5:4b', 'qwen2.5-coder:7b'], model: 'qwen3.5:4b' }),
     run: async () => ({ ok: true, value: { kind: 'items', items: ['Book the lab'], model: 'qwen3.5:4b' } }),

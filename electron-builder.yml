@@ -12,6 +12,14 @@ files:
   - package.json
 # Journal data never ships inside the app; only the compiled app does.
 asar: true
+# British and American English for spellcheck on Linux, so Chromium never downloads them (assets/dictionaries/README.md).
+extraResources:
+  - from: assets/dictionaries
+    to: dictionaries
+    filter:
+      - '*.bdic'
+      - COPYING.MPL
+      - README.md
 linux:
   target:
     - deb

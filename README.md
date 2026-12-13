@@ -27,6 +27,8 @@ One `.deb` installs on all three LTS releases. It is built on Ubuntu 22.04 (so i
 
 The `.AppImage` cannot install an AppArmor profile, so on 24.04 and newer it starts without Chromium's process sandbox (context isolation stays on). Prefer the `.deb` there.
 
+Spellcheck works offline. Paroh ships British and American English dictionaries (American on US systems, British everywhere else) and puts them where Chromium looks, so Chromium never downloads a dictionary from Google. See `assets/dictionaries/README.md` for where they come from and their licence.
+
 ## Look and feel
 
 Paroh has two sides: **Mind** (Today, Journal, Habits, Audio logs, Look back) and **Make** (Notepad, Pages, Boards, Planner, Tasks), with one switch at the top to flip between them. Press **Ctrl K** anywhere to jump to a tool, start something, search your journal or change the look. The dock at the bottom only starts new things (Notepad, Pages and Boards fill the screen, so they hide it).

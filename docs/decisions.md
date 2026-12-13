@@ -171,6 +171,13 @@ Pank asked for a much richer UI and named Lucide, Tailwind, Phosphor, shadcn/ui 
 - **The neural voice is Kokoro-82M (Apache-2.0) on ONNX Runtime Web, in workers.** kokoro-js would bring `phonemizer`, which bundles espeak-ng (GPL-3.0), so Paroh ports the dictionary half of misaki (Kokoro author's G2P, Apache-2.0) to TypeScript instead: the gold and silver US dictionaries, stress rules, -s/-ed/-ing, numbers and the "the/to/a" context rules. A few word cues stand in for spaCy's tagger, and unknown words are split into known parts or read by spelling rules. The dictionaries come from GitHub pinned to a commit and are checked against SHA-256 sums; the model and voices come from Hugging Face, like the speech model, into the app folder.
 - **Two single-threaded workers on machines with six or more cores.** The page is not cross-origin isolated, so ONNX Runtime can't use threads; two workers make sentences in turn, a few ahead of playback, and the first sentence is cut at a comma so sound starts sooner. Warmth is a low-shelf lift and a high-shelf cut in Web Audio. The workers are let go two minutes after the last sentence, so the few hundred MB they use are returned.
 
+### 2026-12-13 — Spellcheck: ship the English dictionaries instead of letting Chromium fetch them
+- **Chromium on Linux downloads its spelling dictionary from Google on first use.** That request carries no text, but it is still the app reaching a server nobody switched on, so it goes.
+- **Paroh ships Chromium's own British and American English `.bdic` files, unchanged**, from Electron's `hunspell_dictionaries.zip` for the Electron version in use, and copies them into `<userData>/Dictionaries` before the app is ready, where Chromium finds them and skips the download. An existing copy of the same size is left alone; a damaged one is replaced.
+- **They are used under MPL 1.1**, one of the three licences Chromium offers for them (MPL 1.1, GPL 2.0, LGPL 2.1). MPL covers only those two files, not Paroh's code; the licence text and where their source lives ship next to them.
+- **British English unless the system asks for American**, because that is how English is written in India and most of the world. Other languages are not shipped; asking for one fails locally (`http://127.0.0.1:9/`) rather than reaching Google.
+- **Windows and macOS are left alone**: Electron uses the system spellchecker there, which needs no download.
+
 ---
 
 ## Template for New Entries

@@ -45,6 +45,10 @@ Notepad AI (`notepad-ai`) follows the same rule. It is off by default, main chec
 
 Paroh 2's local AI adds three switches with the same rules: `ask-notes` (Ask Paroh, the meaning index, Library's By meaning), `code-help` (Pages code blocks) and `board-ai` (AI mind map). Main checks the switch on every call, every request goes to Ollama on loopback, and inputs are capped (`AI_LIMITS`: question 2,000 characters, code 20,000, idea 500; model names must match `^[\w.:/-]{1,120}$`). The meaning index is derived data in the app folder, never the vault, and Settings removes it with Forget the index. `read-aloud` only allows the one-time voice download: the Kokoro model and voices from Hugging Face (checked for size, like the speech model), and misaki's dictionaries from GitHub at a pinned commit, checked against SHA-256 sums before they are kept. The voice workers load files only from `paroh-model://`, which serves the model folder read-only, with remote models turned off in Transformers.js.
 
+## Spellcheck
+
+On Linux, Chromium downloads Hunspell dictionaries from Google (`redirector.gvt1.com`) the first time it needs one, which would break "nothing leaves the device". Paroh ships `en-GB-10-1.bdic` and `en-US-10-1.bdic` (`assets/dictionaries`, MPL 1.1), copies them into `<userData>/Dictionaries` before Chromium starts, picks American English only on US systems, and sets the dictionary download address to `http://127.0.0.1:9/`, so a request for any other language fails on the computer. Windows and macOS use the system spellchecker, which downloads nothing.
+
 ## Clipboard & External Content
 
 Board exports are written by the main process only after checking that the data is really a PNG (signature) or an SVG, and only to the place chosen in the save dialog. The SVG is self-contained (embedded fonts and pictures, no links), and board pictures must be files under the vault's `media/` folder.

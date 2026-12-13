@@ -17,6 +17,7 @@ import { registerDailyIpc, type DailyStores } from './ipc/daily.ipc';
 import { registerEntriesIpc } from './ipc/entries.ipc';
 import { registerVaultIpc } from './ipc/vault.ipc';
 import { appImageNeedsNoSandbox } from './linuxSandbox';
+import { installDictionaries, NO_DOWNLOADS, spellLanguage } from './spellcheck';
 import { ReminderScheduler } from './reminders';
 import { readSettings, resolveVaultPath, updateSettings } from './settings';
 import { AudioStore } from './stores/AudioStore';
@@ -50,6 +51,8 @@ if (process.platform === 'linux') {
   app.commandLine.appendSwitch('enable-speech-dispatcher');
   // Lets Ctrl+Alt+N reach the app from anywhere on Wayland desktops that offer the global shortcuts portal.
   app.commandLine.appendSwitch('enable-features', 'GlobalShortcutsPortal');
+  // Spellcheck dictionaries go where Chromium looks before it starts, so it never fetches them from Google (spellcheck.ts).
+  installDictionaries(app.isPackaged ? join(process.resourcesPath, 'dictionaries') : join(app.getAppPath(), 'assets', 'dictionaries'), join(app.getPath('userData'), 'Dictionaries'));
 }
 
 // Model files reach the renderer through this read-only scheme; it must be registered before the app is ready.
@@ -129,6 +132,11 @@ app.on('second-instance', (_e, argv) => {
 if (process.platform === 'win32') app.setAppUserModelId('org.paroh.app');
 
 app.whenReady().then(async () => {
+  if (process.platform === 'linux') {
+    // Any dictionary Paroh did not ship is asked of a local address where nothing listens, never of Google.
+    session.defaultSession.setSpellCheckerDictionaryDownloadURL(NO_DOWNLOADS);
+    session.defaultSession.setSpellCheckerLanguages([spellLanguage(app.getPreferredSystemLanguages())]);
+  }
   // The microphone (for Audio Logs and dictation) and writing to the clipboard (Copy in the Notepad) are the
   // only permissions the app ever grants, and only to its own pages.
   session.defaultSession.setPermissionRequestHandler((wc, permission, callback, details) => {

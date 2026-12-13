@@ -41,6 +41,15 @@ import { CommandPalette } from '../../src/renderer/app/CommandPalette';
 import { Dock } from '../../src/renderer/app/Dock';
 import { SectionTabs } from '../../src/renderer/app/SectionTabs';
 import { AppFooter } from '../../src/renderer/app/AppFooter';
+import { Editor } from '@tiptap/core';
+import CodeBlock from '@tiptap/extension-code-block';
+import Document from '@tiptap/extension-document';
+import Paragraph from '@tiptap/extension-paragraph';
+import Text from '@tiptap/extension-text';
+import { AskPanel } from '../../src/renderer/features/ask/AskPanel';
+import { LibraryPage } from '../../src/renderer/features/library/LibraryPage';
+import { ReadAloudCard, readVoiceSettings } from '../../src/renderer/features/notepad/SideCards';
+import { CodeHelpBar } from '../../src/renderer/features/pages/CodeHelpBar';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const plannerData: PlannerData = {
@@ -313,16 +322,19 @@ const entries: EntrySummary[] = [
 ];
 
 /** `hostTag` is `div` for screens that render their own `<main>` (onboarding). */
-async function violations(ui: ReactElement, hostTag: 'main' | 'div' = 'main', prepare?: (host: HTMLElement) => void) {
+async function violations(ui: ReactElement, hostTag: 'main' | 'div' = 'main', prepare?: ((host: HTMLElement) => void) | ((host: HTMLElement) => void)[], expectShown?: string) {
   const host = document.createElement(hostTag);
   document.body.appendChild(host);
   const root = createRoot(host);
   await act(async () => root.render(<RecorderProvider>{ui}</RecorderProvider>));
   await act(async () => {});
-  if (prepare) {
-    await act(async () => prepare(host));
+  // Each step runs on its own, so the next one sees what the last one changed.
+  for (const step of prepare ? [prepare].flat() : []) {
+    await act(async () => step(host));
     await act(async () => {});
   }
+  // A step that should have opened something (a menu, a popover) really did.
+  if (expectShown && !host.querySelector(expectShown)) throw new Error(`${expectShown} did not appear`);
   // Colour contrast needs real layout, which jsdom does not have.
   const result = await axe.run(host, { rules: { 'color-contrast': { enabled: false } } });
   act(() => root.unmount());
@@ -487,5 +499,47 @@ describe('accessibility (axe-core)', () => {
   it('Editor metadata rail has no violations', async () => {
     const noop = () => {};
     expect(await violations(<MetadataRail mood="sad" tags={['family']} words={12} minutes={1} backlinks={[{ date: '2026-09-29', title: 'Linked' }]} onOpenEntry={noop} onMood={noop} onTags={noop} onDelete={noop} />)).toEqual([]);
+  });
+
+  it('local AI has no violations: Ask Paroh, Library, Read aloud, code help, AI mind map and model choices', async () => {
+    const noop = () => {};
+    expect(await violations(<AskPanel onClose={noop} onNavigate={noop} />, 'div')).toEqual([]);
+    aiFeatures = { 'ask-notes': true };
+    expect(await violations(<AskPanel onClose={noop} onNavigate={noop} />, 'div')).toEqual([]);
+    expect(await violations(<AskPanel start={{ kind: 'ask', question: 'What did I decide about the project?' }} onClose={noop} onNavigate={noop} />, 'div')).toEqual([]);
+    expect(await violations(<LibraryPage onNavigate={noop} />)).toEqual([]);
+    const byMeaning = (host: HTMLElement) => host.querySelector<HTMLButtonElement>('.lib-meaning')?.click();
+    expect(await violations(<LibraryPage onNavigate={noop} />, 'main', byMeaning, '.lib-meaning[aria-pressed="true"]')).toEqual([]);
+
+    const settings = readVoiceSettings();
+    const card = (props: Partial<Parameters<typeof ReadAloudCard>[0]>) => (
+      <ReadAloudCard playing={false} hasText settings={settings} engine="neural" voiceOn voiceModel={{ state: 'missing' }} loading={null} error={null} onSettings={noop} onPlay={noop} onStop={noop} {...props} />
+    );
+    expect(await violations(card({}))).toEqual([]);
+    expect(await violations(card({ voiceModel: { state: 'downloading', receivedBytes: 40_000_000, totalBytes: null, file: 'onnx/model_quantized.onnx' } }))).toEqual([]);
+    expect(await violations(card({ voiceModel: { state: 'ready', bytes: 99_000_000 }, playing: true, loading: 40, error: 'The neural voice stopped.' }))).toEqual([]);
+    expect(await violations(card({ engine: 'system' }))).toEqual([]);
+
+    const editor = new Editor({ extensions: [Document, Paragraph, Text, CodeBlock], content: '<pre><code class="language-ts">const a = 1;</code></pre>' });
+    editor.commands.setTextSelection(3);
+    expect(await violations(<CodeHelpBar editor={editor} enabled={false} onTurnOn={noop} onSuggest={noop} />, 'main', undefined, '.pg-codebar')).toEqual([]);
+    expect(await violations(<CodeHelpBar editor={editor} enabled onTurnOn={noop} onSuggest={noop} />, 'main', undefined, '.pg-codebar button')).toEqual([]);
+    editor.destroy();
+
+    const board: Board = { schema_version: 1, id: 'ideas', title: 'Ideas', createdAt: '2026-10-02T09:00:00.000Z', updatedAt: '2026-10-02T09:00:00.000Z', items: [] };
+    const capture = HTMLElement.prototype.setPointerCapture;
+    HTMLElement.prototype.setPointerCapture = () => {};
+    const aiPop = [
+      (host: HTMLElement) => host.querySelector<HTMLButtonElement>('button[aria-label="AI mind map"]')?.click(),
+      (host: HTMLElement) => host.querySelector('.board-stage')?.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: 200, clientY: 200, button: 0 })),
+    ];
+    try {
+      expect(await violations(<BoardEditor initial={board} today="2026-10-02" onBack={noop} />, 'main', aiPop, '.board-ai-pop')).toEqual([]);
+      aiFeatures = { 'board-ai': true, 'ask-notes': true, 'notepad-ai': true, 'read-aloud': true };
+      expect(await violations(<BoardEditor initial={board} today="2026-10-02" onBack={noop} />, 'main', aiPop, '.board-ai-pop input')).toEqual([]);
+    } finally {
+      HTMLElement.prototype.setPointerCapture = capture;
+    }
+    expect(await violations(<SettingsPage onVaultChanged={noop} />, 'main', undefined, '.ai-roles select')).toEqual([]);
   });
 });

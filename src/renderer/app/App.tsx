@@ -23,6 +23,7 @@ import { AppFooter } from './AppFooter';
 import { CommandPalette } from './CommandPalette';
 import { AskContext, type AskStart } from '../features/ask/askContext';
 import { AskPanel } from '../features/ask/AskPanel';
+import { LibraryPage } from '../features/library/LibraryPage';
 import { Dock } from './Dock';
 import { sideOf, tool, toolOf, toolsOn, type Side } from './navigation';
 import { RecorderProvider, useRecorder } from './RecorderContext';
@@ -48,6 +49,8 @@ export type View =
   /** The Notepad, optionally opened on one note. */
   | { name: 'notepad'; id?: string }
   | { name: 'planner' }
+  /** Everything in one place, searchable by words or by meaning. */
+  | { name: 'library' }
   | { name: 'settings' };
 export type Navigate = (view: View) => void;
 
@@ -169,6 +172,7 @@ export function App() {
                     {view.name === 'todo' && <TodoPage today={today} />}
                     {view.name === 'boards' && <BoardsPage today={today} openId={view.id} />}
                     {view.name === 'pages' && <PagesPage openId={view.id} onNavigate={navigate} />}
+                    {view.name === 'library' && <LibraryPage onNavigate={navigate} />}
                     {view.name === 'notepad' && <NotepadPage openId={view.id} onOpen={(id) => setView({ name: 'notepad', id })} />}
                     {view.name === 'planner' && <PlannerPage today={today} entries={entries} onOpenEntry={openEntry} />}
                     {view.name === 'audio' && <AudioLogsPage onOpenEntry={openEntry} />}

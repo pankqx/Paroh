@@ -5,7 +5,7 @@ import type { View } from './App';
  * The rail shows one side at a time; Home and Settings belong to neither.
  */
 export type Side = 'mind' | 'make';
-export type ToolId = 'home' | 'today' | 'journal' | 'habits' | 'audio' | 'lookback' | 'notepad' | 'pages' | 'boards' | 'planner' | 'tasks' | 'settings';
+export type ToolId = 'home' | 'today' | 'journal' | 'habits' | 'audio' | 'lookback' | 'notepad' | 'pages' | 'boards' | 'planner' | 'tasks' | 'library' | 'settings';
 
 export interface Tool {
   id: ToolId;
@@ -34,6 +34,7 @@ export const TOOLS: Tool[] = [
   { id: 'boards', label: 'Boards', side: 'make', open: () => ({ name: 'boards' }) },
   { id: 'planner', label: 'Planner', side: 'make', open: () => ({ name: 'planner' }) },
   { id: 'tasks', label: 'Tasks', side: 'make', open: () => ({ name: 'todo' }) },
+  { id: 'library', label: 'Library', side: 'make', open: () => ({ name: 'library' }) },
   { id: 'settings', label: 'Settings', side: null, open: () => ({ name: 'settings' }) },
 ];
 
@@ -88,6 +89,8 @@ export function toolOf(view: View, today: string): ToolId {
       return 'boards';
     case 'planner':
       return 'planner';
+    case 'library':
+      return 'library';
     case 'todo':
       return 'tasks';
     case 'settings':

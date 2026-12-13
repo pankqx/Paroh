@@ -14,6 +14,7 @@ const TILES: { id: ToolId; note: string }[] = [
   { id: 'boards', note: 'Map ideas out' },
   { id: 'planner', note: 'Months and years' },
   { id: 'tasks', note: 'What needs doing' },
+  { id: 'library', note: 'Everything, one search' },
 ];
 
 const KEY = 'paroh.home.hidden';

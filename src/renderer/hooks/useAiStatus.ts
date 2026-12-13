@@ -27,18 +27,28 @@ export function useAiFeature(id: AiFeatureId): boolean | null {
 
 /** The speech model's state, kept live while a download runs. */
 export function useSpeechModel(): SpeechModelStatus | null {
+  return useDownloadedModel('speech');
+}
+
+/** The same for the Kokoro voice used by Read aloud. */
+export function useVoiceModel(): SpeechModelStatus | null {
+  return useDownloadedModel('voice');
+}
+
+function useDownloadedModel(kind: 'speech' | 'voice'): SpeechModelStatus | null {
   const [status, setStatus] = useState<SpeechModelStatus | null>(null);
   useEffect(() => {
+    const api = kind === 'voice' ? window.paroh.ai.voice : window.paroh.ai.model;
     let cancelled = false;
-    void window.paroh.ai.model.status().then((s) => {
+    void api.status().then((s) => {
       if (!cancelled) setStatus(s);
     });
-    const off = window.paroh.ai.model.onChanged(setStatus);
+    const off = api.onChanged(setStatus);
     return () => {
       cancelled = true;
       off();
     };
-  }, []);
+  }, [kind]);
   return status;
 }
 

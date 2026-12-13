@@ -4,7 +4,10 @@ import type { SettingsView } from '../../../shared/ipc-contract';
 import { SupportLine } from '../../components/SupportLine';
 import { AppearancePicker } from '../../components/AppearancePicker';
 import { chooseVaultFolder } from '../../hooks/useVault';
-import { ApiKeyField, LocalAiPanel, SpeechModelPanel } from './AiFeatureDetails';
+import { ApiKeyField, AskIndexPanel, LocalAiPanel, LocalModelsPanel, SpeechModelPanel, VoiceModelPanel } from './AiFeatureDetails';
+
+/** The switches that use Ollama; the model choices show when any of them is on. */
+const OLLAMA_FEATURES = ['notepad-ai', 'ask-notes', 'code-help', 'board-ai'] as const;
 
 interface Props {
   onVaultChanged: () => void;
@@ -181,10 +184,21 @@ export function SettingsPage({ onVaultChanged }: Props) {
                     {on && settings && f.id === 'editors-note' && <ApiKeyField settings={settings} onChanged={() => void load()} />}
                     {on && f.id === 'transcription' && <SpeechModelPanel />}
                     {on && f.id === 'notepad-ai' && <LocalAiPanel />}
+                    {on && f.id === 'read-aloud' && <VoiceModelPanel />}
+                    {on && f.id === 'ask-notes' && <AskIndexPanel />}
                   </li>
                 );
               })}
             </ul>
+            {settings && OLLAMA_FEATURES.some((id) => settings.aiFeatures[id] === true) && (
+              <div className="ai-models">
+                <h3 className="ai-name" id="set-ai-models">
+                  Models on this laptop
+                </h3>
+                <p className="small muted">Ollama runs these. Each job can use its own model; Automatic picks the best one you have.</p>
+                <LocalModelsPanel />
+              </div>
+            )}
           </section>
         </>
       )}

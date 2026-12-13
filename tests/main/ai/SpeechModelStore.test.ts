@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SpeechModelStore } from '../../../src/main/ai/SpeechModelStore';
 import { SPEECH_MODEL, type SpeechModelStatus } from '../../../src/shared/speechModel';
+import { createHash } from 'node:crypto';
+import type { ModelSpec } from '../../../src/shared/voiceModel';
 
 let root: string;
 let server: Server;
@@ -19,7 +21,7 @@ beforeEach(async () => {
   requests.length = 0;
   server = createServer((req, res) => {
     requests.push(req.url ?? '');
-    const file = (req.url ?? '').split('/resolve/main/')[1];
+    const file = (req.url ?? '').split('/resolve/main/')[1] ?? (req.url?.startsWith('/other/') ? req.url.slice(1) : undefined);
     if (!file || missing.has(file)) {
       res.writeHead(404).end();
       return;
@@ -73,5 +75,31 @@ describe('SpeechModelStore', () => {
     await store.download();
     expect((await store.remove()).ok).toBe(true);
     expect(await store.status()).toEqual({ state: 'missing' });
+  });
+
+  it('fetches files from outside the model repository and checks them against their checksum', async () => {
+    const sum = (file: string) => createHash('sha256').update(`contents of ${file}`).digest('hex');
+    const spec = (sha: string): ModelSpec => ({
+      id: 'test/voice',
+      revision: 'main',
+      approxMegabytes: 1,
+      label: 'voice',
+      files: [
+        { path: 'config.json', required: true },
+        { path: 'misaki/us_gold.json', required: true, url: `${host}/other/us_gold.json`, sha256: sha },
+      ],
+    });
+    const good = new SpeechModelStore({ root, fetch, host, model: spec(sum('other/us_gold.json')) });
+    expect(good.dir).toBe(join(root, 'test', 'voice'));
+    expect(await good.download()).toEqual({ ok: true, value: undefined });
+    expect(requests).toContain('/other/us_gold.json');
+    expect(await readFile(join(good.dir, 'misaki', 'us_gold.json'), 'utf8')).toBe('contents of other/us_gold.json');
+
+    await good.remove();
+    const tampered = new SpeechModelStore({ root, fetch, host, model: spec('0'.repeat(64)) });
+    const r = await tampered.download();
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.error).toBe('Could not download the voice: misaki/us_gold.json did not match its checksum');
+    expect(await tampered.status()).toEqual({ state: 'missing' });
   });
 });

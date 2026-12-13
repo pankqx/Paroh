@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Paroh 2, part 5 (local AI). Everything runs with Ollama on this laptop,
+  each feature behind its own switch. **Ask Paroh** answers questions from
+  your journal, notes and pages with numbered sources, and summarises the
+  week (Ask AI in the dock, the Local AI chip, Ctrl K). **Library** on the
+  Make side shows everything in one place, with search by meaning.
+  **Code help** in Pages code blocks: Explain, Fix with a preview, and
+  next-line suggestions on Ctrl Space. **AI mind map** on Boards turns an
+  idea into branches. **Read aloud** gets a soft neural voice (Kokoro,
+  downloaded once, about 100 MB) with four voices, speed and warmth, next
+  to the system voice. Settings picks the model for each job; the
+  Notepad's model choice moves there. Fixed: a page made with Ctrl K while
+  Pages was open showed "This page is no longer here." The Ubuntu package
+  no longer carries the phone build when both were built.
+
 - Paroh 2, part 4 (Boards). Boards get the prototype's layout: tools along
   the top, a library of elements, templates, text styles and uploads on
   the left, and a floating bar under the selection. New: eight shapes,

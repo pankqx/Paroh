@@ -1,24 +1,42 @@
-import { Keyboard, Play, RotateCcw, Square } from 'lucide-react';
+import { Download, Keyboard, Play, RotateCcw, Square } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { plainText } from '../../../shared/noteBlocks';
 import type { Block, NoteVersion } from '../../../shared/types/Note';
 import { listTime } from './format';
+import type { SpeechModelStatus } from '../../../shared/speechModel';
+import { VOICE_MODEL, VOICES, type VoiceId } from '../../../shared/voiceModel';
+import { AI_CHANGED, formatMegabytes, useAiFeature, useVoiceModel } from '../../hooks/useAiStatus';
 import { loadVoices, speechAvailable } from './readAloud';
 
 const VOICE_KEY = 'paroh.readAloud';
 
+export type VoiceEngine = 'neural' | 'system';
+
 export interface VoiceSettings {
+  /** `null` until chosen: the neural voice once it is downloaded, the system voice before that. */
+  engine: VoiceEngine | null;
   voiceURI: string | null;
   rate: number;
   pitch: number;
+  neuralVoice: VoiceId;
+  /** 0–1: how soft the neural voice sounds. */
+  warmth: number;
 }
 
 export function readVoiceSettings(): VoiceSettings {
+  const fallback: VoiceSettings = { engine: null, voiceURI: null, rate: 0.95, pitch: 1, neuralVoice: 'af_heart', warmth: 0.6 };
   try {
     const v = JSON.parse(localStorage.getItem(VOICE_KEY) ?? '{}') as Partial<VoiceSettings>;
-    return { voiceURI: typeof v.voiceURI === 'string' ? v.voiceURI : null, rate: clampNum(v.rate, 0.6, 1.6, 0.95), pitch: clampNum(v.pitch, 0.6, 1.4, 1) };
+    return {
+      engine: v.engine === 'neural' || v.engine === 'system' ? v.engine : null,
+      voiceURI: typeof v.voiceURI === 'string' ? v.voiceURI : null,
+      rate: clampNum(v.rate, 0.6, 1.6, fallback.rate),
+      pitch: clampNum(v.pitch, 0.6, 1.4, fallback.pitch),
+      neuralVoice: VOICES.some((x) => x.id === v.neuralVoice) ? (v.neuralVoice as VoiceId) : fallback.neuralVoice,
+      warmth: clampNum(v.warmth, 0, 1, fallback.warmth),
+    };
   } catch {
-    return { voiceURI: null, rate: 0.95, pitch: 1 };
+    return fallback;
   }
 }
 
@@ -34,17 +52,110 @@ function saveVoiceSettings(v: VoiceSettings): void {
   }
 }
 
+/** Which voice Play uses: the one chosen, or the neural voice once it is on and downloaded. */
+export function useReadAloudEngine(settings: VoiceSettings): { engine: VoiceEngine; voiceOn: boolean | null; voiceModel: SpeechModelStatus | null } {
+  const voiceOn = useAiFeature('read-aloud');
+  const voiceModel = useVoiceModel();
+  const ready = voiceOn === true && voiceModel?.state === 'ready';
+  return { engine: settings.engine ?? (ready ? 'neural' : 'system'), voiceOn, voiceModel };
+}
+
 interface ReadAloudProps {
   playing: boolean;
   hasText: boolean;
   settings: VoiceSettings;
+  engine: VoiceEngine;
+  voiceOn: boolean | null;
+  voiceModel: SpeechModelStatus | null;
+  /** While the neural voice loads: a percentage, or 0 before the first number. */
+  loading: number | null;
+  error: string | null;
   onSettings: (v: VoiceSettings) => void;
   onPlay: () => void;
   onStop: () => void;
 }
 
-/** Read aloud: the system's voices, at your speed, with the line being read lit up in the note. */
-export function ReadAloudCard({ playing, hasText, settings, onSettings, onPlay, onStop }: ReadAloudProps) {
+/** Read aloud: a soft neural voice made on this laptop, or the system's own voices, with the line being read lit up. */
+export function ReadAloudCard({ playing, hasText, settings, engine, voiceOn, voiceModel, loading, error, onSettings, onPlay, onStop }: ReadAloudProps) {
+  const set = (patch: Partial<VoiceSettings>) => {
+    const next = { ...settings, ...patch };
+    saveVoiceSettings(next);
+    onSettings(next);
+  };
+  const neuralReady = voiceOn === true && voiceModel?.state === 'ready';
+  return (
+    <section className="np-side-card" aria-labelledby="np-read-title">
+      <h2 className="np-side-title" id="np-read-title">
+        Read aloud
+      </h2>
+      <div className="segmented np-engine" role="group" aria-label="Voice">
+        <button className={`seg-btn ${engine === 'neural' ? 'on' : ''}`} aria-pressed={engine === 'neural'} onClick={() => set({ engine: 'neural' })} disabled={playing}>
+          Neural · soft
+        </button>
+        <button className={`seg-btn ${engine === 'system' ? 'on' : ''}`} aria-pressed={engine === 'system'} onClick={() => set({ engine: 'system' })} disabled={playing}>
+          System
+        </button>
+      </div>
+      {engine === 'neural' && !neuralReady ? (
+        <NeuralVoiceSetup voiceOn={voiceOn} status={voiceModel} />
+      ) : (
+        <>
+          {engine === 'neural' ? (
+            <label className="np-field">
+              <span>Voice</span>
+              <select value={settings.neuralVoice} onChange={(e) => set({ neuralVoice: e.target.value as VoiceId })} disabled={playing}>
+                {VOICES.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.label} · {v.note}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <SystemVoicePicker settings={settings} set={set} />
+          )}
+          <label className="np-field">
+            <span>
+              Speed <output>{settings.rate.toFixed(2)}×</output>
+            </span>
+            <input type="range" min={0.6} max={1.6} step={0.05} value={settings.rate} onChange={(e) => set({ rate: Number(e.target.value) })} disabled={playing && engine === 'neural'} />
+          </label>
+          {engine === 'neural' ? (
+            <label className="np-field">
+              <span>
+                Warmth <output>{Math.round(settings.warmth * 100)}</output>
+              </span>
+              <input type="range" min={0} max={1} step={0.05} value={settings.warmth} onChange={(e) => set({ warmth: Number(e.target.value) })} disabled={playing} />
+            </label>
+          ) : (
+            <label className="np-field">
+              <span>
+                Pitch <output>{settings.pitch.toFixed(2)}</output>
+              </span>
+              <input type="range" min={0.6} max={1.4} step={0.05} value={settings.pitch} onChange={(e) => set({ pitch: Number(e.target.value) })} />
+            </label>
+          )}
+          <button className={`btn ${playing ? '' : 'btn-primary'} np-play`} onClick={playing ? onStop : onPlay} disabled={!playing && !hasText}>
+            {playing ? <Square size={14} fill="currentColor" aria-hidden="true" /> : <Play size={15} fill="currentColor" aria-hidden="true" />}
+            {playing ? 'Stop reading' : 'Play this note'}
+          </button>
+          {playing && loading !== null && (
+            <p className="micro muted" role="status">
+              Warming up the voice{loading > 0 ? ` · ${loading}%` : '…'}
+            </p>
+          )}
+        </>
+      )}
+      {error && (
+        <p className="error-text small" role="alert">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
+
+function SystemVoicePicker({ settings, set }: { settings: VoiceSettings; set: (patch: Partial<VoiceSettings>) => void }) {
   const [voices, setVoices] = useState<SpeechSynthesisVoice[] | null>(null);
   useEffect(() => {
     let live = true;
@@ -53,53 +164,66 @@ export function ReadAloudCard({ playing, hasText, settings, onSettings, onPlay, 
       live = false;
     };
   }, []);
-  const set = (patch: Partial<VoiceSettings>) => {
-    const next = { ...settings, ...patch };
-    saveVoiceSettings(next);
-    onSettings(next);
-  };
-  const none = voices !== null && (!speechAvailable() || voices.length === 0);
+  if (voices !== null && (!speechAvailable() || voices.length === 0)) {
+    return (
+      <p className="small muted">
+        No system voices were found. On Ubuntu, install them with <code>sudo apt install speech-dispatcher espeak-ng</code>, then restart Paroh.
+      </p>
+    );
+  }
   return (
-    <section className="np-side-card" aria-labelledby="np-read-title">
-      <h2 className="np-side-title" id="np-read-title">
-        Read aloud
-      </h2>
-      {none ? (
-        <p className="small muted">
-          No system voices were found. On Ubuntu, install them with <code>sudo apt install speech-dispatcher espeak-ng</code>, then restart Paroh.
-        </p>
+    <label className="np-field">
+      <span>Voice</span>
+      <select value={settings.voiceURI ?? ''} onChange={(e) => set({ voiceURI: e.target.value || null })} disabled={!voices}>
+        <option value="">System default</option>
+        {(voices ?? []).map((v) => (
+          <option key={v.voiceURI} value={v.voiceURI}>
+            {v.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/** The one-time download, asked for right where the voice is used. Clicking is the consent: it also turns the switch on. */
+function NeuralVoiceSetup({ voiceOn, status }: { voiceOn: boolean | null; status: SpeechModelStatus | null }) {
+  const [error, setError] = useState<string | null>(null);
+  async function download() {
+    setError(null);
+    if (!voiceOn) {
+      const r = await window.paroh.settings.setAiFeature('read-aloud', true);
+      if (!r.ok) return setError(r.error);
+      window.dispatchEvent(new Event(AI_CHANGED));
+    }
+    const r = await window.paroh.ai.voice.download();
+    if (!r.ok) setError(r.error);
+  }
+  const message = error ?? (status?.state === 'error' ? status.message : null);
+  return (
+    <div className="np-voice-setup" aria-live="polite">
+      <p className="small">A soft, natural voice made on this laptop. Your notes never leave it.</p>
+      {status?.state === 'downloading' ? (
+        <div className="model-progress">
+          <span className="micro muted">
+            Downloading the voice… {formatMegabytes(status.receivedBytes)} of about {VOICE_MODEL.approxMegabytes} MB
+          </span>
+          <progress max={VOICE_MODEL.approxMegabytes * 1_000_000} value={status.receivedBytes} aria-label="Voice download" />
+        </div>
       ) : (
         <>
-          <label className="np-field">
-            <span>Voice</span>
-            <select value={settings.voiceURI ?? ''} onChange={(e) => set({ voiceURI: e.target.value || null })} disabled={!voices}>
-              <option value="">System default</option>
-              {(voices ?? []).map((v) => (
-                <option key={v.voiceURI} value={v.voiceURI}>
-                  {v.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="np-field">
-            <span>
-              Speed <output>{settings.rate.toFixed(2)}×</output>
-            </span>
-            <input type="range" min={0.6} max={1.6} step={0.05} value={settings.rate} onChange={(e) => set({ rate: Number(e.target.value) })} />
-          </label>
-          <label className="np-field">
-            <span>
-              Pitch <output>{settings.pitch.toFixed(2)}</output>
-            </span>
-            <input type="range" min={0.6} max={1.4} step={0.05} value={settings.pitch} onChange={(e) => set({ pitch: Number(e.target.value) })} />
-          </label>
-          <button className={`btn ${playing ? '' : 'btn-primary'} np-play`} onClick={playing ? onStop : onPlay} disabled={!playing && !hasText}>
-            {playing ? <Square size={14} fill="currentColor" aria-hidden="true" /> : <Play size={15} fill="currentColor" aria-hidden="true" />}
-            {playing ? 'Stop reading' : 'Play this note'}
+          <button className="btn btn-primary np-play" onClick={() => void download()} disabled={voiceOn === null}>
+            <Download size={15} aria-hidden="true" /> Get the voice · about {VOICE_MODEL.approxMegabytes} MB
           </button>
+          <p className="micro muted">Kokoro, downloaded once from Hugging Face, with word lists from GitHub. After that it works offline.</p>
         </>
       )}
-    </section>
+      {message && (
+        <p className="error-text small" role="alert">
+          {message}
+        </p>
+      )}
+    </div>
   );
 }
 

@@ -118,7 +118,9 @@ export function PagesPage({ openId, onNavigate }: Props) {
     if (!openId || handledOpen.current === openId) return;
     handledOpen.current = openId;
     openPage(openId, 'here');
-  }, [openId, openPage]);
+    // A page made elsewhere just now (Ctrl K → New page) isn't in the list yet, so read the list again.
+    void reload();
+  }, [openId, openPage, reload]);
 
   const closeTab = (id: TabId) => {
     const at = tabs.indexOf(id);

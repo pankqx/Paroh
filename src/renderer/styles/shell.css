@@ -163,7 +163,7 @@
   border: 1px solid var(--border-strong);
   box-shadow: var(--shadow-popover);
 }
-.dock-btn { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 16px; border: 0; border-radius: 16px; background: transparent; color: var(--text); font: 500 13.5px/1 var(--font-sans); transition: background-color var(--dur-fast), transform var(--dur-fast) var(--ease-out); }
+.dock-btn { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 16px; border: 0; border-radius: 16px; background: transparent; color: var(--text); font: 500 13.5px/1 var(--font-sans); white-space: nowrap; transition: background-color var(--dur-fast), transform var(--dur-fast) var(--ease-out); }
 .dock-btn:hover { background: var(--surface-3); transform: translateY(-2px); }
 .dock-icon { color: var(--tint); }
 .dock-btn.primary { background: var(--accent); color: var(--on-accent); font-weight: 600; }

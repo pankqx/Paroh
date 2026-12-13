@@ -1,3 +1,4 @@
+import type { AskEvent, IndexStatus } from '../shared/localAi';
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 import { IPC, type ParohApi, type VaultChange } from '../shared/ipc-contract';
 import type { SpeechModelStatus } from '../shared/speechModel';
@@ -139,11 +140,48 @@ const api: ParohApi = {
         return () => ipcRenderer.removeListener(IPC.aiModelChanged, handler);
       },
     },
+    voice: {
+      status: () => ipcRenderer.invoke(IPC.aiVoiceStatus),
+      download: () => ipcRenderer.invoke(IPC.aiVoiceDownload),
+      remove: () => ipcRenderer.invoke(IPC.aiVoiceRemove),
+      onChanged: (listener) => {
+        const handler = (_e: IpcRendererEvent, status: SpeechModelStatus) => listener(status);
+        ipcRenderer.on(IPC.aiVoiceChanged, handler);
+        return () => ipcRenderer.removeListener(IPC.aiVoiceChanged, handler);
+      },
+    },
   },
   localAi: {
     status: (model) => ipcRenderer.invoke(IPC.localAiStatus, model ?? null),
     run: (tool, input, tone, model) => ipcRenderer.invoke(IPC.localAiRun, tool, input, tone, model ?? null),
     cancel: () => ipcRenderer.invoke(IPC.localAiCancel),
+    models: () => ipcRenderer.invoke(IPC.localAiModels),
+    setModel: (role, name) => ipcRenderer.invoke(IPC.localAiSetModel, role, name),
+    index: {
+      status: () => ipcRenderer.invoke(IPC.localAiIndexStatus),
+      refresh: () => ipcRenderer.invoke(IPC.localAiIndexRefresh),
+      forget: () => ipcRenderer.invoke(IPC.localAiIndexForget),
+      onChanged: (listener) => {
+        const handler = (_e: IpcRendererEvent, status: IndexStatus) => listener(status);
+        ipcRenderer.on(IPC.localAiIndexChanged, handler);
+        return () => ipcRenderer.removeListener(IPC.localAiIndexChanged, handler);
+      },
+    },
+    search: (query, limit) => ipcRenderer.invoke(IPC.localAiSearch, query, limit ?? 12),
+    ask: (question, history) => ipcRenderer.invoke(IPC.localAiAsk, question, history ?? []),
+    summariseWeek: () => ipcRenderer.invoke(IPC.localAiWeek),
+    stop: (askId) => ipcRenderer.invoke(IPC.localAiStop, askId ?? null),
+    onAsk: (listener) => {
+      const handler = (_e: IpcRendererEvent, event: AskEvent) => listener(event);
+      ipcRenderer.on(IPC.localAiAskEvent, handler);
+      return () => ipcRenderer.removeListener(IPC.localAiAskEvent, handler);
+    },
+    code: {
+      explain: (code, language) => ipcRenderer.invoke(IPC.localAiCodeExplain, code, language),
+      fix: (code, language) => ipcRenderer.invoke(IPC.localAiCodeFix, code, language),
+      suggest: (before, after, language) => ipcRenderer.invoke(IPC.localAiCodeSuggest, before, after, language),
+    },
+    mindMap: (idea) => ipcRenderer.invoke(IPC.localAiMindMap, idea),
   },
   vault: {
     info: () => ipcRenderer.invoke(IPC.vaultInfo),

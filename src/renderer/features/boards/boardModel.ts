@@ -512,7 +512,8 @@ export function slideOrder(items: BoardItem[]): BoardItem[] {
 type ShapeItem = Extract<BoardItem, { type: 'shape' }>;
 
 function mindNode(at: Point, text: string, root = false): ShapeItem {
-  const w = root ? 190 : 150;
+  // Wide enough for its label on one line, within reason.
+  const w = root ? Math.min(300, Math.max(170, Math.round(text.length * 10 + 60))) : Math.min(240, Math.max(130, Math.round(text.length * 7.8 + 44)));
   const h = root ? 58 : 46;
   return { id: newId(), type: 'shape', shape: 'pill', x: Math.round(at.x - w / 2), y: Math.round(at.y - h / 2), w, h, fill: root ? 'ink' : 'none', stroke: 'ink', text, mind: true, bold: root || undefined };
 }
@@ -577,4 +578,39 @@ export function slideCamera(rect: Rect, size: { w: number; h: number }): Camera 
   const margin = Math.min(64, size.w * 0.06);
   const z = Math.min(2, Math.max(MIN_ZOOM, Math.min((size.w - margin * 2) / Math.max(rect.w, 1), (size.h - margin * 2 - 60) / Math.max(rect.h, 1))));
   return { z, x: size.w / 2 - (rect.x + rect.w / 2) * z, y: (size.h - 60) / 2 - (rect.y + rect.h / 2) * z };
+}
+
+/**
+ * A mind map from a model's tree: branches shared between the right and left of the main idea, each
+ * given room for its own sub-branches so nothing overlaps, joined by curved lines.
+ */
+export function mindMapFromTree(at: Point, tree: { title: string; children: { title: string; children?: { title: string }[] }[] }): BoardItem[] {
+  const root = mindNode(at, tree.title, true);
+  const items: BoardItem[] = [root];
+  const ROW = 64;
+  const GAP = 26;
+  const sides: [typeof tree.children, 1 | -1][] = [
+    [tree.children.filter((_, i) => i % 2 === 0), 1],
+    [tree.children.filter((_, i) => i % 2 === 1), -1],
+  ];
+  for (const [branches, side] of sides) {
+    const heights = branches.map((b) => Math.max(1, b.children?.length ?? 0) * ROW - (ROW - 46));
+    const total = heights.reduce((n, h) => n + h, 0) + GAP * Math.max(0, branches.length - 1);
+    let y = Math.round(at.y - total / 2);
+    branches.forEach((b, k) => {
+      const node = mindNode({ x: 0, y: 0 }, b.title);
+      node.x = side > 0 ? root.x + root.w + 90 : root.x - 90 - node.w;
+      node.y = Math.round(y + (heights[k] - node.h) / 2);
+      items.push(node, createConnector({ id: root.id, x: 0, y: 0 }, { id: node.id, x: 0, y: 0 }, 'curve', 'none'));
+      (b.children ?? []).forEach((g, j) => {
+        const leaf = mindNode({ x: 0, y: 0 }, g.title);
+        leaf.h = 40;
+        leaf.x = side > 0 ? node.x + node.w + 70 : node.x - 70 - leaf.w;
+        leaf.y = Math.round(y + j * ROW + 3);
+        items.push(leaf, createConnector({ id: node.id, x: 0, y: 0 }, { id: leaf.id, x: 0, y: 0 }, 'curve', 'none'));
+      });
+      y += heights[k] + GAP;
+    });
+  }
+  return settleConnectors(items);
 }

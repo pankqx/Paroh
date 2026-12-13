@@ -215,11 +215,33 @@ export async function createMobileApi(fs: VaultFs, version: string): Promise<Par
         remove: () => desktopOnly(),
         onChanged: () => () => {},
       },
+      voice: {
+        status: async () => ({ state: 'missing' }),
+        download: () => desktopOnly(),
+        remove: () => desktopOnly(),
+        onChanged: () => () => {},
+      },
     },
     localAi: {
       status: async () => ({ enabled: false, reachable: false, models: [], model: null, error: DESKTOP_ONLY }),
       run: () => desktopOnly(),
       cancel: async () => {},
+      // Ollama runs on a computer, not the phone.
+      models: async () => ({ reachable: false, error: DESKTOP_ONLY, installed: [], roles: { chat: null, embed: null, quick: null, code: null }, picked: {} }),
+      setModel: () => desktopOnly(),
+      index: {
+        status: async () => ({ state: 'off', model: null, done: 0, total: 0, passages: 0 }),
+        refresh: () => desktopOnly(),
+        forget: () => desktopOnly(),
+        onChanged: () => () => {},
+      },
+      search: () => desktopOnly(),
+      ask: () => desktopOnly(),
+      summariseWeek: () => desktopOnly(),
+      stop: async () => {},
+      onAsk: () => () => {},
+      code: { explain: () => desktopOnly(), fix: () => desktopOnly(), suggest: () => desktopOnly() },
+      mindMap: () => desktopOnly(),
     },
     vault: {
       info: async () => ({ path: fs.root }),

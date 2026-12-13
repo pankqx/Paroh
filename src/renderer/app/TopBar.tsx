@@ -1,3 +1,4 @@
+import { LocalAiPill } from '../features/ask/LocalAiPill';
 import { Menu, Search } from 'lucide-react';
 import { motion } from 'motion/react';
 import { BrandMark } from '../components/BrandMark';
@@ -39,6 +40,7 @@ export function TopBar({ side, crumb, navOpen, onMenu, onSide, onOpenPalette }: 
         {crumb}
       </div>
       <div className="topbar-actions">
+        <LocalAiPill />
         <button className="search-box" onClick={onOpenPalette} aria-label="Search or jump to anything" aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}>
           <Search size={16} strokeWidth={1.8} aria-hidden="true" />
           <span className="search-placeholder">Search or jump to…</span>

@@ -22,6 +22,8 @@ import './styles/app.css';
 import './styles/notepad.css';
 import 'katex/dist/katex.min.css';
 import './styles/pages.css';
+import './styles/ask.css';
+import './styles/library.css';
 import { App } from './app/App';
 import { applyAppearance } from './app/theme';
 import { QuickNote } from './features/notepad/QuickNote';

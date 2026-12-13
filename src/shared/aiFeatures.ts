@@ -8,7 +8,7 @@ export interface AiFeature {
   leavesDevice: string;
 }
 
-export type AiFeatureId = 'editors-note' | 'transcription' | 'notepad-ai';
+export type AiFeatureId = 'editors-note' | 'transcription' | 'notepad-ai' | 'ask-notes' | 'code-help' | 'board-ai' | 'read-aloud';
 
 export const AI_FEATURES: readonly AiFeature[] = [
   {
@@ -28,6 +28,28 @@ export const AI_FEATURES: readonly AiFeature[] = [
     label: 'Notepad AI tools with Ollama',
     leavesDevice:
       'Nothing leaves this computer. When you run a tool, that one note is sent to Ollama on this computer (127.0.0.1) and the answer comes back to you to keep or discard.',
+  },
+  {
+    id: 'ask-notes',
+    label: 'Ask Paroh and search by meaning',
+    leavesDevice:
+      'Nothing leaves this computer. Your journal, notes and pages are read by Ollama on this computer (127.0.0.1) to build a search-by-meaning index, kept in Paroh’s app folder and never in your vault. A question and the passages that answer it go to the same local model.',
+  },
+  {
+    id: 'code-help',
+    label: 'Coder models in code blocks',
+    leavesDevice: 'Nothing leaves this computer. Only the code block you ask about is sent to Ollama on this computer (127.0.0.1).',
+  },
+  {
+    id: 'board-ai',
+    label: 'AI mind maps on Boards',
+    leavesDevice: 'Nothing leaves this computer. Only the idea you type is sent to Ollama on this computer (127.0.0.1); the branches come back as a mind map you can change.',
+  },
+  {
+    id: 'read-aloud',
+    label: 'Read aloud with a neural voice',
+    leavesDevice:
+      'Nothing about you leaves this computer. Paroh downloads the Kokoro voice (about 100 MB) from Hugging Face and its pronunciation dictionaries from GitHub once, then speaks here, offline. The system voice needs no download.',
   },
 ];
 

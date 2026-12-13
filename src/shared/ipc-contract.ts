@@ -13,6 +13,7 @@ import type { Note, NoteInput, NoteListItem } from './types/Note';
 import type { Page, PageBacklink, PageInput, PageSummary } from './types/Page';
 import type { Database, DatabaseSummary } from './types/Database';
 import type { LocalAiStatus, NoteTone, NoteToolId, NoteToolInput, NoteToolResult } from './noteTools';
+import type { AskEvent, AskTurn, CodeFix, IndexStatus, MeaningHit, MindTree, ModelRole, ModelsView } from './localAi';
 import type { PlanEvent, PlanEventInput, PlanGoal, PlanGoalInput, PlannerData } from './types/Planner';
 import type { NudgeAction, Priority, Recurrence, Task } from './types/Task';
 
@@ -115,9 +116,31 @@ export const IPC = {
   aiModelStatus: 'ai:modelStatus',
   aiModelDownload: 'ai:modelDownload',
   aiModelRemove: 'ai:modelRemove',
+  aiVoiceStatus: 'ai:voiceStatus',
+  aiVoiceDownload: 'ai:voiceDownload',
+  aiVoiceRemove: 'ai:voiceRemove',
+  /** main → renderer: neural voice download progress and state changes. */
+  aiVoiceChanged: 'ai:voiceChanged',
   localAiStatus: 'localAi:status',
   localAiRun: 'localAi:run',
   localAiCancel: 'localAi:cancel',
+  localAiModels: 'localAi:models',
+  localAiSetModel: 'localAi:setModel',
+  localAiIndexStatus: 'localAi:indexStatus',
+  localAiIndexRefresh: 'localAi:indexRefresh',
+  localAiIndexForget: 'localAi:indexForget',
+  localAiSearch: 'localAi:search',
+  localAiAsk: 'localAi:ask',
+  localAiWeek: 'localAi:week',
+  localAiStop: 'localAi:stop',
+  localAiCodeExplain: 'localAi:codeExplain',
+  localAiCodeFix: 'localAi:codeFix',
+  localAiCodeSuggest: 'localAi:codeSuggest',
+  localAiMindMap: 'localAi:mindMap',
+  /** main → renderer: a piece of a streamed answer (Ask, Summarise, Explain). */
+  localAiAskEvent: 'localAi:askEvent',
+  /** main → renderer: the search-by-meaning index is being built or changed. */
+  localAiIndexChanged: 'localAi:indexChanged',
   /** main → renderer: speech model download progress and state changes. */
   aiModelChanged: 'ai:modelChanged',
   /** main → renderer: entry files changed outside the app (or the vault itself was switched). */
@@ -333,6 +356,14 @@ export interface ParohApi {
       remove(): Promise<Result<void>>;
       onChanged(listener: (status: SpeechModelStatus) => void): () => void;
     };
+    /** The Kokoro voice for Read aloud: same shape as the speech model. */
+    voice: {
+      status(): Promise<SpeechModelStatus>;
+      /** Refused unless the Read aloud switch is on. */
+      download(): Promise<Result<void>>;
+      remove(): Promise<Result<void>>;
+      onChanged(listener: (status: SpeechModelStatus) => void): () => void;
+    };
   };
   localAi: {
     /** Whether Ollama runs here and which models it has. `model` asks for that model if it is installed. */
@@ -340,6 +371,36 @@ export interface ParohApi {
     /** Refused unless the Notepad AI switch is on. Sends only the note's title and lines to Ollama on 127.0.0.1. */
     run(tool: NoteToolId, input: NoteToolInput, tone?: NoteTone, model?: string | null): Promise<Result<NoteToolResult>>;
     cancel(): Promise<void>;
+    /** Which model does which job (chat, embeddings, quick suggestions, code), and what Ollama has. */
+    models(): Promise<ModelsView>;
+    /** Picks the model for a job; `null` lets Paroh choose. */
+    setModel(role: ModelRole, name: string | null): Promise<Result<void>>;
+    index: {
+      status(): Promise<IndexStatus>;
+      /** Reads anything new or changed. Refused unless the Ask switch is on. */
+      refresh(): Promise<Result<IndexStatus>>;
+      /** Deletes the index for this vault. */
+      forget(): Promise<Result<void>>;
+      onChanged(listener: (status: IndexStatus) => void): () => void;
+    };
+    /** Journal entries, notes and pages closest in meaning to the query. */
+    search(query: string, limit?: number): Promise<Result<MeaningHit[]>>;
+    /** Starts an answer from your notes; returns its id. Sources, text and the end arrive through `onAsk`. */
+    ask(question: string, history?: AskTurn[]): Promise<Result<string>>;
+    /** Starts a summary of the last seven days; returns its id, like `ask`. */
+    summariseWeek(): Promise<Result<string>>;
+    /** Stops one streamed answer, or all of them. */
+    stop(askId?: string): Promise<void>;
+    onAsk(listener: (event: AskEvent) => void): () => void;
+    code: {
+      /** Streams an explanation through `onAsk`; returns its id. */
+      explain(code: string, language: string): Promise<Result<string>>;
+      fix(code: string, language: string): Promise<Result<CodeFix>>;
+      /** A few lines to put at the cursor, from the quick model. */
+      suggest(before: string, after: string, language: string): Promise<Result<string>>;
+    };
+    /** A mind map for an idea, for Boards. */
+    mindMap(idea: string): Promise<Result<MindTree>>;
   };
   vault: {
     info(): Promise<VaultInfo>;

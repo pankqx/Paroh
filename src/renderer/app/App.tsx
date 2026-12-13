@@ -21,6 +21,8 @@ import { useEntries } from '../hooks/useEntries';
 import { useVault } from '../hooks/useVault';
 import { AppFooter } from './AppFooter';
 import { CommandPalette } from './CommandPalette';
+import { AskContext, type AskStart } from '../features/ask/askContext';
+import { AskPanel } from '../features/ask/AskPanel';
 import { Dock } from './Dock';
 import { sideOf, tool, toolOf, toolsOn, type Side } from './navigation';
 import { RecorderProvider, useRecorder } from './RecorderContext';
@@ -51,6 +53,9 @@ export type Navigate = (view: View) => void;
 
 export function App() {
   const [view, setView] = useState<View>({ name: 'canvas' });
+  // Ask Paroh opens beside whatever screen is showing.
+  const [ask, setAsk] = useState<{ key: number; start?: AskStart } | null>(null);
+  const openAsk = useCallback((start?: AskStart) => setAsk((a) => (a && !start ? a : { key: Date.now(), start })), []);
   const { entries, error, refresh } = useEntries();
   const vault = useVault(useCallback(() => void refresh(), [refresh]));
   const today = toEntryDate(new Date());
@@ -129,56 +134,60 @@ export function App() {
       )}
       {ready && onboarded && (
         <RecorderProvider>
-          <div className={`app ${navOpen ? 'nav-open' : ''}`}>
-            {navOpen && <div className="nav-backdrop" aria-hidden="true" onClick={() => setNavOpen(false)} />}
-            <Sidebar view={view} today={today} vaultPath={vault.path} onNavigate={navigate} onChooseVault={vault.choose} side={side} />
-            <div className="app-body">
-              <TopBar side={side} crumb={crumbFor(view, today)} navOpen={navOpen} onMenu={() => setNavOpen((o) => !o)} onSide={switchSide} onOpenPalette={() => setPaletteOpen(true)} />
-              <main className="app-main">
-                <SectionTabs view={view} today={today} onNavigate={navigate} />
-                {/* Each screen rises into place, so a change of room is felt, not just seen. */}
-                <motion.div
-                  key={view.name === 'editor' ? `editor:${view.date}` : view.name}
-                  className={view.name === 'notepad' || view.name === 'pages' ? 'view view-fill' : 'view'}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
-                >
-                  {view.name === 'canvas' && (
-                    <>
-                      <HomeCanvas today={today} entries={entries} loadError={error} onOpenEntry={openEntry} onEntriesChanged={refreshList} onNavigate={navigate} />
-                      <AppFooter today={today} vaultPath={vault.path} onNavigate={navigate} />
-                    </>
-                  )}
-                  {view.name === 'prompts' && <HealingPromptsPage today={today} entryDates={entries.map((e) => e.date)} onOpenEntry={openEntry} onChanged={refreshList} />}
-                  {view.name === 'chapters' && <ChaptersPage today={today} onOpenEntry={openEntry} onOpenRange={(from, to) => navigate({ name: 'entries', query: '', from, to })} />}
-                  {view.name === 'horizons' && <HorizonsPage today={today} entries={entries} onOpenEntry={openEntry} />}
-                  {view.name === 'settings' && (
-                    <>
-                      <SettingsPage onVaultChanged={refreshList} />
-                      <AppFooter today={today} vaultPath={vault.path} onNavigate={navigate} />
-                    </>
-                  )}
-                  {view.name === 'habits' && <HabitsPage today={today} />}
-                  {view.name === 'todo' && <TodoPage today={today} />}
-                  {view.name === 'boards' && <BoardsPage today={today} openId={view.id} />}
-                  {view.name === 'pages' && <PagesPage openId={view.id} onNavigate={navigate} />}
-                  {view.name === 'notepad' && <NotepadPage openId={view.id} onOpen={(id) => setView({ name: 'notepad', id })} />}
-                  {view.name === 'planner' && <PlannerPage today={today} entries={entries} onOpenEntry={openEntry} />}
-                  {view.name === 'audio' && <AudioLogsPage onOpenEntry={openEntry} />}
-                  {view.name === 'calendar' && <CalendarPage today={today} entries={entries} onOpenEntry={openEntry} />}
-                  {view.name === 'entries' && <AllEntriesPage key={`${view.from ?? ''}:${view.to ?? ''}`} query={view.query} initialFrom={view.from} initialTo={view.to} onQuery={(query) => setView({ ...view, query })} onOpenEntry={openEntry} />}
-                  {view.name === 'editor' && (
-                    <EditorPage key={view.date} date={view.date} entries={entries} onOpenEntry={openEntry} onBack={() => navigate({ name: 'canvas' })} onSaved={refreshList} />
-                  )}
-                </motion.div>
-              </main>
+          <AskContext.Provider value={openAsk}>
+            <div className={`app ${navOpen ? 'nav-open' : ''} ${ask ? 'ask-open' : ''}`}>
+              {navOpen && <div className="nav-backdrop" aria-hidden="true" onClick={() => setNavOpen(false)} />}
+              <Sidebar view={view} today={today} vaultPath={vault.path} onNavigate={navigate} onChooseVault={vault.choose} side={side} />
+              <div className="app-body">
+                <TopBar side={side} crumb={crumbFor(view, today)} navOpen={navOpen} onMenu={() => setNavOpen((o) => !o)} onSide={switchSide} onOpenPalette={() => setPaletteOpen(true)} />
+                <main className="app-main">
+                  <SectionTabs view={view} today={today} onNavigate={navigate} />
+                  {/* Each screen rises into place, so a change of room is felt, not just seen. */}
+                  <motion.div
+                    key={view.name === 'editor' ? `editor:${view.date}` : view.name}
+                    className={view.name === 'notepad' || view.name === 'pages' ? 'view view-fill' : 'view'}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+                  >
+                    {view.name === 'canvas' && (
+                      <>
+                        <HomeCanvas today={today} entries={entries} loadError={error} onOpenEntry={openEntry} onEntriesChanged={refreshList} onNavigate={navigate} />
+                        <AppFooter today={today} vaultPath={vault.path} onNavigate={navigate} />
+                      </>
+                    )}
+                    {view.name === 'prompts' && <HealingPromptsPage today={today} entryDates={entries.map((e) => e.date)} onOpenEntry={openEntry} onChanged={refreshList} />}
+                    {view.name === 'chapters' && <ChaptersPage today={today} onOpenEntry={openEntry} onOpenRange={(from, to) => navigate({ name: 'entries', query: '', from, to })} />}
+                    {view.name === 'horizons' && <HorizonsPage today={today} entries={entries} onOpenEntry={openEntry} />}
+                    {view.name === 'settings' && (
+                      <>
+                        <SettingsPage onVaultChanged={refreshList} />
+                        <AppFooter today={today} vaultPath={vault.path} onNavigate={navigate} />
+                      </>
+                    )}
+                    {view.name === 'habits' && <HabitsPage today={today} />}
+                    {view.name === 'todo' && <TodoPage today={today} />}
+                    {view.name === 'boards' && <BoardsPage today={today} openId={view.id} />}
+                    {view.name === 'pages' && <PagesPage openId={view.id} onNavigate={navigate} />}
+                    {view.name === 'notepad' && <NotepadPage openId={view.id} onOpen={(id) => setView({ name: 'notepad', id })} />}
+                    {view.name === 'planner' && <PlannerPage today={today} entries={entries} onOpenEntry={openEntry} />}
+                    {view.name === 'audio' && <AudioLogsPage onOpenEntry={openEntry} />}
+                    {view.name === 'calendar' && <CalendarPage today={today} entries={entries} onOpenEntry={openEntry} />}
+                    {view.name === 'entries' && <AllEntriesPage key={`${view.from ?? ''}:${view.to ?? ''}`} query={view.query} initialFrom={view.from} initialTo={view.to} onQuery={(query) => setView({ ...view, query })} onOpenEntry={openEntry} />}
+                    {view.name === 'editor' && (
+                      <EditorPage key={view.date} date={view.date} entries={entries} onOpenEntry={openEntry} onBack={() => navigate({ name: 'canvas' })} onSaved={refreshList} />
+                    )}
+                  </motion.div>
+                </main>
+              </div>
+              {/* The Notepad has its own dock (the symbol dock) along its bottom edge. */}
+              {/* Notepad, Pages and Boards are full-screen workspaces with their own ways to start things. */}
+              {view.name !== 'notepad' && view.name !== 'pages' && view.name !== 'boards' && <Dock today={today} onNavigate={navigate} />}
+              {paletteOpen && <PaletteWithRecorder today={today} onClose={() => setPaletteOpen(false)} onNavigate={navigate} onSearch={(query) => navigate({ name: 'entries', query })} />}
+              {/* Keyed by how it was opened, so asking again from Ctrl K starts a fresh panel. */}
+              {ask && <AskPanel key={ask.key} start={ask.start} onClose={() => setAsk(null)} onNavigate={navigate} />}
             </div>
-            {/* The Notepad has its own dock (the symbol dock) along its bottom edge. */}
-            {/* Notepad, Pages and Boards are full-screen workspaces with their own ways to start things. */}
-            {view.name !== 'notepad' && view.name !== 'pages' && view.name !== 'boards' && <Dock today={today} onNavigate={navigate} />}
-            {paletteOpen && <PaletteWithRecorder today={today} onClose={() => setPaletteOpen(false)} onNavigate={navigate} onSearch={(query) => navigate({ name: 'entries', query })} />}
-          </div>
+          </AskContext.Provider>
         </RecorderProvider>
       )}
     </MotionConfig>

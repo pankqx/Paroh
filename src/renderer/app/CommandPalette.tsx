@@ -6,6 +6,7 @@ import { PALETTES, TYPE_STYLES, setPalette, setTypeStyle } from './theme';
 import { TOOL_ICONS } from './toolIcons';
 import { openNewNote } from '../features/notepad/newNote';
 import { openNewPage } from '../features/pages/newPage';
+import { useOpenAsk } from '../features/ask/askContext';
 
 interface Props {
   today: string;
@@ -25,6 +26,7 @@ interface Command {
 
 /** Ctrl/Cmd+K: one box to jump anywhere, start something new, search the journal or change the look. */
 export function CommandPalette({ today, onClose, onNavigate, onSearch, onVoice }: Props) {
+  const openAsk = useOpenAsk();
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -47,13 +49,15 @@ export function CommandPalette({ today, onClose, onNavigate, onSearch, onVoice }
       { id: 'new-task', group: 'Create', label: 'Add a task', run: done(() => onNavigate({ name: 'todo' })) },
       { id: 'new-board', group: 'Create', label: 'Open boards', run: done(() => onNavigate({ name: 'boards' })) },
       { id: 'new-plan', group: 'Create', label: 'Plan the month', run: done(() => onNavigate({ name: 'planner' })) },
+      { id: 'ask', group: 'AI', label: 'Ask my notes', run: done(() => openAsk({ kind: 'ask' })) },
+      { id: 'week', group: 'AI', label: 'Summarise this week', run: done(() => openAsk({ kind: 'week' })) },
       { id: 'prompt', group: 'Mind', label: 'Today’s healing prompt', run: done(() => onNavigate({ name: 'prompts' })) },
       { id: 'horizons', group: 'Mind', label: 'Horizons', run: done(() => onNavigate({ name: 'horizons' })) },
       { id: 'all-entries', group: 'Mind', label: 'All entries', run: done(() => onNavigate({ name: 'entries', query: '' })) },
       ...PALETTES.map((p) => ({ id: `palette-${p.id}`, group: 'Look', label: `Colour: ${p.label}`, run: done(() => setPalette(p.id)) })),
       ...TYPE_STYLES.map((t) => ({ id: `type-${t.id}`, group: 'Look', label: `Type: ${t.label}`, run: done(() => setTypeStyle(t.id)) })),
     ];
-  }, [today, onClose, onNavigate, onVoice]);
+  }, [today, onClose, onNavigate, onVoice, openAsk]);
 
   const q = query.trim().toLowerCase();
   const results: Command[] = useMemo(() => {

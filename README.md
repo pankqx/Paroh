@@ -4,7 +4,7 @@ Paroh is an offline-first, privacy-first, open-source Personal Operating System 
 
 ## Current status
 
-All nine roadmap phases are implemented, including Ubuntu and Windows packages (`npm run build:ubuntu`, `npm run build:windows`), an Android app (see `docs/mobile.md`) and two opt-in AI features (a Claude-written Editor's Note in Chapters with your own API key, and on-device transcription): an Electron desktop app with a Canvas dashboard, an Editor, search, a calendar, habits, to-dos, audio logs, a 24-week healing prompt programme, monthly Chapters and a Horizons life timeline. Entries are saved as plain Markdown files with YAML frontmatter in a folder you own, through the atomic save pipeline in `docs/architecture.md`. See `docs/tasks.md` for what is done and what comes next.
+All nine roadmap phases are implemented, including Ubuntu and Windows packages (`npm run build:ubuntu`, `npm run build:windows`), an Android app (see `docs/mobile.md`) and opt-in AI features, each off until you switch it on (a Claude-written Editor's Note in Chapters with your own API key, on-device transcription, and local AI with Ollama: Notepad tools, Ask Paroh, search by meaning, code help, AI mind maps and a neural read-aloud voice): an Electron desktop app with a Canvas dashboard, an Editor, search, a calendar, habits, to-dos, audio logs, a 24-week healing prompt programme, monthly Chapters and a Horizons life timeline. Entries are saved as plain Markdown files with YAML frontmatter in a folder you own, through the atomic save pipeline in `docs/architecture.md`. See `docs/tasks.md` for what is done and what comes next.
 
 ## Run it
 
@@ -43,8 +43,8 @@ The Notepad (Make side) is for quick notes, typed or spoken. It merges in the ea
 
 - **Type** in a plain, typewriter-style page. `1. `, `- `, `[] `, `# ` and `> ` start lists, checkboxes, headings and quotes; Enter continues a list; Ctrl Z and Ctrl Shift Z undo and redo. Notes save as you type.
 - **Talk.** Press the mic and speak. Whisper turns what you say into text on this computer, phrase by phrase, so nothing you say leaves the laptop. The speech model (about 80 MB) downloads once, from the Notepad or **Settings → AI features**. While you talk, tap the symbol dock (`.` `,` `?` `!` `↵` `¶` `1.` `•` `☐` `H` `“` `⌫`) or press the same keys, and the symbol lands right after the words you have said. You can also say “comma”, “new line”, “numbered list”, “checkbox”, “next” or “new heading”. Space pauses and Esc stops. When you are not dictating, the same dock formats the line you are on.
-- **AI tools, on this computer.** Turn on **Notepad AI tools with Ollama** and the tools appear: Clean up dictation, Summarise, Make a checklist, Rewrite tone, Action items, and Title and tags. Each answer is a preview you keep or discard. Kept text is marked ✦, and Undo brings the note back. Action items can go straight to Tasks. Paroh only talks to Ollama on `127.0.0.1`. Install Ollama from [ollama.com](https://ollama.com/download), then run `ollama pull qwen3.5:4b`. Paroh uses `qwen3.5:4b` when it is installed, and you can pick another model in the Notepad.
-- **Read aloud** with the system's voices. On Ubuntu that needs `sudo apt install speech-dispatcher espeak-ng`.
+- **AI tools, on this computer.** Turn on **Notepad AI tools with Ollama** and the tools appear: Clean up dictation, Summarise, Make a checklist, Rewrite tone, Action items, and Title and tags. Each answer is a preview you keep or discard. Kept text is marked ✦, and Undo brings the note back. Action items can go straight to Tasks. Paroh only talks to Ollama on `127.0.0.1`. Install Ollama from [ollama.com](https://ollama.com/download), then run `ollama pull qwen3.5:4b`. Paroh uses `qwen3.5:4b` when it is installed; pick another in the Notepad or under **Settings → AI features → Models on this laptop**.
+- **Read aloud** in a soft neural voice made on this laptop, or with the system's voices. Choose **Neural · soft** in the Read aloud card and press **Get the voice**: Kokoro (about 100 MB) downloads once and then works offline, with four voices, speed and warmth. The words-to-sounds rules are a TypeScript port of misaki's dictionaries, so nothing GPL ships with Paroh. The **System** voice needs `sudo apt install speech-dispatcher espeak-ng` on Ubuntu.
 - **Quick note: Ctrl Alt N** opens a small floating note from anywhere, and it saves into the Notepad. If your desktop keeps that key for itself (some Wayland sessions do), add it yourself: **Settings → Keyboard → Custom Shortcuts**, with the command `paroh --quick-note`. That command also works when Paroh is not open.
 - Your exact words are always kept. **Original and earlier versions**, under each note, shows what you said and every version an AI tool or a restore replaced, with a Restore button for each.
 
@@ -79,7 +79,29 @@ Boards (Make side) are endless paper for plans, flows and messy thinking, like M
 - **Export** the whole board or the selection as a PNG picture or an SVG drawing. Fonts and pictures are embedded, so the file looks the same anywhere. On the phone, exports go to `exports/` in your Paroh folder.
 - A minimap in the corner, undo and zoom at the bottom left, pinch and two-finger pan on touch.
 
+- **AI mind map:** pick the ✦ tool, click the board and type an idea. A local model suggests the branches, and the map is made of ordinary shapes you can change.
+
 Each board is `<vault>/boards/<id>.json`, and its pictures are copied into `<vault>/media/`.
+
+## Local AI with Ollama
+
+Every AI feature is off until you switch it on in **Settings → AI features**, and all of them talk only to Ollama on this computer (`127.0.0.1`). Install [Ollama](https://ollama.com/download), then pull the models Paroh suggests:
+
+```bash
+ollama pull qwen3.5:4b          # writing and chat
+ollama pull nomic-embed-text    # Ask my notes and search by meaning
+ollama pull qwen2.5-coder:1.5b  # quick code suggestions
+ollama pull qwen2.5-coder:7b    # explain and fix code blocks
+```
+
+**Models on this laptop** in Settings shows which model does each job; Automatic picks the best one you have.
+
+- **Ask Paroh** (Ask AI in the dock, the top bar's Local AI chip, or Ctrl K → Ask my notes). Ask a question and Paroh answers from your journal, notes and pages, with numbered sources you can open. Ctrl K → **Summarise this week** reads the last seven days. Answers stream as they are written, and Stop ends them.
+- **Library** (Make side) is everything you have written, said, planned and drawn, in one place: notes, voice notes, pages, boards, journal days and tasks, with filters and a search. **✦ By meaning** finds things that mean the same, not just the same words.
+- **Code help in Pages.** Inside a code block, **Explain** says what it does, **Fix** shows a corrected version and the changes before you replace anything, and **Ctrl Space** suggests the next lines as grey text (Tab takes it, Esc drops it).
+- **AI mind map** on Boards, above.
+
+The search index for Ask and By meaning is kept in Paroh's app folder (`~/.config/paroh/meaning/`), never in your vault, and is rebuilt from your files whenever something changes. Delete it with **Forget the index** under Ask my notes in Settings; it is read again the next time you ask. Ollama's own files are never touched.
 
 ## Checks
 

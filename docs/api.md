@@ -135,6 +135,18 @@ All channels are invoked from the renderer as `window.paroh.<namespace>.<method>
 | `status` | `(model?: string \| null) => Promise<LocalAiStatus>` | Switch state, whether Ollama answers, its chat models and the one in use |
 | `run` | `(tool, input: NoteToolInput, tone?, model?) => Promise<Result<NoteToolResult>>` | Refused unless `notepad-ai` is on; only the title and lines go to Ollama on loopback |
 | `cancel` | `() => Promise<void>` | Stops the tool that is running |
+| `models` | `() => Promise<ModelsView>` | What Ollama has installed and the model each job (`chat`, `embed`, `quick`, `code`) will use |
+| `setModel` | `(role: ModelRole, name: string \| null) => Promise<Result<void>>` | Picks a model for a job; `null` goes back to Automatic. Saved as `aiModels` in settings |
+| `index.status` / `refresh` / `forget` | `() => Promise<IndexStatus>` … | The meaning index for Ask and By meaning; refused unless `ask-notes` is on. `index.onChanged` streams progress |
+| `search` | `(query: string, limit?: number) => Promise<Result<MeaningHit[]>>` | Search by meaning over journal entries, notes and pages |
+| `ask` | `(question: string, history: AskTurn[]) => Promise<Result<string>>` | Starts an answer and returns its id; sources, tokens and the end arrive on `onAsk` |
+| `summariseWeek` | `() => Promise<Result<string>>` | The same, for the last seven days |
+| `stop` | `(askId?: string) => Promise<void>` | Stops one answer, or all of them |
+| `onAsk` | `(listener: (e: AskEvent) => void) => Unsubscribe` | `sources`, `token`, `done` and `error` events, each with its `askId` |
+| `code.explain` / `code.fix` / `code.suggest` | `(code, language, …)` | Refused unless `code-help` is on. Explain streams on `onAsk`; Fix returns `{code, changes, model}`; Suggest returns the next lines (fill-in-the-middle) |
+| `mindMap` | `(idea: string) => Promise<Result<MindTree>>` | Refused unless `board-ai` is on; a main idea with up to six branches |
+
+`ai.voice` mirrors `ai.model` (status, download, remove, onChanged) for the Kokoro voice; download is refused unless `read-aloud` is on.
 
 ## `boards`
 

@@ -7,6 +7,8 @@ directories:
   buildResources: build
 files:
   - out/**/*
+  # The phone build (npm run build:mobile) shares out/ but never ships in the desktop app.
+  - '!out/mobile/**'
   - package.json
 # Journal data never ships inside the app; only the compiled app does.
 asar: true

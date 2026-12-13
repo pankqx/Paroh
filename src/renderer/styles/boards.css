@@ -54,7 +54,7 @@
 .board-stage.paper-plain { background-image: none; }
 .board-stage.tool-hand, .board-stage.panning { cursor: grab; }
 .board-stage.panning { cursor: grabbing; }
-.board-stage:is(.tool-pen, .tool-connector, .tool-sticky, .tool-text, .tool-shape, .tool-frame, .tool-mind, .tool-table, .tool-chart, .tool-comment, .tool-timer) { cursor: crosshair; }
+.board-stage:is(.tool-pen, .tool-connector, .tool-ai-mind, .tool-sticky, .tool-text, .tool-shape, .tool-frame, .tool-mind, .tool-table, .tool-chart, .tool-comment, .tool-timer) { cursor: crosshair; }
 .board-stage.tool-vote { cursor: cell; }
 .board-stage.presenting { cursor: pointer; }
 .board-stage.presenting .board-world { transition: transform 520ms var(--ease-out); }
@@ -263,3 +263,12 @@
   .board-minimap { display: none; }
   .board-library { width: min(300px, 88%); flex-basis: auto; }
 }
+
+/* The AI mind map's question, where the board was clicked */
+.board-ai-pop { position: absolute; z-index: 8; display: flex; flex-direction: column; gap: 8px; width: 330px; padding: 12px; border-radius: 14px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); box-shadow: var(--shadow-popover); animation: pop-in 160ms var(--ease-out); }
+.board-ai-head { display: flex; align-items: center; gap: 6px; font: 600 13px/1.2 var(--font-sans); }
+.board-ai-head svg { color: var(--accent); }
+.board-ai-input { height: 38px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); color: var(--text); font: 400 14px/1 var(--font-sans); outline: none; }
+.board-ai-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
+.board-ai-note { color: var(--text-2); font: 400 13px/1.45 var(--font-sans); }
+.board-ai-actions { display: flex; gap: 6px; }

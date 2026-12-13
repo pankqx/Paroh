@@ -18,6 +18,7 @@ import {
   Plus,
   Redo2,
   Shapes,
+  Sparkles,
   Spline,
   StickyNote,
   Table,
@@ -32,6 +33,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { acceptFor } from '../../../shared/media';
 import type { Board, BoardItem, BoardTone, ConnectorEnd, ConnectorStyle, ShapeKind } from '../../../shared/types/Board';
 import { formatLongDate } from '../../domain/dates';
+import { AI_CHANGED, useAiFeature } from '../../hooks/useAiStatus';
 import { pickFiles, uploadMedia } from '../editor/mediaUpload';
 import { BoardItemView, pathFrom } from './BoardItemView';
 import { BoardLibraryPanel, LIBRARY_MIME, libraryMaker, type LibraryMaker } from './BoardLibraryPanel';
@@ -55,6 +57,7 @@ import {
   itemAt,
   itemBounds,
   mindMap,
+  mindMapFromTree,
   newId,
   normalizeRect,
   paletteFor,
@@ -79,7 +82,7 @@ import {
   type Rect,
 } from './boardModel';
 
-type Tool = 'select' | 'hand' | 'sticky' | 'shape' | 'pen' | 'connector' | 'text' | 'frame' | 'mind' | 'image' | 'table' | 'chart' | 'comment' | 'vote' | 'timer';
+type Tool = 'select' | 'hand' | 'sticky' | 'shape' | 'pen' | 'connector' | 'text' | 'frame' | 'mind' | 'ai-mind' | 'image' | 'table' | 'chart' | 'comment' | 'vote' | 'timer';
 
 const TOOLS: { id: Tool; label: string; key?: string; Icon: LucideIcon }[] = [
   { id: 'select', label: 'Select', key: 'V', Icon: MousePointer2 },
@@ -91,6 +94,7 @@ const TOOLS: { id: Tool; label: string; key?: string; Icon: LucideIcon }[] = [
   { id: 'text', label: 'Text', key: 'T', Icon: Type },
   { id: 'frame', label: 'Frame', key: 'F', Icon: Frame },
   { id: 'mind', label: 'Mind map', key: 'M', Icon: Network },
+  { id: 'ai-mind', label: 'AI mind map', Icon: Sparkles },
   { id: 'image', label: 'Picture', key: 'I', Icon: ImageIcon },
   { id: 'table', label: 'Table', Icon: Table },
   { id: 'chart', label: 'Chart', Icon: ChartColumn },
@@ -153,6 +157,10 @@ export function BoardEditor({ initial, today, onBack }: Props) {
   const [exportMenu, setExportMenu] = useState(false);
   const [present, setPresent] = useState<number | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  // The AI mind map asks for an idea where the board was clicked.
+  const [aiPrompt, setAiPrompt] = useState<{ at: Point; left: number; top: number; idea: string; busy: boolean; error?: string } | null>(null);
+  const boardAi = useAiFeature('board-ai');
+  const [boardAiOn, setBoardAiOn] = useState(false);
   const [live, setLive] = useState<{ values: number[]; labels: string[] } | null>(null);
   const [status, setStatus] = useState<'saved' | 'saving' | 'dirty' | { error: string }>('saved');
   const history = useRef(new History());
@@ -416,6 +424,12 @@ export function BoardEditor({ initial, today, onBack }: Props) {
       case 'comment':
         add(createItem('comment', p), true);
         return;
+      case 'ai-mind': {
+        const s = screenPoint(e);
+        setAiPrompt({ at: p, left: Math.min(Math.max(12, s.x - 160), size.w - 340), top: Math.min(Math.max(12, s.y - 20), size.h - 200), idea: '', busy: false });
+        setTool('select');
+        return;
+      }
       case 'mind': {
         // Just the main idea: Tab grows branches from it.
         const [root] = mindMap(p, '', []);
@@ -923,7 +937,7 @@ export function BoardEditor({ initial, today, onBack }: Props) {
             )}
           </div>
 
-          {present === null && (tool === 'shape' || tool === 'connector' || tool === 'sticky' || tool === 'pen' || tool === 'text' || tool === 'mind' || tool === 'vote') && (
+          {present === null && (tool === 'shape' || tool === 'connector' || tool === 'sticky' || tool === 'pen' || tool === 'text' || tool === 'mind' || tool === 'ai-mind' || tool === 'vote') && (
             <div className="board-tool-options" role="group" aria-label={`${TOOLS.find((t) => t.id === tool)?.label} options`} onPointerDown={(e) => e.stopPropagation()}>
               {tool === 'shape' &&
                 SHAPE_OPTIONS.map(([k, n, d]) => (
@@ -951,6 +965,7 @@ export function BoardEditor({ initial, today, onBack }: Props) {
                   </button>
                 ))}
               {tool === 'connector' && <span className="board-opt-hint">Drag from one thing to another</span>}
+              {tool === 'ai-mind' && <span className="board-opt-hint">Click where the map should go, then type the idea. A local model suggests the branches.</span>}
               {tool === 'mind' && <span className="board-opt-hint">Click to place the main idea. Then Tab adds a branch, Shift+Enter a sibling.</span>}
               {tool === 'vote' && <span className="board-opt-hint">Click a note or shape to vote. Shift-click or right-click takes a vote away.</span>}
             </div>
@@ -1000,6 +1015,72 @@ export function BoardEditor({ initial, today, onBack }: Props) {
               </div>
               {items.length > 0 && <BoardMinimap items={shown} cam={cam} size={size} onLook={(p) => setCam((c) => ({ ...c, x: size.w / 2 - p.x * c.z, y: size.h / 2 - p.y * c.z }))} />}
             </>
+          )}
+
+          {aiPrompt && present === null && (
+            <form
+              className="board-ai-pop"
+              style={{ left: aiPrompt.left, top: aiPrompt.top }}
+              onPointerDown={(e) => e.stopPropagation()}
+              onKeyDown={(e) => {
+                e.stopPropagation();
+                if (e.key === 'Escape') setAiPrompt(null);
+              }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                const idea = aiPrompt.idea.trim();
+                if (!idea || aiPrompt.busy) return;
+                setAiPrompt({ ...aiPrompt, busy: true, error: undefined });
+                void window.paroh.localAi.mindMap(idea).then((r) => {
+                  if (!r.ok) return setAiPrompt((a) => a && { ...a, busy: false, error: r.error });
+                  const map = mindMapFromTree(aiPrompt.at, r.value);
+                  addMany(map);
+                  setSelected(new Set([map[0].id]));
+                  setAiPrompt(null);
+                });
+              }}
+            >
+              <span className="board-ai-head">
+                <Sparkles size={15} aria-hidden="true" /> AI mind map
+              </span>
+              {boardAi === false && !boardAiOn ? (
+                <>
+                  <span className="board-ai-note">The local model on this computer turns an idea into branches you can change. Nothing leaves the laptop.</span>
+                  <span className="board-ai-actions">
+                    <button
+                      type="button"
+                      className="btn btn-small btn-primary"
+                      onClick={() =>
+                        void window.paroh.settings.setAiFeature('board-ai', true).then((r) => {
+                          if (r.ok) {
+                            setBoardAiOn(true);
+                            window.dispatchEvent(new Event(AI_CHANGED));
+                          }
+                        })
+                      }
+                    >
+                      Turn on
+                    </button>
+                    <button type="button" className="btn btn-small" onClick={() => setAiPrompt(null)}>
+                      Not now
+                    </button>
+                  </span>
+                </>
+              ) : (
+                <>
+                  <input autoFocus className="board-ai-input" aria-label="Your idea" placeholder="What’s the idea? e.g. Launch Paroh 2" maxLength={500} value={aiPrompt.idea} disabled={aiPrompt.busy} onChange={(e) => setAiPrompt({ ...aiPrompt, idea: e.target.value })} />
+                  {aiPrompt.error && <span className="board-ai-note error-text">{aiPrompt.error}</span>}
+                  <span className="board-ai-actions">
+                    <button type="submit" className="btn btn-small btn-primary" disabled={!aiPrompt.idea.trim() || aiPrompt.busy}>
+                      {aiPrompt.busy ? 'Thinking…' : 'Make the map'}
+                    </button>
+                    <button type="button" className="btn btn-small" onClick={() => setAiPrompt(null)}>
+                      Cancel
+                    </button>
+                  </span>
+                </>
+              )}
+            </form>
           )}
 
           {message && present === null && (

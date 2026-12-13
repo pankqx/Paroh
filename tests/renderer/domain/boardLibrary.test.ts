@@ -11,6 +11,7 @@ import {
   groupItems,
   itemAt,
   mindMap,
+  mindMapFromTree,
   paletteFor,
   removeItems,
   settleConnectors,
@@ -104,6 +105,25 @@ describe('mind maps', () => {
     const sibling = sib.items.find((i) => i.id === sib.id)!;
     expect(sibling.x).toBe(child.x);
     expect(sibling.y).toBeGreaterThan(child.y);
+  });
+});
+
+describe('AI mind maps', () => {
+  it('lays a two-level tree out on both sides with nothing overlapping', () => {
+    const tree = { title: 'Launch', children: ['A', 'B', 'C', 'D', 'E'].map((t, i) => ({ title: t, children: Array.from({ length: i % 3 }, (_, j) => ({ title: `${t}${j}` })) })) };
+    const items = mindMapFromTree({ x: 0, y: 0 }, tree);
+    const nodes = ofType(items, 'shape');
+    expect(nodes).toHaveLength(1 + 5 + 0 + 1 + 2 + 0 + 1);
+    expect(ofType(items, 'connector')).toHaveLength(nodes.length - 1);
+    for (let i = 0; i < nodes.length; i++)
+      for (let j = i + 1; j < nodes.length; j++) {
+        const [a, b] = [nodes[i], nodes[j]];
+        const overlap = a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+        expect(overlap, `${a.text} and ${b.text} overlap`).toBe(false);
+      }
+    const root = nodes[0];
+    expect(nodes.filter((n) => n.x > root.x + root.w).length).toBeGreaterThan(0);
+    expect(nodes.filter((n) => n.x + n.w < root.x).length).toBeGreaterThan(0);
   });
 });
 

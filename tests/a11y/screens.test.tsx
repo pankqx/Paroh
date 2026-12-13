@@ -230,6 +230,12 @@ window.paroh = {
       remove: async () => ({ ok: true, value: undefined }),
       onChanged: () => () => {},
     },
+    voice: {
+      status: async () => ({ state: 'missing' }),
+      download: async () => ({ ok: true, value: undefined }),
+      remove: async () => ({ ok: true, value: undefined }),
+      onChanged: () => () => {},
+    },
   },
   notes: {
     list: async () => ({ ok: true, value: notesList() }),

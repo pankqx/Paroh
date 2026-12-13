@@ -15,7 +15,8 @@ import { LiveDictation, openMicrophone, type DictationState } from './liveDictat
 import { NoteListPane } from './NoteListPane';
 import pcmTapUrl from './pcm.worklet.ts?worker&url';
 import { speak } from './readAloud';
-import { QuickNoteHint, ReadAloudCard, readVoiceSettings, VersionsPanel } from './SideCards';
+import { speakNeural } from '../voice/neuralVoice';
+import { QuickNoteHint, ReadAloudCard, readVoiceSettings, useReadAloudEngine, VersionsPanel } from './SideCards';
 import { filterNotes, useNotes, type NoteFilter } from './useNotes';
 import { useLocalAi } from './useLocalAi';
 
@@ -87,7 +88,10 @@ export function NotepadPage({ openId, onOpen }: Props) {
   const undoRef = useRef<Snapshot | null>(null);
 
   const [voice, setVoice] = useState(readVoiceSettings);
+  const reader = useReadAloudEngine(voice);
   const [playing, setPlaying] = useState(false);
+  const [voiceLoading, setVoiceLoading] = useState<number | null>(null);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
   const stopSpeech = useRef<(() => void) | null>(null);
   const [shortcut, setShortcut] = useState<boolean | null>(null);
 
@@ -461,15 +465,22 @@ export function NotepadPage({ openId, onOpen }: Props) {
   function play() {
     const n = noteRef.current;
     if (!n) return;
+    const lines = [{ id: 'title', text: n.title }, ...n.blocks.map((b) => ({ id: b.id, text: b.text }))];
+    const onLine = (id: string | null) => editorRef.current?.highlight(id);
+    const onEnd = () => {
+      stopSpeech.current = null;
+      setPlaying(false);
+    };
+    setVoiceError(null);
+    if (reader.engine === 'neural' && !(reader.voiceOn && reader.voiceModel?.state === 'ready')) {
+      setVoiceError('Get the neural voice first, or switch to the System voice.');
+      return;
+    }
     setPlaying(true);
-    stopSpeech.current = speak([{ id: 'title', text: n.title }, ...n.blocks.map((b) => ({ id: b.id, text: b.text }))], {
-      ...voice,
-      onLine: (id) => editorRef.current?.highlight(id),
-      onEnd: () => {
-        stopSpeech.current = null;
-        setPlaying(false);
-      },
-    });
+    stopSpeech.current =
+      reader.engine === 'neural'
+        ? speakNeural(lines, { voice: voice.neuralVoice, speed: voice.rate, warmth: voice.warmth, onLine, onEnd, onLoading: setVoiceLoading, onError: setVoiceError })
+        : speak(lines, { voiceURI: voice.voiceURI, rate: voice.rate, pitch: voice.pitch, onLine, onEnd });
   }
 
   // ---------- tags and title ----------
@@ -675,7 +686,22 @@ export function NotepadPage({ openId, onOpen }: Props) {
           onChooseModel={ai.chooseModel}
           onRun={(tool, tone) => void runTool(tool, tone)}
         />
-        <ReadAloudCard playing={playing} hasText={hasText} settings={voice} onSettings={setVoice} onPlay={play} onStop={() => stopSpeech.current?.()} />
+        <ReadAloudCard
+          playing={playing}
+          hasText={hasText}
+          settings={voice}
+          engine={reader.engine}
+          voiceOn={reader.voiceOn}
+          voiceModel={reader.voiceModel}
+          loading={voiceLoading}
+          error={voiceError}
+          onSettings={(v) => {
+            setVoice(v);
+            setVoiceError(null);
+          }}
+          onPlay={play}
+          onStop={() => stopSpeech.current?.()}
+        />
         <QuickNoteHint shortcut={shortcut} />
       </aside>
     </div>

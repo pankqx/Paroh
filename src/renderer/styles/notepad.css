@@ -433,3 +433,10 @@
 .qn-mic { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
 .qn-mic:disabled { opacity: 0.4; }
 .qn-mic.on { box-shadow: 0 0 0 4px var(--accent-soft); }
+
+/* Read aloud: neural or system voice */
+.np-engine { display: flex; }
+.np-engine .seg-btn { flex: 1; padding: 7px 0; font-size: 12.5px; }
+.np-voice-setup { display: flex; flex-direction: column; gap: 10px; }
+.np-voice-setup .np-play { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.np-voice-setup progress { width: 100%; accent-color: var(--accent); }

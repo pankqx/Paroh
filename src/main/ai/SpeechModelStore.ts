@@ -4,7 +4,9 @@ import { dirname, join, resolve, sep } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { ReadableStream as WebReadableStream } from 'node:stream/web';
+import { createHash } from 'node:crypto';
 import { SPEECH_MODEL, type SpeechModelStatus } from '../../shared/speechModel';
+import type { ModelSpec } from '../../shared/voiceModel';
 import { err, ok, type Result } from '../../shared/types/Result';
 
 const MARKER = '.paroh-complete.json';
@@ -15,6 +17,8 @@ export interface SpeechModelOptions {
   fetch: typeof fetch;
   host?: string;
   onChange?: (status: SpeechModelStatus) => void;
+  /** Which model; the speech model unless given. */
+  model?: ModelSpec;
 }
 
 /**
@@ -27,8 +31,12 @@ export class SpeechModelStore {
 
   constructor(private opts: SpeechModelOptions) {}
 
+  private get model(): ModelSpec {
+    return this.opts.model ?? { ...SPEECH_MODEL, label: 'speech model' };
+  }
+
   get dir(): string {
-    return join(this.opts.root, ...SPEECH_MODEL.id.split('/'));
+    return join(this.opts.root, ...this.model.id.split('/'));
   }
 
   async status(): Promise<SpeechModelStatus> {
@@ -55,7 +63,7 @@ export class SpeechModelStore {
       this.emit(null);
       return ok(undefined);
     } catch (e) {
-      return err(`Could not remove the speech model: ${(e as Error).message}`);
+      return err(`Could not remove the ${this.model.label}: ${(e as Error).message}`);
     }
   }
 
@@ -78,8 +86,8 @@ export class SpeechModelStore {
     let received = 0;
     try {
       await rm(this.dir, { recursive: true, force: true });
-      for (const file of SPEECH_MODEL.files) {
-        const url = `${host}/${SPEECH_MODEL.id}/resolve/${SPEECH_MODEL.revision}/${file.path}`;
+      for (const file of this.model.files) {
+        const url = 'url' in file && file.url ? file.url : `${host}/${this.model.id}/resolve/${this.model.revision}/${file.path}`;
         const res = await this.opts.fetch(url);
         if (res.status === 404 && !file.required) continue;
         if (!res.ok || !res.body) throw new Error(`${file.path} could not be downloaded (HTTP ${res.status})`);
@@ -97,14 +105,19 @@ export class SpeechModelStore {
         await pipeline(counted, createWriteStream(`${target}.part`));
         const expected = Number(res.headers.get('content-length'));
         if (expected && (await stat(`${target}.part`)).size !== expected) throw new Error(`${file.path} arrived incomplete`);
+        // Files from outside the model's repository are checked against the checksum Paroh ships with.
+        if ('sha256' in file && file.sha256) {
+          const digest = createHash('sha256').update(await readFile(`${target}.part`)).digest('hex');
+          if (digest !== file.sha256) throw new Error(`${file.path} did not match its checksum`);
+        }
         await rename(`${target}.part`, target);
       }
-      await writeFile(join(this.dir, MARKER), JSON.stringify({ model: SPEECH_MODEL.id, bytes: received, at: new Date().toISOString() }));
+      await writeFile(join(this.dir, MARKER), JSON.stringify({ model: this.model.id, bytes: received, at: new Date().toISOString() }));
       this.emit(null);
       return ok(undefined);
     } catch (e) {
       await rm(this.dir, { recursive: true, force: true }).catch(() => undefined);
-      const message = describeDownloadError(e as Error);
+      const message = describeDownloadError(e as Error, this.model.label);
       this.emit({ state: 'error', message });
       this.progress = null;
       return err(message);
@@ -119,10 +132,10 @@ export class SpeechModelStore {
   }
 }
 
-function describeDownloadError(e: Error): string {
+function describeDownloadError(e: Error, label: string): string {
   const code = (e as NodeJS.ErrnoException).code;
-  if (code === 'ENOSPC') return 'There is not enough disk space for the speech model.';
-  if (code === 'EACCES' || code === 'EPERM') return 'Paroh is not allowed to write the speech model to its config folder.';
-  if (e.name === 'TypeError' || /fetch|network|ENOTFOUND|ECONNRESET|ERR_/i.test(e.message)) return `Could not download the speech model. Check your internet connection. (${e.message})`;
-  return `Could not download the speech model: ${e.message}`;
+  if (code === 'ENOSPC') return `There is not enough disk space for the ${label}.`;
+  if (code === 'EACCES' || code === 'EPERM') return `Paroh is not allowed to write the ${label} to its config folder.`;
+  if (e.name === 'TypeError' || /fetch|network|ENOTFOUND|ECONNRESET|ERR_/i.test(e.message)) return `Could not download the ${label}. Check your internet connection. (${e.message})`;
+  return `Could not download the ${label}: ${e.message}`;
 }

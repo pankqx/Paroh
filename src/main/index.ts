@@ -32,6 +32,7 @@ import { DatabaseStore } from './stores/DatabaseStore';
 import { registerPagesIpc, type PageStores } from './ipc/pages.ipc';
 import { LocalAiService } from './ai/LocalAiService';
 import { LocalAiHub } from './ai/LocalAiHub';
+import { VOICE_MODEL } from '../shared/voiceModel';
 import { MeaningIndex } from './ai/MeaningIndex';
 import { vaultSources } from './ai/vaultSources';
 import { registerLocalAiIpc } from './ipc/localAi.ipc';
@@ -150,6 +151,15 @@ app.whenReady().then(async () => {
       for (const win of BrowserWindow.getAllWindows()) win.webContents.send(IPC.aiModelChanged, status);
     },
   });
+  // The Kokoro voice lives beside the speech model, under the same read-only scheme.
+  const voiceModel = new SpeechModelStore({
+    root: join(app.getPath('userData'), 'models'),
+    fetch: (input, init) => net.fetch(input instanceof Request ? input : String(input), init),
+    model: VOICE_MODEL,
+    onChange: (status) => {
+      for (const win of BrowserWindow.getAllWindows()) win.webContents.send(IPC.aiVoiceChanged, status);
+    },
+  });
   protocol.handle(MODEL_SCHEME, async (request) => {
     const url = new URL(request.url);
     const file = url.host === 'models' && request.method === 'GET' ? speechModel.resolveFile(url.pathname.slice(1)) : null;
@@ -175,7 +185,7 @@ app.whenReady().then(async () => {
   });
   const ollama = new OllamaClient();
   const localAi = new LocalAiService(ollama, () => aiFeatureEnabled('notepad-ai'));
-  registerAiIpc(keys, () => notes, speechModel, localAi);
+  registerAiIpc(keys, () => notes, speechModel, localAi, voiceModel);
   // The search-by-meaning index is app data, kept apart for each vault (named by a hash of its path).
   const meaning = new MeaningIndex({
     root: () => join(app.getPath('userData'), 'meaning', createHash('sha256').update(service.root).digest('hex').slice(0, 16)),

@@ -140,6 +140,16 @@ const api: ParohApi = {
         return () => ipcRenderer.removeListener(IPC.aiModelChanged, handler);
       },
     },
+    voice: {
+      status: () => ipcRenderer.invoke(IPC.aiVoiceStatus),
+      download: () => ipcRenderer.invoke(IPC.aiVoiceDownload),
+      remove: () => ipcRenderer.invoke(IPC.aiVoiceRemove),
+      onChanged: (listener) => {
+        const handler = (_e: IpcRendererEvent, status: SpeechModelStatus) => listener(status);
+        ipcRenderer.on(IPC.aiVoiceChanged, handler);
+        return () => ipcRenderer.removeListener(IPC.aiVoiceChanged, handler);
+      },
+    },
   },
   localAi: {
     status: (model) => ipcRenderer.invoke(IPC.localAiStatus, model ?? null),

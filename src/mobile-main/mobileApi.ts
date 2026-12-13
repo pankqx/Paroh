@@ -215,6 +215,12 @@ export async function createMobileApi(fs: VaultFs, version: string): Promise<Par
         remove: () => desktopOnly(),
         onChanged: () => () => {},
       },
+      voice: {
+        status: async () => ({ state: 'missing' }),
+        download: () => desktopOnly(),
+        remove: () => desktopOnly(),
+        onChanged: () => () => {},
+      },
     },
     localAi: {
       status: async () => ({ enabled: false, reachable: false, models: [], model: null, error: DESKTOP_ONLY }),

@@ -8,7 +8,7 @@ import type { SpeechModelStore } from '../ai/SpeechModelStore';
 import type { LocalAiService } from '../ai/LocalAiService';
 import type { NoteTone, NoteToolId, NoteToolInput } from '../../shared/noteTools';
 
-export function registerAiIpc(keys: ApiKeyStore, notes: () => EditorsNoteService, model: SpeechModelStore, localAi: LocalAiService): void {
+export function registerAiIpc(keys: ApiKeyStore, notes: () => EditorsNoteService, model: SpeechModelStore, localAi: LocalAiService, voice: SpeechModelStore): void {
   ipcMain.handle(IPC.aiSetApiKey, async (_e, key: string | null): Promise<Result<void>> => {
     if (key !== null && (typeof key !== 'string' || !looksLikeAnthropicKey(key))) return err('That does not look like an Anthropic API key. Keys start with sk-ant-.');
     try {
@@ -31,6 +31,12 @@ export function registerAiIpc(keys: ApiKeyStore, notes: () => EditorsNoteService
     return model.download();
   });
   ipcMain.handle(IPC.aiModelRemove, () => model.remove());
+  ipcMain.handle(IPC.aiVoiceStatus, () => voice.status());
+  ipcMain.handle(IPC.aiVoiceDownload, async (): Promise<Result<void>> => {
+    if (!(await aiFeatureEnabled('read-aloud'))) return err('Turn on Read aloud with a neural voice in Settings first.');
+    return voice.download();
+  });
+  ipcMain.handle(IPC.aiVoiceRemove, () => voice.remove());
 
   ipcMain.handle(IPC.localAiStatus, (_e, wanted?: string | null) => localAi.status(typeof wanted === 'string' ? wanted : null));
   ipcMain.handle(IPC.localAiRun, (_e, tool: NoteToolId, input: NoteToolInput, tone?: NoteTone, wanted?: string | null) =>

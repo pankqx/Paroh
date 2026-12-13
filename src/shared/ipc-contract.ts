@@ -116,6 +116,11 @@ export const IPC = {
   aiModelStatus: 'ai:modelStatus',
   aiModelDownload: 'ai:modelDownload',
   aiModelRemove: 'ai:modelRemove',
+  aiVoiceStatus: 'ai:voiceStatus',
+  aiVoiceDownload: 'ai:voiceDownload',
+  aiVoiceRemove: 'ai:voiceRemove',
+  /** main → renderer: neural voice download progress and state changes. */
+  aiVoiceChanged: 'ai:voiceChanged',
   localAiStatus: 'localAi:status',
   localAiRun: 'localAi:run',
   localAiCancel: 'localAi:cancel',
@@ -347,6 +352,14 @@ export interface ParohApi {
     model: {
       status(): Promise<SpeechModelStatus>;
       /** Refused unless the transcription switch is on. Progress arrives through `onChanged`. */
+      download(): Promise<Result<void>>;
+      remove(): Promise<Result<void>>;
+      onChanged(listener: (status: SpeechModelStatus) => void): () => void;
+    };
+    /** The Kokoro voice for Read aloud: same shape as the speech model. */
+    voice: {
+      status(): Promise<SpeechModelStatus>;
+      /** Refused unless the Read aloud switch is on. */
       download(): Promise<Result<void>>;
       remove(): Promise<Result<void>>;
       onChanged(listener: (status: SpeechModelStatus) => void): () => void;

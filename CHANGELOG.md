@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Spellcheck no longer contacts Google. On Linux, Chromium used to download
+  its spelling dictionary from Google the first time you typed. Paroh now
+  ships British and American English (about 450 KB each, MPL 1.1),
+  installs them at start-up, and sends any other dictionary request to a
+  local address where nothing listens.
+
 - Paroh 2, part 5 (local AI). Everything runs with Ollama on this laptop,
   each feature behind its own switch. **Ask Paroh** answers questions from
   your journal, notes and pages with numbered sources, and summarises the

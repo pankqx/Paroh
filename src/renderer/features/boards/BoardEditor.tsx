@@ -1,79 +1,120 @@
 import {
   ArrowLeft,
-  ArrowUpRight,
-  BringToFront,
-  CalendarDays,
-  Circle,
-  Copy,
-  Diamond,
+  ChartColumn,
+  ChevronLeft,
+  ChevronRight,
+  Download,
   Frame,
   Hand,
-  Heading,
   Image as ImageIcon,
-  LayoutGrid,
-  ListChecks,
   Maximize,
+  MessageSquare,
   Minus,
   MousePointer2,
+  Network,
+  PanelLeft,
   PenLine,
+  Play,
   Plus,
   Redo2,
-  SendToBack,
-  Square,
+  Shapes,
+  Spline,
   StickyNote,
-  Trash2,
+  Table,
+  Timer,
   Type,
   Undo2,
+  Vote,
+  X,
   type LucideIcon,
 } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { acceptFor } from '../../../shared/media';
-import type { Board, BoardItem } from '../../../shared/types/Board';
+import type { Board, BoardItem, BoardTone, ConnectorEnd, ConnectorStyle, ShapeKind } from '../../../shared/types/Board';
 import { formatLongDate } from '../../domain/dates';
 import { pickFiles, uploadMedia } from '../editor/mediaUpload';
+import { BoardItemView, pathFrom } from './BoardItemView';
+import { BoardLibraryPanel, LIBRARY_MIME, libraryMaker, type LibraryMaker } from './BoardLibraryPanel';
+import { BoardMinimap } from './BoardMinimap';
+import { BoardSelectionBar } from './BoardSelectionBar';
 import {
-  arrowItem,
+  addMindChild,
+  addMindSibling,
+  alignItems,
+  connectorEnds,
+  connectorPath,
+  createConnector,
   createItem,
   duplicate,
   fitCamera,
+  groupItems,
   History,
   INKS,
   inkCss,
   intersects,
+  itemAt,
   itemBounds,
+  mindMap,
   newId,
   normalizeRect,
+  paletteFor,
   PAPERS,
+  perDay,
+  removeItems,
   restack,
+  settleConnectors,
+  slideCamera,
+  slideOrder,
   strokeItem,
+  strokeOf,
   toWorld,
+  TONES,
+  ungroupItems,
   unionBounds,
+  vote,
+  withGroups,
   zoomAt,
   type Camera,
   type Point,
+  type Rect,
 } from './boardModel';
-import { BoardItemView, pathFrom } from './BoardItemView';
 
-type Tool = 'select' | 'hand' | 'sticky' | 'text' | 'rect' | 'ellipse' | 'diamond' | 'pen' | 'arrow';
+type Tool = 'select' | 'hand' | 'sticky' | 'shape' | 'pen' | 'connector' | 'text' | 'frame' | 'mind' | 'image' | 'table' | 'chart' | 'comment' | 'vote' | 'timer';
 
-const TOOLS: { id: Tool; label: string; key: string; Icon: LucideIcon }[] = [
+const TOOLS: { id: Tool; label: string; key?: string; Icon: LucideIcon }[] = [
   { id: 'select', label: 'Select', key: 'V', Icon: MousePointer2 },
   { id: 'hand', label: 'Move the board', key: 'H', Icon: Hand },
   { id: 'sticky', label: 'Sticky note', key: 'S', Icon: StickyNote },
-  { id: 'text', label: 'Text', key: 'T', Icon: Type },
-  { id: 'rect', label: 'Rectangle', key: 'R', Icon: Square },
-  { id: 'ellipse', label: 'Circle', key: 'O', Icon: Circle },
-  { id: 'diamond', label: 'Diamond', key: 'D', Icon: Diamond },
+  { id: 'shape', label: 'Shapes', key: 'R', Icon: Shapes },
   { id: 'pen', label: 'Pen', key: 'P', Icon: PenLine },
-  { id: 'arrow', label: 'Arrow', key: 'A', Icon: ArrowUpRight },
+  { id: 'connector', label: 'Connector', key: 'A', Icon: Spline },
+  { id: 'text', label: 'Text', key: 'T', Icon: Type },
+  { id: 'frame', label: 'Frame', key: 'F', Icon: Frame },
+  { id: 'mind', label: 'Mind map', key: 'M', Icon: Network },
+  { id: 'image', label: 'Picture', key: 'I', Icon: ImageIcon },
+  { id: 'table', label: 'Table', Icon: Table },
+  { id: 'chart', label: 'Chart', Icon: ChartColumn },
+  { id: 'comment', label: 'Comment', key: 'C', Icon: MessageSquare },
+  { id: 'vote', label: 'Vote', Icon: Vote },
+  { id: 'timer', label: 'Timer', Icon: Timer },
 ];
-
-const WIDGETS: { label: string; hint?: string; Icon: LucideIcon; make: (at: Point, today: string) => BoardItem }[] = [
-  { label: 'Checklist', hint: 'Things to tick off', Icon: ListChecks, make: (at) => createItem('checklist', at) },
-  { label: 'Section', hint: 'A coloured area to group things', Icon: Frame, make: (at) => createItem('frame', at) },
-  { label: 'Heading', hint: 'Big serif title', Icon: Heading, make: (at) => createItem('text', at, { variant: 'heading' }) },
-  { label: 'Date stamp', Icon: CalendarDays, make: (at, today) => createItem('text', at, { variant: 'date', today }) },
+const SHAPE_OPTIONS: [ShapeKind, string, string][] = [
+  ['rect', 'Square', 'M4 4h16v16H4z'],
+  ['ellipse', 'Circle', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z'],
+  ['triangle', 'Triangle', 'M12 3l10 18H2z'],
+  ['diamond', 'Diamond', 'M12 2l10 10-10 10L2 12z'],
+  ['hexagon', 'Hexagon', 'M7 3h10l5 9-5 9H7l-5-9z'],
+  ['star', 'Star', 'M12 3l2.6 5.6 6 .7-4.5 4 1.3 6L12 16.5 6.6 19.3l1.3-6L3.4 9.3l6-.7z'],
+  ['pill', 'Pill', 'M8 7h8a5 5 0 0 1 0 10H8A5 5 0 0 1 8 7z'],
+  ['bubble', 'Speech bubble', 'M4 5h16v11H9l-5 4z'],
 ];
+const LINE_OPTIONS: [ConnectorStyle, string, string][] = [
+  ['straight', 'Straight', 'M4 20L20 4'],
+  ['curve', 'Curved', 'M4 18C8 4 16 20 20 6'],
+  ['elbow', 'Elbow', 'M4 6h8v12h8'],
+];
+const PATTERNS = ['dots', 'grid', 'plain'] as const;
+const EDITABLE = new Set<BoardItem['type']>(['sticky', 'text', 'shape', 'checklist', 'frame', 'connector', 'chart', 'table', 'comment', 'timer']);
 
 type Drag =
   | { kind: 'pan'; start: Point; cam: Camera }
@@ -81,31 +122,41 @@ type Drag =
   | { kind: 'resize'; id: string; start: Point; origin: { w: number; h: number; dx?: number; dy?: number }; before: BoardItem[] }
   | { kind: 'marquee'; start: Point; now: Point; additive: Set<string> }
   | { kind: 'pen'; points: Point[] }
-  | { kind: 'arrow'; from: Point; to: Point };
+  | { kind: 'connector'; from: ConnectorEnd; to: Point };
 
 interface Props {
   initial: Board;
+  /** Today as YYYY-MM-DD. */
   today: string;
   onBack: () => void;
 }
 
 /**
- * A Miro-style board: an endless dotted sheet to pan and zoom, with notes, text, shapes, pen, arrows,
- * pictures and small widgets. Everything autosaves to `boards/<id>.json` in the journal folder.
+ * A Miro- and Canva-style board: endless paper to pan and zoom, with notes, shapes, connectors, pen,
+ * text, frames, mind maps, tables, charts, comments, votes, a timer and pictures, a library of elements
+ * and templates, and Present and Export. Everything autosaves to `boards/<id>.json` in the vault.
  */
 export function BoardEditor({ initial, today, onBack }: Props) {
   const [board, setBoard] = useState(initial);
   const [items, setItems] = useState<BoardItem[]>(initial.items);
   const [cam, setCam] = useState<Camera>({ x: 0, y: 0, z: 1 });
+  const [size, setSize] = useState({ w: 800, h: 600 });
   const [tool, setTool] = useState<Tool>('select');
+  const [shapeKind, setShapeKind] = useState<ShapeKind>('rect');
+  const [lineStyle, setLineStyle] = useState<ConnectorStyle>('straight');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [editing, setEditing] = useState<string | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [ink, setInk] = useState('ink');
   const [paper, setPaper] = useState(PAPERS[0].color);
-  const [widgets, setWidgets] = useState(false);
+  const [library, setLibrary] = useState(() => typeof window === 'undefined' || window.innerWidth >= 1100);
+  const [exportMenu, setExportMenu] = useState(false);
+  const [present, setPresent] = useState<number | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [live, setLive] = useState<{ values: number[]; labels: string[] } | null>(null);
   const [status, setStatus] = useState<'saved' | 'saving' | 'dirty' | { error: string }>('saved');
   const history = useRef(new History());
+  const root = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
   const spaceDown = useRef(false);
@@ -118,12 +169,43 @@ export function BoardEditor({ initial, today, onBack }: Props) {
     itemsRef.current = items;
   }, [items]);
 
-  // Start framed on whatever is on the board.
+  const tone: BoardTone = board.tone ?? 'theme';
+  const pal = paletteFor(tone);
+  // Connectors follow the items they are stuck to; this is what is drawn, hit-tested and saved.
+  const shown = useMemo(() => settleConnectors(items), [items]);
+  const byId = useMemo(() => new Map(shown.filter((i) => i.type !== 'connector').map((i) => [i.id, i])), [shown]);
+  const commentNumbers = useMemo(() => new Map(shown.filter((i) => i.type === 'comment').map((i, k) => [i.id, k + 1])), [shown]);
+  const slides = useMemo(() => {
+    const frames = slideOrder(shown);
+    if (frames.length) return frames.map((f) => ({ rect: itemBounds(f), title: f.type === 'frame' ? f.title : '' }));
+    const all = unionBounds(shown);
+    return all ? [{ rect: all, title: board.title }] : [];
+  }, [shown, board.title]);
+
+  // Start framed on whatever is on the board, and keep track of the stage's size.
   useLayoutEffect(() => {
     const el = stage.current;
     // Measuring the stage is only possible once it's laid out, so the first camera is set here.
     if (el) setCam(fitCamera(unionBounds(initial.items), { w: el.clientWidth, h: el.clientHeight }));
   }, [initial.items]);
+  useEffect(() => {
+    const el = stage.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Charts that count notes read them once, when the first such chart appears.
+  const needsNotes = items.some((i) => i.type === 'chart' && i.source === 'notes');
+  useEffect(() => {
+    if (!needsNotes || live) return;
+    let on = true;
+    void window.paroh.notes.list().then((r) => on && r.ok && setLive(perDay(r.value.map((n) => n.createdAt), new Date())));
+    return () => {
+      on = false;
+    };
+  }, [needsNotes, live]);
 
   // Typing into a note is one undo step, taken as editing starts.
   useEffect(() => {
@@ -142,20 +224,21 @@ export function BoardEditor({ initial, today, onBack }: Props) {
       return;
     }
     setStatus('dirty');
-    unsaved.current = { ...board, items };
+    const next = { ...board, items: settleConnectors(items) };
+    unsaved.current = next;
     const t = window.setTimeout(async () => {
       setStatus('saving');
-      const r = await window.paroh.boards.save({ ...board, items });
+      const r = await window.paroh.boards.save(next);
       if (r.ok) {
-        if (unsaved.current?.items === items) unsaved.current = null;
+        if (unsaved.current === next) unsaved.current = null;
         setStatus('saved');
         setBoard((b) => ({ ...b, updatedAt: r.value.updatedAt }));
       } else setStatus({ error: r.error });
     }, 700);
     return () => window.clearTimeout(t);
-    // `board` changes only through the title and paper here; updatedAt is not a reason to save again.
+    // `board` changes only through the title, paper and tone here; updatedAt is not a reason to save again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, board.title, board.paper]);
+  }, [items, board.title, board.paper, board.tone]);
 
   useEffect(
     () => () => {
@@ -164,14 +247,14 @@ export function BoardEditor({ initial, today, onBack }: Props) {
     [],
   );
 
-  // Text and checklists grow with what's written in them; keep their stored height true.
+  // Text, checklists and tables grow with what's written in them; keep their stored height true.
   useLayoutEffect(() => {
     const el = world.current;
     if (!el) return;
     let changed = false;
     const nodes = new Map([...el.querySelectorAll<HTMLElement>('[data-id]')].map((n) => [n.dataset.id, n]));
     const next = items.map((item) => {
-      if (item.type !== 'text' && item.type !== 'checklist') return item;
+      if (item.type !== 'text' && item.type !== 'checklist' && item.type !== 'table') return item;
       const h = nodes.get(item.id)?.offsetHeight;
       if (!h || Math.abs(h - item.h) < 2) return item;
       changed = true;
@@ -192,26 +275,26 @@ export function BoardEditor({ initial, today, onBack }: Props) {
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
   const worldPoint = (e: { clientX: number; clientY: number }) => toWorld(cam, screenPoint(e));
+  const viewCentre = (): Point => toWorld(cam, { x: size.w / 2, y: size.h / 2 });
 
-  const add = useCallback(
-    (item: BoardItem, edit = false) => {
-      // Sections sit behind everything so notes can be dropped onto them.
-      commit(item.type === 'frame' ? [item, ...itemsRef.current] : [...itemsRef.current, item]);
-      setSelected(new Set([item.id]));
-      if (edit) setEditing(item.id);
+  /** Adds items (frames behind everything), selects them and goes back to the select tool. */
+  const addMany = useCallback(
+    (added: BoardItem[], edit?: string) => {
+      const frames = added.filter((i) => i.type === 'frame');
+      const rest = added.filter((i) => i.type !== 'frame');
+      commit([...frames, ...itemsRef.current, ...rest]);
+      setSelected(new Set(added.filter((i) => i.type !== 'connector').map((i) => i.id)));
+      if (edit) setEditing(edit);
       setTool('select');
     },
     [commit],
   );
-
-  const viewCentre = (): Point => {
-    const el = stage.current!;
-    return toWorld(cam, { x: el.clientWidth / 2, y: el.clientHeight / 2 });
-  };
+  const add = useCallback((item: BoardItem, edit = false) => addMany([item], edit ? item.id : undefined), [addMany]);
+  const fromLibrary = (make: LibraryMaker, at?: Point) => addMany(make(at ?? viewCentre(), formatLongDate(today)));
 
   const addImages = useCallback(
     async (files: File[], at?: Point) => {
-      const centre = at ?? viewCentre();
+      const centre = at ?? toWorld(cam, { x: size.w / 2, y: size.h / 2 });
       let offset = 0;
       for (const file of files) {
         if (!file.type.startsWith('image/')) continue;
@@ -220,23 +303,78 @@ export function BoardEditor({ initial, today, onBack }: Props) {
           setStatus({ error: saved.error });
           continue;
         }
-        const size = await imageSize(file);
-        const scale = Math.min(1, 480 / Math.max(size.w, size.h));
-        const w = Math.round(size.w * scale);
-        const h = Math.round(size.h * scale);
+        const dims = await imageSize(file);
+        const scale = Math.min(1, 480 / Math.max(dims.w, dims.h));
+        const w = Math.round(dims.w * scale);
+        const h = Math.round(dims.h * scale);
         add({ id: newId(), type: 'image', x: Math.round(centre.x - w / 2 + offset), y: Math.round(centre.y - h / 2 + offset), w, h, src: saved.value.path });
         offset += 28;
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [add, cam],
+    [add, cam, size],
   );
+  const pickPictures = () => void pickFiles(acceptFor('image'), true).then((f) => addImages(f));
+
+  // ----- Present -----
+
+  const goSlide = useCallback(
+    (index: number) => {
+      if (!slides.length) return;
+      const k = Math.max(0, Math.min(slides.length - 1, index));
+      setPresent(k);
+      setSelected(new Set());
+      setEditing(null);
+      const el = stage.current;
+      // Fullscreen hides the top bar, so measure after the layout settles.
+      requestAnimationFrame(() => el && setCam(slideCamera(slides[k].rect, { w: el.clientWidth, h: el.clientHeight })));
+    },
+    [slides],
+  );
+  const startPresenting = () => {
+    if (!slides.length) return setMessage('Add something to the board first. Frames become slides.');
+    void root.current?.requestFullscreen?.().catch(() => {});
+    goSlide(0);
+  };
+  const stopPresenting = useCallback(() => {
+    setPresent(null);
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+  }, []);
+  useEffect(() => {
+    if (present === null) return;
+    const onFs = () => !document.fullscreenElement && setPresent(null);
+    document.addEventListener('fullscreenchange', onFs);
+    return () => document.removeEventListener('fullscreenchange', onFs);
+  }, [present]);
+
+  // ----- Export -----
+
+  async function exportAs(kind: 'png' | 'svg', scope: 'board' | 'selection') {
+    setExportMenu(false);
+    setMessage('Drawing the board…');
+    try {
+      const [{ boardToSvg, svgToPng, pictureDataUrl }, { BOARD_FONT_CSS }] = await Promise.all([import('./boardSvg'), import('./boardFonts')]);
+      const picked = withGroups(shown, selected);
+      const chosen = scope === 'selection' ? shown.filter((i) => picked.has(i.id) || (i.type === 'connector' && i.from.id && i.to.id && picked.has(i.from.id) && picked.has(i.to.id))) : shown;
+      const b = unionBounds(chosen);
+      const area = scope === 'selection' && b ? { x: b.x - 32, y: b.y - 48, w: b.w + 64, h: b.h + 80 } : undefined;
+      const { svg, w, h } = await boardToSvg({ items: chosen, tone, area, live, readPicture: pictureDataUrl, fontCss: BOARD_FONT_CSS });
+      const data = kind === 'svg' ? svg : await svgToPng(svg, w, h, 2);
+      const r = await window.paroh.boards.exportFile(board.title, kind, data);
+      setMessage(r.ok ? (r.value ? `Saved to ${r.value.path}` : null) : r.error);
+    } catch (e) {
+      setMessage(`The board was not exported: ${(e as Error).message}`);
+    }
+  }
 
   // ----- Pointer handling -----
 
   function onStagePointerDown(e: ReactPointerEvent<HTMLDivElement>) {
+    if (present !== null) {
+      if (e.button === 0) goSlide(present + 1);
+      return;
+    }
     if (editing) setEditing(null);
-    setWidgets(false);
+    setExportMenu(false);
     pointers.current.set(e.pointerId, screenPoint(e));
     stage.current!.setPointerCapture(e.pointerId);
     if (pointers.current.size === 2) {
@@ -259,32 +397,63 @@ export function BoardEditor({ initial, today, onBack }: Props) {
       setDrag({ kind: 'resize', id, start: p, origin: { w: item.w, h: item.h, ...(item.type === 'arrow' ? { dx: item.dx, dy: item.dy } : {}) }, before: items });
       return;
     }
-    if (tool === 'pen') {
-      setDrag({ kind: 'pen', points: [p] });
-      return;
-    }
-    if (tool === 'arrow') {
-      setDrag({ kind: 'arrow', from: p, to: p });
-      return;
-    }
-    if (tool !== 'select') {
-      const type = tool === 'rect' || tool === 'ellipse' || tool === 'diamond' ? 'shape' : tool;
-      const item = createItem(type, p, { variant: type === 'shape' ? tool : type === 'sticky' ? paper : undefined });
-      if (item.type === 'text') item.color = ink;
-      if (item.type === 'shape') item.stroke = ink;
-      add(item, item.type === 'sticky' || item.type === 'text');
-      return;
+    // A click that makes something keeps the browser from moving focus afterwards, so the new item's text box keeps it.
+    if (tool !== 'select') e.preventDefault();
+    switch (tool) {
+      case 'pen':
+        setDrag({ kind: 'pen', points: [p] });
+        return;
+      case 'connector': {
+        const from = itemAt(shown, p);
+        setDrag({ kind: 'connector', from: from ? { id: from.id, x: p.x, y: p.y } : { x: Math.round(p.x), y: Math.round(p.y) }, to: p });
+        return;
+      }
+      case 'vote': {
+        const hit = (target && items.find((i) => i.id === target.dataset.id)) || itemAt(shown, p);
+        if (hit && (hit.type === 'sticky' || hit.type === 'shape')) commit(vote(items, hit.id, e.altKey || e.shiftKey ? -1 : 1));
+        return;
+      }
+      case 'comment':
+        add(createItem('comment', p), true);
+        return;
+      case 'mind': {
+        // Just the main idea: Tab grows branches from it.
+        const [root] = mindMap(p, '', []);
+        add(root, true);
+        return;
+      }
+      case 'sticky':
+        add(createItem('sticky', p, { variant: paper }), true);
+        return;
+      case 'text': {
+        const item = createItem('text', p);
+        add(item.type === 'text' ? { ...item, color: ink } : item, true);
+        return;
+      }
+      case 'shape': {
+        const item = createItem('shape', p, { variant: shapeKind });
+        add(item.type === 'shape' ? { ...item, stroke: ink } : item, true);
+        return;
+      }
+      case 'frame':
+      case 'table':
+      case 'chart':
+      case 'timer':
+        add(createItem(tool, p), tool === 'frame');
+        return;
     }
     if (target) {
       const id = target.dataset.id!;
       let next = selected;
       if (e.shiftKey) {
         next = new Set(selected);
-        if (next.has(id)) next.delete(id);
-        else next.add(id);
-      } else if (!selected.has(id)) next = new Set([id]);
+        for (const g of withGroups(items, new Set([id]))) {
+          if (next.has(id)) next.delete(g);
+          else next.add(g);
+        }
+      } else if (!selected.has(id)) next = withGroups(items, new Set([id]));
       setSelected(next);
-      const origin = new Map(items.filter((i) => next.has(i.id)).map((i) => [i.id, { x: i.x, y: i.y }]));
+      const origin = new Map(items.filter((i) => next.has(i.id) && !i.locked && i.type !== 'connector').map((i) => [i.id, { x: i.x, y: i.y }]));
       setDrag({ kind: 'move', start: p, origin, before: items, moved: false });
       return;
     }
@@ -332,8 +501,8 @@ export function BoardEditor({ initial, today, onBack }: Props) {
           cur.map((i) => {
             if (i.id !== drag.id) return i;
             if (i.type === 'arrow') return { ...i, dx: Math.round(drag.origin.dx! + dx), dy: Math.round(drag.origin.dy! + dy) };
-            const keep = i.type === 'image' || e.shiftKey;
-            const w = Math.max(40, Math.round(drag.origin.w + dx));
+            const keep = i.type === 'image' || i.type === 'sticker' || e.shiftKey;
+            const w = Math.max(i.type === 'comment' ? 30 : 40, Math.round(drag.origin.w + dx));
             const h = keep ? Math.round((w * drag.origin.h) / drag.origin.w) : Math.max(30, Math.round(drag.origin.h + dy));
             if (i.type === 'draw') {
               const kx = w / drag.origin.w;
@@ -352,7 +521,7 @@ export function BoardEditor({ initial, today, onBack }: Props) {
       case 'pen':
         setDrag({ kind: 'pen', points: [...drag.points, p] });
         break;
-      case 'arrow':
+      case 'connector':
         setDrag({ ...drag, to: p });
         break;
     }
@@ -375,8 +544,8 @@ export function BoardEditor({ initial, today, onBack }: Props) {
       case 'marquee': {
         const rect = normalizeRect(drag.start, drag.now);
         if (rect.w > 2 || rect.h > 2) {
-          const hit = items.filter((i) => intersects(rect, itemBounds(i))).map((i) => i.id);
-          setSelected(new Set([...drag.additive, ...hit]));
+          const hit = shown.filter((i) => intersects(rect, itemBounds(i))).map((i) => i.id);
+          setSelected(withGroups(items, new Set([...drag.additive, ...hit])));
         }
         break;
       }
@@ -385,9 +554,11 @@ export function BoardEditor({ initial, today, onBack }: Props) {
         if (item) commit([...items, item]);
         break;
       }
-      case 'arrow': {
-        const item = arrowItem(drag.from, drag.to, ink);
-        if (item) add(item);
+      case 'connector': {
+        const end = itemAt(shown, drag.to, drag.from.id);
+        const to: ConnectorEnd = end ? { id: end.id, x: drag.to.x, y: drag.to.y } : { x: Math.round(drag.to.x), y: Math.round(drag.to.y) };
+        const far = Math.hypot(drag.to.x - drag.from.x, drag.to.y - drag.from.y) > 14;
+        if ((end || far) && !(end && end.id === drag.from.id)) add(createConnector(drag.from, to, lineStyle, 'end', ink));
         break;
       }
     }
@@ -395,10 +566,11 @@ export function BoardEditor({ initial, today, onBack }: Props) {
   }
 
   function onDoubleClick(e: React.MouseEvent) {
+    if (present !== null) return;
     const target = (e.target as HTMLElement).closest<HTMLElement>('[data-id]');
     if (target) {
       const item = items.find((i) => i.id === target.dataset.id);
-      if (item && item.type !== 'draw' && item.type !== 'arrow' && item.type !== 'image') {
+      if (item && EDITABLE.has(item.type) && !item.locked) {
         setSelected(new Set([item.id]));
         setEditing(item.id);
       }
@@ -413,8 +585,9 @@ export function BoardEditor({ initial, today, onBack }: Props) {
     const el = stage.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
-      if ((e.target as HTMLElement).closest('.board-text-edit, .checklist-entries')) return;
+      if ((e.target as HTMLElement).closest('.board-text-edit, .checklist-entries, .widget-edit, .bt-edit, .comment-pop')) return;
       e.preventDefault();
+      if (el.classList.contains('presenting')) return;
       const r = el.getBoundingClientRect();
       const s = { x: e.clientX - r.left, y: e.clientY - r.top };
       if (e.ctrlKey || e.metaKey) setCam((c) => zoomAt(c, s, Math.exp(-e.deltaY * 0.0022)));
@@ -424,20 +597,39 @@ export function BoardEditor({ initial, today, onBack }: Props) {
     return () => el.removeEventListener('wheel', onWheel);
   }, []);
 
-  // ----- Keyboard -----
+  // ----- Changes to the selection -----
 
+  const selection = useMemo(() => shown.filter((i) => selected.has(i.id)), [shown, selected]);
   const removeSelected = useCallback(() => {
     if (!selected.size) return;
-    commit(itemsRef.current.filter((i) => !selected.has(i.id)));
-    setSelected(new Set());
+    const kept = new Set(itemsRef.current.filter((i) => selected.has(i.id) && i.locked).map((i) => i.id));
+    if (kept.size < selected.size) commit(removeItems(itemsRef.current, selected));
+    // Locked things stay, still selected, so the bar to unlock them is right there.
+    setSelected(kept);
+    if (kept.size) setMessage(kept.size === 1 ? 'That one is locked. Unlock it to delete it.' : 'Locked things were kept. Unlock them to delete them.');
   }, [selected, commit]);
-
   const duplicateSelected = useCallback(() => {
-    const copies = duplicate(itemsRef.current.filter((i) => selected.has(i.id)));
+    const copies = duplicate(itemsRef.current.filter((i) => selected.has(i.id) && i.type !== 'connector')).map((c) => ({ ...c, locked: undefined }));
     if (!copies.length) return;
     commit([...itemsRef.current, ...copies]);
     setSelected(new Set(copies.map((c) => c.id)));
   }, [selected, commit]);
+  const patchSelected = (change: (item: BoardItem) => BoardItem) => commit(itemsRef.current.map((i) => (selected.has(i.id) ? change(i) : i)));
+  const setLocked = (on: boolean) => commit(itemsRef.current.map((i) => (selected.has(i.id) ? { ...i, locked: on || undefined } : i)));
+  const setGrouped = useCallback((on: boolean) => commit(on ? groupItems(itemsRef.current, selected) : ungroupItems(itemsRef.current, selected)), [selected, commit]);
+  const growMind = useCallback(
+    (sibling: boolean) => {
+      const one = selection.length === 1 ? selection[0] : null;
+      if (!one || one.type !== 'shape' || !one.mind) return false;
+      const r = sibling ? addMindSibling(itemsRef.current, one.id) : addMindChild(itemsRef.current, one.id);
+      if (!r) return false;
+      commit(r.items);
+      setSelected(new Set([r.id]));
+      setEditing(r.id);
+      return true;
+    },
+    [selection, commit],
+  );
 
   const undo = useCallback(() => {
     const prev = history.current.undo(itemsRef.current);
@@ -455,14 +647,10 @@ export function BoardEditor({ initial, today, onBack }: Props) {
     }
   }, []);
 
-  const zoomBy = (factor: number) => {
-    const el = stage.current!;
-    setCam((c) => zoomAt(c, { x: el.clientWidth / 2, y: el.clientHeight / 2 }, factor));
-  };
-  const fit = () => {
-    const el = stage.current!;
-    setCam(fitCamera(unionBounds(items), { w: el.clientWidth, h: el.clientHeight }));
-  };
+  const zoomBy = (factor: number) => setCam((c) => zoomAt(c, { x: size.w / 2, y: size.h / 2 }, factor));
+  const fit = () => setCam(fitCamera(unionBounds(shown), size));
+
+  // ----- Keyboard -----
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -470,6 +658,16 @@ export function BoardEditor({ initial, today, onBack }: Props) {
       if (typing) return;
       const mod = e.ctrlKey || e.metaKey;
       const k = e.key.toLowerCase();
+      if (present !== null) {
+        if (e.key === 'Escape') stopPresenting();
+        else if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) goSlide(present + 1);
+        else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) goSlide(present - 1);
+        else if (e.key === 'Home') goSlide(0);
+        else if (e.key === 'End') goSlide(slides.length - 1);
+        else return;
+        e.preventDefault();
+        return;
+      }
       if (e.key === ' ') {
         spaceDown.current = true;
         e.preventDefault();
@@ -483,6 +681,9 @@ export function BoardEditor({ initial, today, onBack }: Props) {
       } else if (mod && k === 'd') {
         e.preventDefault();
         duplicateSelected();
+      } else if (mod && k === 'g') {
+        e.preventDefault();
+        if (selected.size) setGrouped(!e.shiftKey);
       } else if (mod && k === 'a') {
         e.preventDefault();
         setSelected(new Set(itemsRef.current.map((i) => i.id)));
@@ -495,17 +696,21 @@ export function BoardEditor({ initial, today, onBack }: Props) {
       } else if (mod && k === '0') {
         e.preventDefault();
         fit();
+      } else if (e.key === 'Tab' && growMind(false)) {
+        e.preventDefault();
+      } else if (e.key === 'Enter' && e.shiftKey && growMind(true)) {
+        e.preventDefault();
       } else if (e.key === 'Delete' || e.key === 'Backspace') {
         e.preventDefault();
         removeSelected();
       } else if (e.key === 'Escape') {
-        if (widgets) setWidgets(false);
+        if (exportMenu) setExportMenu(false);
         else if (selected.size) setSelected(new Set());
         else if (tool !== 'select') setTool('select');
         else onBack();
       } else if (e.key === 'Enter' && selected.size === 1) {
         const item = itemsRef.current.find((i) => selected.has(i.id));
-        if (item && item.type !== 'draw' && item.type !== 'arrow' && item.type !== 'image') {
+        if (item && EDITABLE.has(item.type) && !item.locked) {
           e.preventDefault();
           setEditing(item.id);
         }
@@ -514,10 +719,16 @@ export function BoardEditor({ initial, today, onBack }: Props) {
         const step = e.shiftKey ? 20 : 2;
         const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
         const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
-        commit(itemsRef.current.map((i) => (selected.has(i.id) ? { ...i, x: i.x + dx, y: i.y + dy } : i)));
+        commit(itemsRef.current.map((i) => (selected.has(i.id) && !i.locked && i.type !== 'connector' ? { ...i, x: i.x + dx, y: i.y + dy } : i)));
       } else if (!mod && !e.altKey) {
-        const t = TOOLS.find((x) => x.key.toLowerCase() === k);
-        if (t) setTool(t.id);
+        if (k === 'o' || k === 'd') {
+          setShapeKind(k === 'o' ? 'ellipse' : 'diamond');
+          setTool('shape');
+          return;
+        }
+        const t = TOOLS.find((x) => x.key?.toLowerCase() === k);
+        if (t?.id === 'image') pickPictures();
+        else if (t) setTool(t.id);
       }
     };
     const onKeyUp = (e: KeyboardEvent) => e.key === ' ' && (spaceDown.current = false);
@@ -528,9 +739,9 @@ export function BoardEditor({ initial, today, onBack }: Props) {
       window.removeEventListener('keyup', onKeyUp);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected, tool, widgets, undo, redo, duplicateSelected, removeSelected, onBack, items]);
+  }, [selected, tool, exportMenu, present, slides, undo, redo, duplicateSelected, removeSelected, setGrouped, growMind, goSlide, stopPresenting, onBack, items, size]);
 
-  // Pasted or dropped pictures land on the board.
+  // Pasted pictures land on the board.
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
       if ((e.target as HTMLElement).closest('input, textarea')) return;
@@ -544,42 +755,39 @@ export function BoardEditor({ initial, today, onBack }: Props) {
     return () => window.removeEventListener('paste', onPaste);
   }, [addImages]);
 
-  // ----- Selection toolbar actions -----
+  // ----- Drawing -----
 
-  const selection = useMemo(() => items.filter((i) => selected.has(i.id)), [items, selected]);
   const selBounds = unionBounds(selection);
-
-  function recolour(kind: 'paper' | 'ink', color: string) {
-    if (kind === 'paper') setPaper(color);
-    else setInk(color);
-    if (!selection.length) return;
-    commit(
-      items.map((i) => {
-        if (!selected.has(i.id)) return i;
-        if (kind === 'paper') {
-          if (i.type === 'sticky' || i.type === 'checklist' || i.type === 'frame') return { ...i, color };
-          if (i.type === 'shape') return { ...i, fill: color };
-        } else {
-          if (i.type === 'text' || i.type === 'draw' || i.type === 'arrow') return { ...i, color };
-          if (i.type === 'shape') return { ...i, stroke: color };
-        }
-        return i;
-      }),
-    );
-  }
-
-  const showsPaper = selection.length ? selection.some((i) => ['sticky', 'checklist', 'frame', 'shape'].includes(i.type)) : tool === 'sticky';
-  const showsInk = selection.length ? selection.some((i) => ['text', 'draw', 'arrow', 'shape'].includes(i.type)) : ['text', 'pen', 'arrow', 'rect', 'ellipse', 'diamond'].includes(tool);
-
-  const single = selection.length === 1 ? selection[0] : null;
+  const single = selection.length === 1 && !selection[0].locked && selection[0].type !== 'connector' ? selection[0] : null;
   const marquee = drag?.kind === 'marquee' ? normalizeRect(drag.start, drag.now) : null;
-  const paperStyle = board.paper ?? 'dots';
+  const pattern = board.paper ?? 'dots';
   const dot = 24 * cam.z;
+  const pictures = useMemo(() => {
+    const seen = new Map<string, { src: string; w: number; h: number }>();
+    for (const i of items) if (i.type === 'image' && !seen.has(i.src)) seen.set(i.src, { src: i.src, w: i.w, h: i.h });
+    return [...seen.values()];
+  }, [items]);
+  const liveConnector = useMemo(() => {
+    if (drag?.kind !== 'connector') return null;
+    const end = itemAt(shown, drag.to, drag.from.id);
+    const temp = createConnector(drag.from, end ? { id: end.id, x: drag.to.x, y: drag.to.y } : { x: drag.to.x, y: drag.to.y }, lineStyle);
+    if (temp.type !== 'connector') return null;
+    const { a, b } = connectorEnds(temp, byId);
+    return { path: connectorPath(lineStyle, a, b), target: end };
+  }, [drag, shown, byId, lineStyle]);
+  const selbarPos = (() => {
+    if (!selBounds || editing || drag || present !== null) return null;
+    const left = Math.min(size.w - 16, Math.max(16, cam.x + (selBounds.x + selBounds.w / 2) * cam.z));
+    const below = cam.y + (selBounds.y + selBounds.h) * cam.z + 18;
+    const top = below + 56 > size.h ? Math.max(8, cam.y + selBounds.y * cam.z - 64) : below;
+    return { left, top };
+  })();
+  const slide = present !== null ? slides[present] : null;
 
   return (
-    <div className="board-editor">
+    <div ref={root} className={`board-editor ${present !== null ? 'is-presenting' : ''}`}>
       <div className="board-topbar">
-        <button className="btn btn-ghost" onClick={onBack}>
+        <button className="btn btn-ghost board-back" onClick={onBack}>
           <ArrowLeft size={16} aria-hidden="true" />
           Boards
         </button>
@@ -587,180 +795,247 @@ export function BoardEditor({ initial, today, onBack }: Props) {
         <span className={`board-status ${typeof status === 'object' ? 'error-text' : ''}`} role="status">
           {typeof status === 'object' ? `Not saved: ${status.error}` : status === 'saved' ? 'Saved' : 'Saving…'}
         </span>
-        <span className="grow" />
-        <button className="icon-btn" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!canUndo.undo} onClick={undo}>
-          <Undo2 size={17} aria-hidden="true" />
-        </button>
-        <button className="icon-btn" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled={!canUndo.redo} onClick={redo}>
-          <Redo2 size={17} aria-hidden="true" />
-        </button>
-        <div className="segmented board-paper" role="group" aria-label="Paper">
-          {(['dots', 'grid', 'plain'] as const).map((p) => (
-            <button key={p} className={`seg-btn ${paperStyle === p ? 'on' : ''}`} aria-pressed={paperStyle === p} onClick={() => setBoard({ ...board, paper: p })}>
-              {p === 'dots' ? 'Dots' : p === 'grid' ? 'Grid' : 'Plain'}
+        <div className="board-toolbar" role="toolbar" aria-label="Board tools">
+          {TOOLS.map((t) => (
+            <button
+              key={t.id}
+              className={`board-tool ${tool === t.id ? 'on' : ''}`}
+              aria-label={t.key ? `${t.label} (${t.key})` : t.label}
+              aria-pressed={tool === t.id}
+              title={t.key ? `${t.label} (${t.key})` : t.label}
+              onClick={() => (t.id === 'image' ? pickPictures() : setTool(t.id))}
+            >
+              <t.Icon size={18} aria-hidden="true" />
             </button>
           ))}
         </div>
-      </div>
-
-      <div
-        ref={stage}
-        className={`board-stage paper-${paperStyle} tool-${tool} ${drag?.kind === 'pan' ? 'panning' : ''}`}
-        style={{ backgroundSize: `${dot}px ${dot}px`, backgroundPosition: `${cam.x}px ${cam.y}px` }}
-        onPointerDown={onStagePointerDown}
-        onPointerMove={onStagePointerMove}
-        onPointerUp={onStagePointerUp}
-        onPointerCancel={onStagePointerUp}
-        onDoubleClick={onDoubleClick}
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => {
-          e.preventDefault();
-          void addImages(Array.from(e.dataTransfer.files), worldPoint(e));
-        }}
-        role="application"
-        aria-label={`Board: ${board.title}. ${items.length} items. Press V to select, S for a note, T for text, P for the pen.`}
-      >
-        <div ref={world} className="board-world" style={{ transform: `translate(${cam.x}px, ${cam.y}px) scale(${cam.z})` }}>
-          {items.map((item) => (
-            <BoardItemView
-              key={item.id}
-              item={item}
-              selected={selected.has(item.id)}
-              editing={editing === item.id}
-              onChange={(next) => {
-                // Typing is one undo step per edit session; ticking a box is its own step.
-                if (editing !== item.id) commit(items.map((i) => (i.id === item.id ? next : i)));
-                else setItems((cur) => cur.map((i) => (i.id === item.id ? next : i)));
-              }}
-              onStopEdit={() => setEditing(null)}
-            />
+        <span className="grow" />
+        <div className="board-tones" role="group" aria-label="Paper colour">
+          {TONES.map((t) => (
+            <button key={t.id} className={tone === t.id ? 'on' : ''} aria-pressed={tone === t.id} onClick={() => setBoard({ ...board, tone: t.id })}>
+              {t.label}
+            </button>
           ))}
-          {drag?.kind === 'pen' && (
-            <svg className="board-live" aria-hidden="true">
-              <path d={pathFrom(drag.points.flatMap((p) => [p.x, p.y]))} stroke={inkCss(ink)} strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          )}
-          {drag?.kind === 'arrow' && (
-            <svg className="board-live" aria-hidden="true">
-              <line x1={drag.from.x} y1={drag.from.y} x2={drag.to.x} y2={drag.to.y} stroke={inkCss(ink)} strokeWidth={2.5} strokeLinecap="round" />
-            </svg>
-          )}
-          {selBounds && !editing && (
-            <div className="selection-box" style={{ left: selBounds.x - 6, top: selBounds.y - 6, width: selBounds.w + 12, height: selBounds.h + 12, borderWidth: 1.5 / cam.z }}>
-              {single && (
-                <span
-                  className="resize-handle"
-                  data-handle={single.id}
-                  style={single.type === 'arrow' ? { left: single.dx < 0 ? 6 - 7 / cam.z : 'auto', right: single.dx < 0 ? 'auto' : 6 - 7 / cam.z, top: single.dy < 0 ? 6 - 7 / cam.z : 'auto', bottom: single.dy < 0 ? 'auto' : 6 - 7 / cam.z, width: 14 / cam.z, height: 14 / cam.z } : { width: 14 / cam.z, height: 14 / cam.z, right: -7 / cam.z, bottom: -7 / cam.z }}
-                  aria-hidden="true"
-                />
-              )}
-            </div>
-          )}
-          {marquee && <div className="marquee" style={{ left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h, borderWidth: 1 / cam.z }} />}
         </div>
-
-        {items.length === 0 && (
-          <div className="board-empty" aria-hidden="true">
-            <div className="board-empty-title">An empty board</div>
-            <p>Double-click anywhere for a note, pick a tool on the left, or drop in a photo.</p>
-          </div>
-        )}
+        <button className={`icon-btn board-lib-toggle ${library ? 'on' : ''}`} aria-label="Library" aria-pressed={library} title="Elements, templates, text and uploads" onClick={() => setLibrary((l) => !l)}>
+          <PanelLeft size={17} aria-hidden="true" />
+        </button>
+        <span className="board-menu-wrap">
+          <button className="btn btn-small board-export" aria-expanded={exportMenu} onClick={() => setExportMenu((m) => !m)}>
+            <Download size={14} aria-hidden="true" />
+            Export
+          </button>
+          {exportMenu && (
+            <span className="board-menu" role="group" aria-label="Export">
+              <button onClick={() => void exportAs('png', 'board')}>Whole board as PNG</button>
+              <button onClick={() => void exportAs('svg', 'board')}>Whole board as SVG</button>
+              {selection.length > 0 && <button onClick={() => void exportAs('png', 'selection')}>Selection as PNG</button>}
+              {selection.length > 0 && <button onClick={() => void exportAs('svg', 'selection')}>Selection as SVG</button>}
+            </span>
+          )}
+        </span>
+        <button className="btn btn-small board-present" onClick={startPresenting}>
+          <Play size={13} aria-hidden="true" />
+          Present
+        </button>
       </div>
 
-      <div className="board-tools" role="toolbar" aria-label="Board tools" onPointerDown={(e) => e.stopPropagation()}>
-        {TOOLS.map((t) => (
-          <button key={t.id} className={`board-tool ${tool === t.id ? 'on' : ''}`} aria-label={`${t.label} (${t.key})`} aria-pressed={tool === t.id} title={`${t.label} (${t.key})`} onClick={() => setTool(t.id)}>
-            <t.Icon size={19} aria-hidden="true" />
-          </button>
-        ))}
-        <span className="board-tools-sep" aria-hidden="true" />
-        <button className="board-tool" aria-label="Add pictures" title="Add pictures" onClick={() => void pickFiles(acceptFor('image'), true).then((f) => addImages(f))}>
-          <ImageIcon size={19} aria-hidden="true" />
-        </button>
-        <div className="board-widgets-wrap">
-          <button className={`board-tool ${widgets ? 'on' : ''}`} aria-label="Widgets" aria-expanded={widgets} title="Widgets" onClick={() => setWidgets((w) => !w)}>
-            <LayoutGrid size={19} aria-hidden="true" />
-          </button>
-          {widgets && (
-            <div className="board-widgets" role="menu" aria-label="Widgets">
-              {WIDGETS.map((w) => (
-                <button
-                  key={w.label}
-                  role="menuitem"
-                  className="board-widget"
-                  onClick={() => {
-                    add(w.make(viewCentre(), formatLongDate(today)));
-                    setWidgets(false);
+      <div className="board-body">
+        {library && present === null && <BoardLibraryPanel pictures={pictures} onAdd={(make) => fromLibrary(make)} onPickPictures={pickPictures} onDropFiles={(f) => void addImages(f)} />}
+
+        <div className="board-stage-wrap">
+          <div
+            ref={stage}
+            className={`board-stage paper-${pattern} tone-${tone} tool-${tool} ${drag?.kind === 'pan' ? 'panning' : ''} ${present !== null ? 'presenting' : ''}`}
+            style={{ backgroundSize: `${dot}px ${dot}px`, backgroundPosition: `${cam.x}px ${cam.y}px` }}
+            onPointerDown={onStagePointerDown}
+            onPointerMove={onStagePointerMove}
+            onPointerUp={onStagePointerUp}
+            onPointerCancel={onStagePointerUp}
+            onDoubleClick={onDoubleClick}
+            onContextMenu={(e) => {
+              if (tool !== 'vote') return;
+              e.preventDefault();
+              const hit = itemAt(shown, worldPoint(e));
+              if (hit) commit(vote(items, hit.id, -1));
+            }}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              const make = libraryMaker(e.dataTransfer.getData(LIBRARY_MIME));
+              if (make) fromLibrary(make, worldPoint(e));
+              else void addImages(Array.from(e.dataTransfer.files), worldPoint(e));
+            }}
+            role="application"
+            aria-label={`Board: ${board.title}. ${items.length} items. V selects, S adds a note, R a shape, A a connector, T text, F a frame, M a mind map. With a mind-map idea selected, Tab adds a branch and Shift+Enter a sibling.`}
+          >
+            <div ref={world} className="board-world" style={{ transform: `translate(${cam.x}px, ${cam.y}px) scale(${cam.z})` }}>
+              {shown.map((item) => (
+                <BoardItemView
+                  key={item.id}
+                  item={item}
+                  pal={pal}
+                  selected={selected.has(item.id)}
+                  editing={editing === item.id}
+                  ends={item.type === 'connector' ? connectorEnds(item, byId) : undefined}
+                  number={commentNumbers.get(item.id)}
+                  live={live}
+                  onChange={(next) => {
+                    // Typing is one undo step per edit session; ticking a box is its own step.
+                    if (editing !== item.id) commit(items.map((i) => (i.id === item.id ? next : i)));
+                    else setItems((cur) => cur.map((i) => (i.id === item.id ? next : i)));
                   }}
-                >
-                  <span className="card-icon">
-                    <w.Icon size={16} aria-hidden="true" />
-                  </span>
-                  <span>
-                    <span className="board-widget-name">{w.label}</span>
-                    <span className="board-widget-hint">{w.hint ?? formatLongDate(today)}</span>
-                  </span>
-                </button>
+                  onStopEdit={() => setEditing(null)}
+                />
               ))}
+              {drag?.kind === 'pen' && (
+                <svg className="board-live" aria-hidden="true">
+                  <path d={pathFrom(drag.points.flatMap((p) => [p.x, p.y]))} stroke={strokeOf(ink, pal)} strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              )}
+              {liveConnector && (
+                <svg className="board-live" aria-hidden="true">
+                  {liveConnector.target && <rect {...padRect(itemBounds(liveConnector.target), 6)} rx={10} className="board-live-target" />}
+                  <path d={liveConnector.path.d} stroke={strokeOf(ink, pal)} strokeWidth={1.8} fill="none" strokeLinecap="round" strokeDasharray="6 4" />
+                </svg>
+              )}
+              {selBounds && !editing && present === null && (
+                <div className="selection-box" style={{ left: selBounds.x - 6, top: selBounds.y - 6, width: selBounds.w + 12, height: selBounds.h + 12, borderWidth: 1.5 / cam.z }}>
+                  {single && (
+                    <span
+                      className="resize-handle"
+                      data-handle={single.id}
+                      style={single.type === 'arrow' ? { left: single.dx < 0 ? 6 - 7 / cam.z : 'auto', right: single.dx < 0 ? 'auto' : 6 - 7 / cam.z, top: single.dy < 0 ? 6 - 7 / cam.z : 'auto', bottom: single.dy < 0 ? 'auto' : 6 - 7 / cam.z, width: 14 / cam.z, height: 14 / cam.z } : { width: 14 / cam.z, height: 14 / cam.z, right: -7 / cam.z, bottom: -7 / cam.z }}
+                      aria-hidden="true"
+                    />
+                  )}
+                </div>
+              )}
+              {slide && present !== null && <div className="present-mask" aria-hidden="true" style={{ left: slide.rect.x - 12, top: slide.rect.y - 12, width: slide.rect.w + 24, height: slide.rect.h + 24 }} />}
+              {marquee && <div className="marquee" style={{ left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h, borderWidth: 1 / cam.z }} />}
+            </div>
+
+            {items.length === 0 && (
+              <div className="board-empty" aria-hidden="true">
+                <div className="board-empty-title">An empty board</div>
+                <p>Pick a tool above, drag something in from the library, or double-click for a note.</p>
+              </div>
+            )}
+          </div>
+
+          {present === null && (tool === 'shape' || tool === 'connector' || tool === 'sticky' || tool === 'pen' || tool === 'text' || tool === 'mind' || tool === 'vote') && (
+            <div className="board-tool-options" role="group" aria-label={`${TOOLS.find((t) => t.id === tool)?.label} options`} onPointerDown={(e) => e.stopPropagation()}>
+              {tool === 'shape' &&
+                SHAPE_OPTIONS.map(([k, n, d]) => (
+                  <button key={k} className={`board-opt ${shapeKind === k ? 'on' : ''}`} aria-label={n} aria-pressed={shapeKind === k} title={n} onClick={() => setShapeKind(k)}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
+                      <path d={d} />
+                    </svg>
+                  </button>
+                ))}
+              {tool === 'connector' &&
+                LINE_OPTIONS.map(([k, n, d]) => (
+                  <button key={k} className={`board-opt ${lineStyle === k ? 'on' : ''}`} aria-label={n} aria-pressed={lineStyle === k} title={n} onClick={() => setLineStyle(k)}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d={d} />
+                    </svg>
+                  </button>
+                ))}
+              {tool === 'sticky' &&
+                PAPERS.map((p) => <button key={p.color} className={`board-opt swatch ${paper === p.color ? 'on' : ''}`} style={{ background: p.color }} aria-label={p.name} aria-pressed={paper === p.color} title={p.name} onClick={() => setPaper(p.color)} />)}
+              {(tool === 'pen' || tool === 'text' || tool === 'connector' || tool === 'shape') && <span className="board-opt-sep" aria-hidden="true" />}
+              {(tool === 'pen' || tool === 'text' || tool === 'connector' || tool === 'shape') &&
+                INKS.map((p) => (
+                  <button key={p.color} className={`board-opt ink ${ink === p.color ? 'on' : ''}`} style={{ color: inkCss(p.color) }} aria-label={`Ink: ${p.name}`} aria-pressed={ink === p.color} title={p.name} onClick={() => setInk(p.color)}>
+                    <span />
+                  </button>
+                ))}
+              {tool === 'connector' && <span className="board-opt-hint">Drag from one thing to another</span>}
+              {tool === 'mind' && <span className="board-opt-hint">Click to place the main idea. Then Tab adds a branch, Shift+Enter a sibling.</span>}
+              {tool === 'vote' && <span className="board-opt-hint">Click a note or shape to vote. Shift-click or right-click takes a vote away.</span>}
+            </div>
+          )}
+
+          {selbarPos && selection.length > 0 && (
+            <BoardSelectionBar
+              selection={selection}
+              left={selbarPos.left}
+              top={selbarPos.top}
+              onPatch={patchSelected}
+              onAlign={(how) => commit(alignItems(itemsRef.current, selected, how))}
+              onLayer={(to) => commit(restack(itemsRef.current, selected, to))}
+              onGroup={setGrouped}
+              onLock={setLocked}
+              onDuplicate={duplicateSelected}
+              onDelete={removeSelected}
+            />
+          )}
+
+          {present === null && (
+            <>
+              <div className="board-zoom" role="group" aria-label="Zoom and history" onPointerDown={(e) => e.stopPropagation()}>
+                <button className="icon-btn small" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!canUndo.undo} onClick={undo}>
+                  <Undo2 size={15} aria-hidden="true" />
+                </button>
+                <button className="icon-btn small" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled={!canUndo.redo} onClick={redo}>
+                  <Redo2 size={15} aria-hidden="true" />
+                </button>
+                <span className="board-zoom-sep" aria-hidden="true" />
+                <button className="icon-btn small" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.2)}>
+                  <Minus size={15} aria-hidden="true" />
+                </button>
+                <button className="board-zoom-value" aria-label="Fit everything in view" title="Fit (Ctrl+0)" onClick={fit}>
+                  {Math.round(cam.z * 100)}%
+                </button>
+                <button className="icon-btn small" aria-label="Zoom in" onClick={() => zoomBy(1.2)}>
+                  <Plus size={15} aria-hidden="true" />
+                </button>
+                <button className="icon-btn small" aria-label="Fit everything in view" onClick={fit}>
+                  <Maximize size={14} aria-hidden="true" />
+                </button>
+                <span className="board-zoom-sep" aria-hidden="true" />
+                <button className="board-pattern" aria-label={`Paper pattern: ${pattern}. Change it.`} title="Dots, grid or plain paper" onClick={() => setBoard({ ...board, paper: PATTERNS[(PATTERNS.indexOf(pattern) + 1) % PATTERNS.length] })}>
+                  {pattern === 'dots' ? 'Dots' : pattern === 'grid' ? 'Grid' : 'Plain'}
+                </button>
+              </div>
+              {items.length > 0 && <BoardMinimap items={shown} cam={cam} size={size} onLook={(p) => setCam((c) => ({ ...c, x: size.w / 2 - p.x * c.z, y: size.h / 2 - p.y * c.z }))} />}
+            </>
+          )}
+
+          {message && present === null && (
+            <div className="board-message" role="status">
+              <span>{message}</span>
+              <button className="icon-btn small" aria-label="Dismiss" onClick={() => setMessage(null)}>
+                <X size={14} aria-hidden="true" />
+              </button>
+            </div>
+          )}
+
+          {slide && present !== null && (
+            <div className="board-present-bar" role="group" aria-label="Presenting" onPointerDown={(e) => e.stopPropagation()}>
+              <button className="icon-btn small" aria-label="Previous slide" disabled={present === 0} onClick={() => goSlide(present - 1)}>
+                <ChevronLeft size={17} aria-hidden="true" />
+              </button>
+              <span className="present-count">
+                {present + 1} / {slides.length}
+                {slide.title && <span className="present-title"> · {slide.title}</span>}
+              </span>
+              <button className="icon-btn small" aria-label="Next slide" disabled={present === slides.length - 1} onClick={() => goSlide(present + 1)}>
+                <ChevronRight size={17} aria-hidden="true" />
+              </button>
+              <button className="btn btn-small" onClick={stopPresenting}>
+                Stop
+              </button>
             </div>
           )}
         </div>
-      </div>
-
-      {(showsPaper || showsInk || selection.length > 0) && (
-        <div className="board-context" role="toolbar" aria-label="Selection" onPointerDown={(e) => e.stopPropagation()}>
-          {showsPaper && (
-            <div className="board-swatches" role="group" aria-label="Paper colour">
-              {PAPERS.map((p) => (
-                <button key={p.color} className={`board-swatch ${paper === p.color ? 'on' : ''}`} style={{ background: p.color }} aria-label={p.name} title={p.name} onClick={() => recolour('paper', p.color)} />
-              ))}
-            </div>
-          )}
-          {showsInk && (
-            <div className="board-swatches" role="group" aria-label="Ink colour">
-              {INKS.map((p) => (
-                <button key={p.color} className={`board-swatch ink ${ink === p.color ? 'on' : ''}`} style={{ color: inkCss(p.color) }} aria-label={p.name} title={p.name} onClick={() => recolour('ink', p.color)}>
-                  <span />
-                </button>
-              ))}
-            </div>
-          )}
-          {selection.length > 0 && (
-            <div className="board-actions">
-              <button className="icon-btn small" aria-label="Bring to front" title="Bring to front" onClick={() => commit(restack(items, selected, 'front'))}>
-                <BringToFront size={15} aria-hidden="true" />
-              </button>
-              <button className="icon-btn small" aria-label="Send to back" title="Send to back" onClick={() => commit(restack(items, selected, 'back'))}>
-                <SendToBack size={15} aria-hidden="true" />
-              </button>
-              <button className="icon-btn small" aria-label="Duplicate" title="Duplicate (Ctrl+D)" onClick={duplicateSelected}>
-                <Copy size={15} aria-hidden="true" />
-              </button>
-              <button className="icon-btn small" aria-label="Delete" title="Delete" onClick={removeSelected}>
-                <Trash2 size={15} aria-hidden="true" />
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-
-      <div className="board-zoom" role="group" aria-label="Zoom" onPointerDown={(e) => e.stopPropagation()}>
-        <button className="icon-btn small" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.2)}>
-          <Minus size={15} aria-hidden="true" />
-        </button>
-        <button className="board-zoom-value" aria-label="Fit everything in view" title="Fit (Ctrl+0)" onClick={fit}>
-          {Math.round(cam.z * 100)}%
-        </button>
-        <button className="icon-btn small" aria-label="Zoom in" onClick={() => zoomBy(1.2)}>
-          <Plus size={15} aria-hidden="true" />
-        </button>
-        <button className="icon-btn small" aria-label="Fit everything in view" onClick={fit}>
-          <Maximize size={14} aria-hidden="true" />
-        </button>
       </div>
     </div>
   );
+}
+
+function padRect(r: Rect, n: number): { x: number; y: number; width: number; height: number } {
+  return { x: r.x - n, y: r.y - n, width: r.w + n * 2, height: r.h + n * 2 };
 }
 
 function imageSize(file: File): Promise<{ w: number; h: number }> {

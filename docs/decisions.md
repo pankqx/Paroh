@@ -151,6 +151,16 @@ Pank asked for a much richer UI and named Lucide, Tailwind, Phosphor, shadcn/ui 
 - **Embeds are cards, not live frames.** A board, note or day opens where it lives, and a web link is only kept when it is `https://` and opens in the browser. Nothing is fetched to draw a preview, which keeps pages offline.
 - **KaTeX runs with `trust: false`** and expansion limits, so a formula can't add links or pictures, and a pasted formula can't hang the editor. No syntax highlighting in code blocks for now: it would need another dependency for little gain.
 
+### 2026-12-13 — Boards, Paroh 2: connectors stuck to items, one ink for B&W, exports drawn as plain SVG
+- **The board file stays `schema_version: 1`.** Every new field is optional (tone, lock, group, votes, bold, dash, mind) and the new kinds (connector, sticker, chart, table, comment, timer) sit beside the old ones, so older boards open unchanged. The old free `arrow` still draws; new lines are connectors.
+- **A connector stores its two ends, each either stuck to an item id or a free point, plus where the end last was.** Its route is worked out when drawing: each stuck end leaves from the side of its item that faces the other end, and straight, curved and elbow routes are computed from those sides. The stored points are refreshed on save, so a connector whose item was deleted keeps its last position, and deleting an item deletes the connectors stuck to it.
+- **B&W and Night are a way of drawing, not a recolouring.** The colours you picked stay in the file; on B&W and Night every fill is the paper and every line is the one ink (solid-ink fills stay solid). Switching back to Theme brings the colours back.
+- **Mind maps are ordinary shapes and curved connectors**, marked `mind`, so they can be restyled, moved and exported like anything else. Tab adds a branch on the side away from the node's parent (or on the root's emptier side) below its siblings; Shift+Enter adds a sibling.
+- **Templates and library elements build ordinary items**, centred where you drop them. A template is only a head start.
+- **Export draws the board itself as SVG with native shapes and text, not by screenshotting the window.** Text is wrapped using the browser's font measurements, fonts are embedded (loaded only when exporting), and pictures are inlined from the vault. With no HTML inside, the browser can turn the SVG into a PNG without refusing to read it back, and the file shows the same in any viewer. Comments are notes to yourself and are left out. The main process writes only data that is really a PNG or an SVG, to a place you choose; the phone app writes to `exports/` in the vault.
+- **Present uses frames as slides in reading order** (rows top to bottom, then left to right), fitting each one to the screen and dimming the rest. It uses full screen where the system allows.
+- **The AI mind-map tool waits for the local AI part**, which brings the Ollama models it needs.
+
 ---
 
 ## Template for New Entries

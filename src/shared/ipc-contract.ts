@@ -8,6 +8,7 @@ import type { PromptLog } from './types/Prompt';
 import type { Result } from './types/Result';
 import type { Backlink, SearchFilters, SearchResult } from './types/Search';
 import type { Board, BoardSummary } from './types/Board';
+import type { BoardExportKind } from './boardExport';
 import type { Note, NoteInput, NoteListItem } from './types/Note';
 import type { Page, PageBacklink, PageInput, PageSummary } from './types/Page';
 import type { Database, DatabaseSummary } from './types/Database';
@@ -61,6 +62,7 @@ export const IPC = {
   boardsCreate: 'boards:create',
   boardsSave: 'boards:save',
   boardsRemove: 'boards:remove',
+  boardsExport: 'boards:export',
   notesList: 'notes:list',
   notesLoad: 'notes:load',
   notesCreate: 'notes:create',
@@ -246,6 +248,8 @@ export interface ParohApi {
     /** Replaces the whole board; returns it with the new `updatedAt`. */
     save(board: Board): Promise<Result<Board>>;
     remove(id: string): Promise<Result<void>>;
+    /** Saves a drawing of the board. Desktop asks where; the phone puts it in the vault's `exports/`. Null if cancelled. */
+    exportFile(title: string, kind: BoardExportKind, data: string): Promise<Result<{ path: string } | null>>;
   };
   notes: {
     /** Every note, newest first, with its plain text for searching. */

@@ -29,7 +29,7 @@ The `.AppImage` cannot install an AppArmor profile, so on 24.04 and newer it sta
 
 ## Look and feel
 
-Paroh has two sides: **Mind** (Today, Journal, Habits, Audio logs, Look back) and **Make** (Notepad, Pages, Boards, Planner, Tasks), with one switch at the top to flip between them. Press **Ctrl K** anywhere to jump to a tool, start something, search your journal or change the look. The dock at the bottom only starts new things.
+Paroh has two sides: **Mind** (Today, Journal, Habits, Audio logs, Look back) and **Make** (Notepad, Pages, Boards, Planner, Tasks), with one switch at the top to flip between them. Press **Ctrl K** anywhere to jump to a tool, start something, search your journal or change the look. The dock at the bottom only starts new things (Notepad, Pages and Boards fill the screen, so they hide it).
 
 There are six colour themes (**Forest**, the default, plus Sage for daylight, Ocean, Dusk, Filament and Pixels) and three type styles (**Calm**, Modern and Warm), in the top bar and in **Settings → Appearance**. Surfaces are always solid: no glass, no blur. If you used Paroh 1, Ivory becomes Sage and Midnight becomes Forest.
 
@@ -63,6 +63,23 @@ Pages (Make side) is for documents that grow: plans, class notes, wikis and smal
 - **Covers, favourites, properties and history.** Each page has a tinted cover (or a picture), optional properties, and earlier versions kept about every ten minutes while you write, each with Restore. Pages go to a **Trash** first and can come back.
 
 Each page is `<vault>/pages/<id>.md`, plain Markdown with frontmatter (title, parent, order, tint, properties). Rich blocks use forms other apps read: callouts are `> [!tip]`, toggles are `<details>`, maths is `$…$` and `$$…$$`, tables are GitHub tables, and columns are `<div data-columns>` with Markdown inside. A database in a page is one line, `<div data-database="db-…"></div>`, and its rows live in `<vault>/databases/<id>.json`. Earlier versions of a page are kept in `<vault>/.paroh/pages/<id>.json`.
+
+## Boards
+
+Boards (Make side) are endless paper for plans, flows and messy thinking, like Miro with a bit of Canva.
+
+- **Tools along the top:** select, pan, sticky note, shapes (square, circle, triangle, diamond, hexagon, star, pill, speech bubble), pen, connector, text, frame, mind map, picture, table, chart, comment, vote and timer. Keys: V, H, S, R, P, A, T, F, M, I and C.
+- **Connectors stick to things.** Drag from one shape or note to another and the line follows when either moves. Lines can be straight, curved or elbow, with arrowheads at one end, both or neither, dashed, and labelled (double-click the line).
+- **Mind maps:** press M and click to place the main idea, then Tab adds a branch and Shift+Enter a sibling.
+- **Library on the left:** elements (shapes, lines, stickers, charts, a table, a timer, a checklist, a date stamp), eight templates (Kanban, Flowchart, Mind map, Retro, SWOT, User journey, Weekly plan, Brainstorm), text styles, and uploads. Click to place in the middle, or drag onto the board.
+- **The bar under a selection:** fill and ink colours, bold and text size, shape and line style, align and space evenly, lock, front and back, group (Ctrl G) and ungroup, duplicate and delete. Locked things can't be moved, edited or deleted until you unlock them.
+- **Paper:** Theme (the app's colours), **B&W** (black ink on white) or **Night** (white ink on black), with dots, a grid or plain paper. B&W and Night draw everything in one ink.
+- **Widgets:** charts (bars, line, donut, progress) from numbers you type or from the notes you made each day this week, tables, a countdown timer, numbered comments for yourself, and dot votes on notes and shapes.
+- **Present** turns frames into slides, in reading order (Arrow keys, Esc to stop). With no frames, it shows the whole board.
+- **Export** the whole board or the selection as a PNG picture or an SVG drawing. Fonts and pictures are embedded, so the file looks the same anywhere. On the phone, exports go to `exports/` in your Paroh folder.
+- A minimap in the corner, undo and zoom at the bottom left, pinch and two-finger pan on touch.
+
+Each board is `<vault>/boards/<id>.json`, and its pictures are copied into `<vault>/media/`.
 
 ## Checks
 

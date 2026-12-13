@@ -136,6 +136,17 @@ All channels are invoked from the renderer as `window.paroh.<namespace>.<method>
 | `run` | `(tool, input: NoteToolInput, tone?, model?) => Promise<Result<NoteToolResult>>` | Refused unless `notepad-ai` is on; only the title and lines go to Ollama on loopback |
 | `cancel` | `() => Promise<void>` | Stops the tool that is running |
 
+## `boards`
+
+| Method | Signature | Description |
+|---|---|---|
+| `list` | `() => Promise<Result<BoardSummary[]>>` | Every board, newest first, with boxes for a thumbnail |
+| `load` | `(id) => Promise<Result<Board>>` | |
+| `create` | `(title: string) => Promise<Result<Board>>` | |
+| `save` | `(board: Board) => Promise<Result<Board>>` | Checks every item (kinds, shapes, limits, pictures under `media/`) before writing |
+| `remove` | `(id) => Promise<Result<void>>` | Pictures stay in `media/` |
+| `exportFile` | `(title, kind: 'png' \| 'svg', data: string) => Promise<Result<{ path } \| null>>` | Desktop shows a save dialog; the phone writes to `exports/`. Refuses data that isn't really a PNG or an SVG. Null if cancelled |
+
 ## `pages`
 
 | Method | Signature | Description |

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Paroh 2, part 4 (Boards). Boards get the prototype's layout: tools along
+  the top, a library of elements, templates, text styles and uploads on
+  the left, and a floating bar under the selection. New: eight shapes,
+  connectors that stay stuck to what they join (straight, curved or
+  elbow, with labels), mind maps that grow with Tab, frames, tables,
+  charts (including notes made each day), a timer, comments, dot votes,
+  stickers, align and space evenly, lock, group, a minimap, B&W and Night
+  paper, Present (frames become slides) and Export to PNG or SVG with the
+  fonts and pictures inside. Older boards open unchanged.
+
 - Paroh 2, part 3 (Pages). A Notion-style space on the Make side: nested
   pages in a tree you drag to reorder, favourites, tabs and split view, and
   a Trash. Type `/` for headings, lists, to-dos, toggles, callouts, quotes,

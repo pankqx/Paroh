@@ -9,6 +9,8 @@ export interface AppSettings {
   onboarded?: boolean;
   /** Keyed per feature, never one global AI flag; a missing key means off. */
   aiFeatures?: Record<string, boolean>;
+  /** The Ollama model picked for each job (chat, embed, quick, code); a missing one means Paroh chooses. */
+  aiModels?: Record<string, string>;
   /** Daily reminder, local time `HH:MM`; absent means no reminder. */
   reminderTime?: string;
 }

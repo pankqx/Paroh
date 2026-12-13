@@ -1,3 +1,4 @@
+import type { ModelRole } from '../../shared/localAi';
 import { err, ok, type Result } from '../../shared/types/Result';
 
 /**
@@ -106,6 +107,144 @@ export class OllamaClient {
     }
     return err(last);
   }
+
+  /** Vectors for each text, from an embedding model. Falls back to the older one-at-a-time API. */
+  async embed(model: string, inputs: string[], signal?: AbortSignal): Promise<Result<number[][]>> {
+    const sig = signal ? AbortSignal.any([signal, AbortSignal.timeout(this.timeoutMs)]) : AbortSignal.timeout(this.timeoutMs);
+    const post = (path: string, body: object) => this.fetchImpl(`${this.base}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: sig });
+    try {
+      const res = await post('/api/embed', { model, input: inputs, truncate: true });
+      if (res.ok) {
+        const data = (await res.json().catch(() => null)) as { embeddings?: number[][] } | null;
+        const out = data?.embeddings;
+        return out && out.length === inputs.length && out.every((v) => Array.isArray(v) && v.length > 0) ? ok(out) : err('The embedding model gave an answer Paroh could not read.');
+      }
+      const message = await res.text().catch(() => '');
+      if (res.status !== 404 || /model/i.test(message)) return err(describeOllamaError(res.status, message, model));
+      // Ollama before 0.3 only has /api/embeddings, one text at a time.
+      const out: number[][] = [];
+      for (const prompt of inputs) {
+        const r = await post('/api/embeddings', { model, prompt });
+        if (!r.ok) return err(describeOllamaError(r.status, await r.text().catch(() => ''), model));
+        const d = (await r.json().catch(() => null)) as { embedding?: number[] } | null;
+        if (!d?.embedding?.length) return err('The embedding model gave an answer Paroh could not read.');
+        out.push(d.embedding);
+      }
+      return ok(out);
+    } catch (e) {
+      return err(this.failure(e, signal));
+    }
+  }
+
+  /** A chat reply streamed piece by piece; resolves with the whole text. */
+  async chatStream(req: ChatStreamRequest): Promise<Result<string>> {
+    const signal = req.signal ? AbortSignal.any([req.signal, AbortSignal.timeout(this.timeoutMs)]) : AbortSignal.timeout(this.timeoutMs);
+    const body = (think: boolean) => JSON.stringify({ model: req.model, stream: true, ...(think ? {} : { think: false }), options: { temperature: req.temperature ?? 0.3 }, messages: req.messages });
+    try {
+      let res = await this.fetchImpl(`${this.base}/api/chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body(false), signal });
+      if (res.status === 400) {
+        const message = await res.text().catch(() => '');
+        if (/not found|pull/i.test(message)) return err(describeOllamaError(400, message, req.model));
+        // Older Ollama doesn't know `think`.
+        res = await this.fetchImpl(`${this.base}/api/chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body(true), signal });
+      }
+      if (!res.ok || !res.body) return err(describeOllamaError(res.status, await res.text().catch(() => ''), req.model));
+      let text = '';
+      for await (const part of ndjson(res.body)) {
+        if (typeof part.error === 'string') return err(describeOllamaError(500, JSON.stringify({ error: part.error }), req.model));
+        const piece = (part.message as { content?: string } | undefined)?.content ?? '';
+        if (piece) {
+          text += piece;
+          req.onToken(piece);
+        }
+        if (part.done) break;
+      }
+      return ok(text);
+    } catch (e) {
+      return err(this.failure(e, req.signal));
+    }
+  }
+
+  /** One completion, not a chat. With `suffix`, coder models fill in the gap between prompt and suffix. */
+  async generate(req: GenerateRequest): Promise<Result<string>> {
+    const signal = req.signal ? AbortSignal.any([req.signal, AbortSignal.timeout(this.timeoutMs)]) : AbortSignal.timeout(this.timeoutMs);
+    try {
+      const res = await this.fetchImpl(`${this.base}/api/generate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: req.model, prompt: req.prompt, ...(req.suffix !== undefined ? { suffix: req.suffix } : {}), stream: false, options: { temperature: req.temperature ?? 0.2, num_predict: req.maxTokens ?? 96, ...(req.stop ? { stop: req.stop } : {}) } }),
+        signal,
+      });
+      if (!res.ok) return err(describeOllamaError(res.status, await res.text().catch(() => ''), req.model));
+      const data = (await res.json().catch(() => null)) as { response?: string } | null;
+      return ok(data?.response ?? '');
+    } catch (e) {
+      return err(this.failure(e, req.signal));
+    }
+  }
+
+  private failure(e: unknown, signal?: AbortSignal): string {
+    if (signal?.aborted) return 'Stopped.';
+    if ((e as Error).name === 'TimeoutError') return 'The model took too long. Try something shorter or a smaller model.';
+    return 'Ollama is not running on this computer. Start it with “ollama serve”, or open the Ollama app.';
+  }
+}
+
+export interface ChatMessage {
+  role: 'system' | 'user' | 'assistant';
+  content: string;
+}
+
+export interface ChatStreamRequest {
+  model: string;
+  messages: ChatMessage[];
+  temperature?: number;
+  signal?: AbortSignal;
+  /** Called with each piece of the reply as it arrives. */
+  onToken: (text: string) => void;
+}
+
+export interface GenerateRequest {
+  model: string;
+  prompt: string;
+  /** Text after the cursor: coder models then fill in the middle. */
+  suffix?: string;
+  maxTokens?: number;
+  temperature?: number;
+  stop?: string[];
+  signal?: AbortSignal;
+}
+
+/** Ollama's streaming replies are one JSON object per line; this yields them as they arrive. */
+export async function* ndjson(body: ReadableStream<Uint8Array>): AsyncGenerator<Record<string, unknown>> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (value) buffer += decoder.decode(value, { stream: true });
+    let nl: number;
+    while ((nl = buffer.indexOf('\n')) >= 0) {
+      const line = buffer.slice(0, nl).trim();
+      buffer = buffer.slice(nl + 1);
+      if (line) {
+        try {
+          yield JSON.parse(line) as Record<string, unknown>;
+        } catch {
+          // A broken line is skipped; the next one carries on.
+        }
+      }
+    }
+    if (done) break;
+  }
+  const rest = buffer.trim();
+  if (rest) {
+    try {
+      yield JSON.parse(rest) as Record<string, unknown>;
+    } catch {
+      // Ignore a trailing fragment.
+    }
+  }
 }
 
 export function describeOllamaError(status: number, body: string, model: string): string {
@@ -135,6 +274,23 @@ export function parseJsonReply<T>(text: string): T | null {
       return null;
     }
   }
+}
+
+/** The model for a job: the one picked if installed, otherwise the best installed fit. */
+export function pickModel(models: readonly OllamaModel[], role: ModelRole, wanted?: string | null): string | null {
+  if (role === 'chat') return pickChatModel(models, wanted);
+  if (role === 'embed') {
+    const embed = models.filter((m) => m.embedding);
+    if (wanted && embed.some((m) => m.name === wanted)) return wanted;
+    return embed.find((m) => /^nomic-embed-text/.test(m.name))?.name ?? embed[0]?.name ?? null;
+  }
+  const chat = models.filter((m) => !m.embedding);
+  if (wanted && chat.some((m) => m.name === wanted)) return wanted;
+  const coders = chat.filter((m) => m.coder);
+  const size = (m: OllamaModel) => Number(/:(\d+(?:\.\d+)?)b/i.exec(m.name)?.[1] ?? 99);
+  // Quick suggestions want the smallest coder; code blocks the biggest. Without a coder, the chat model does both.
+  const sorted = [...coders].sort((a, b) => (role === 'quick' ? size(a) - size(b) : size(b) - size(a)));
+  return sorted[0]?.name ?? pickChatModel(models);
 }
 
 /** The model the Notepad uses by default: a general chat model, preferring the one Paroh was tuned with. */

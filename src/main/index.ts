@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { app, BrowserWindow, net, protocol, safeStorage, session, shell } from 'electron';
 import { pathToFileURL } from 'node:url';
 import { readFileSync } from 'node:fs';
@@ -17,7 +18,7 @@ import { registerEntriesIpc } from './ipc/entries.ipc';
 import { registerVaultIpc } from './ipc/vault.ipc';
 import { appImageNeedsNoSandbox } from './linuxSandbox';
 import { ReminderScheduler } from './reminders';
-import { readSettings, resolveVaultPath } from './settings';
+import { readSettings, resolveVaultPath, updateSettings } from './settings';
 import { AudioStore } from './stores/AudioStore';
 import { MediaStore } from './stores/MediaStore';
 import { HabitStore } from './stores/HabitStore';
@@ -30,6 +31,10 @@ import { PageStore } from './stores/PageStore';
 import { DatabaseStore } from './stores/DatabaseStore';
 import { registerPagesIpc, type PageStores } from './ipc/pages.ipc';
 import { LocalAiService } from './ai/LocalAiService';
+import { LocalAiHub } from './ai/LocalAiHub';
+import { MeaningIndex } from './ai/MeaningIndex';
+import { vaultSources } from './ai/vaultSources';
+import { registerLocalAiIpc } from './ipc/localAi.ipc';
 import { broadcastNotesChanged, openQuickNote, registerQuickNote, unregisterQuickNote, wantsQuickNote } from './quickNote';
 import { OllamaClient } from './ai/OllamaClient';
 
@@ -168,8 +173,36 @@ app.whenReady().then(async () => {
       return apiKey ? new CloudAIProvider({ apiKey, baseURL }) : null;
     },
   });
-  const localAi = new LocalAiService(new OllamaClient(), () => aiFeatureEnabled('notepad-ai'));
+  const ollama = new OllamaClient();
+  const localAi = new LocalAiService(ollama, () => aiFeatureEnabled('notepad-ai'));
   registerAiIpc(keys, () => notes, speechModel, localAi);
+  // The search-by-meaning index is app data, kept apart for each vault (named by a hash of its path).
+  const meaning = new MeaningIndex({
+    root: () => join(app.getPath('userData'), 'meaning', createHash('sha256').update(service.root).digest('hex').slice(0, 16)),
+    client: ollama,
+    onStatus: (status) => {
+      for (const win of BrowserWindow.getAllWindows()) win.webContents.send(IPC.localAiIndexChanged, status);
+    },
+  });
+  const hub = new LocalAiHub({
+    client: ollama,
+    index: meaning,
+    sources: vaultSources(() =>
+      service ? { entries: { list: () => service.list(), mtimes: () => service.mtimeSnapshot(), load: (date) => service.load(date) }, notes: stores.notes, pages: stores.pages } : null,
+    ),
+    enabled: aiFeatureEnabled,
+    picked: async () => (await readSettings()).aiModels ?? {},
+    setPicked: async (role, name) => {
+      const models = { ...((await readSettings()).aiModels ?? {}) };
+      if (name) models[role] = name;
+      else delete models[role];
+      await updateSettings({ aiModels: models });
+    },
+    send: (event) => {
+      for (const win of BrowserWindow.getAllWindows()) win.webContents.send(IPC.localAiAskEvent, event);
+    },
+  });
+  registerLocalAiIpc(hub);
 
   registerEntriesIpc(() => service);
   registerDailyIpc(() => stores, broadcastNotesChanged);

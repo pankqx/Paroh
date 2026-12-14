@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Dictation keeps listening while you work on the note. Clicking, typing and
+  Enter behave as usual; each phrase you say is written at the cursor (or in
+  the title, if the cursor is there) as one step Ctrl+Z can undo. A small dot
+  in the margin shows the line the words will land on. Only Esc stops; Space
+  and the symbol keys type normally again.
+
+- Fixed: pressing Enter in the title joined what you typed next onto the
+  start of the note's first line. Enter now starts a fresh first line.
+
+- Fixed: Paroh's icon was missing from the Ubuntu dock and app grid. The
+  package installs 16–512 px icons, and the window sets its own icon.
+
 - In-app updates. Settings → Updates → "Check for new versions" (off until
   you turn it on) asks GitHub Releases for a newer Paroh when it starts and
   every six hours. The top bar says when one is out; Download and Install

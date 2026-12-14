@@ -4,12 +4,12 @@ import { cleanTags, cloneBlocks, newBlock, plainText, wordCount } from '../../..
 import { NOTE_TONES, NOTE_TOOLS, toolInput, type NoteTone, type NoteToolId } from '../../../shared/noteTools';
 import type { Block, BlockType, Note, NoteVersion } from '../../../shared/types/Note';
 import { appendBlocks, prependBlocks } from '../../domain/noteEditing';
-import type { DockAction } from '../../domain/dictation';
+import { CaretDictation, nextListNumber, phraseIntoTitle, type DockAction } from '../../domain/dictation';
 import { transcribeAudio } from '../transcription/transcribe';
 import { AiResultCard, AiToolsPanel, type AiApply, type AiRun } from './AiTools';
 import { BlockEditorView } from './BlockEditorView';
 import type { BlockEditor } from './blockEditor';
-import { DictationBar, dockActionForKey } from './DictationBar';
+import { DictationBar } from './DictationBar';
 import { agoShort, noteMeta } from './format';
 import { LiveDictation, openMicrophone, type DictationState } from './liveDictation';
 import { NoteListPane } from './NoteListPane';
@@ -46,16 +46,20 @@ function readLang(): string {
   }
 }
 
-/** The text the person said in this dictation: lines that are new, or that changed. */
-function spokenLines(before: readonly Block[], after: readonly Block[]): Block[] {
-  const old = new Map(before.map((b) => [b.id, b.text]));
-  return after.filter((b) => b.text.trim() && old.get(b.id) !== b.text).map((b) => ({ ...b }));
-}
-
 /**
  * The Notepad (Make side): quick, voice-first notes. A list on the left, the page in the middle with
  * the dictation bar under it, and the AI tools and Read aloud on the right. Every change saves itself.
  */
+const isFocused = (el: HTMLElement | null) => !!el && document.activeElement === el;
+
+/** Puts the title's cursor at `at` once React has drawn the new title. */
+function caretAfterRender(ref: { current: HTMLTextAreaElement | null }, at: number) {
+  requestAnimationFrame(() => {
+    const el = ref.current;
+    if (el && isFocused(el)) el.setSelectionRange(at, at);
+  });
+}
+
 export function NotepadPage({ openId, onOpen }: Props) {
   const notes = useNotes();
   const { patch: patchList, drop: dropFromList } = notes;
@@ -65,6 +69,7 @@ export function NotepadPage({ openId, onOpen }: Props) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [save, setSave] = useState<SaveState>({ state: 'saved' });
   const [editorType, setEditorType] = useState<BlockType | null>(null);
+  const [focusLine, setFocusLine] = useState<string | null>(null);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [tagDraft, setTagDraft] = useState<string | null>(null);
@@ -77,7 +82,8 @@ export function NotepadPage({ openId, onOpen }: Props) {
   const [live, setLive] = useState<DictationState | null>(null);
   const dictRef = useRef<LiveDictation | null>(null);
   const beforeDictation = useRef<Block[]>([]);
-  const shownBlocks = useRef('');
+  const caretDict = useRef<CaretDictation | null>(null);
+  const titleRef = useRef<HTMLTextAreaElement | null>(null);
   const [language, setLanguage] = useState(readLang);
   const [discardArmed, setDiscardArmed] = useState(false);
   const [dictError, setDictError] = useState<string | null>(null);
@@ -189,12 +195,12 @@ export function NotepadPage({ openId, onOpen }: Props) {
       stopSpeech.current?.();
       const d = dictRef.current;
       dictRef.current = null;
-      // Leaving mid-dictation keeps what was said.
+      // Leaving mid-dictation keeps what was said: the note already has it; the record of the words is added.
       if (d)
-        void d.stop().then(({ blocks, seconds }) => {
+        void d.stop().then(({ phrases, seconds }) => {
           const n = noteRef.current;
-          if (!n) return;
-          void window.paroh.notes.save({ ...n, blocks: blocks.length ? blocks : n.blocks, original: [...n.original, ...spokenLines(beforeDictation.current, blocks)], spokenSeconds: n.spokenSeconds + seconds });
+          if (!n || !phrases.length) return;
+          void window.paroh.notes.save({ ...n, original: [...n.original, ...phrases.map((t) => newBlock('p', t))].slice(-5000), spokenSeconds: n.spokenSeconds + seconds });
         });
     };
   }, []);
@@ -263,18 +269,53 @@ export function NotepadPage({ openId, onOpen }: Props) {
   }
 
   // ---------- dictation ----------
+  // The note stays editable while you dictate. Each finished phrase is written where the cursor is, in
+  // the note or in the title, as one step Ctrl+Z can undo; you can click, type and press Enter as usual.
 
-  const onDictation = useCallback(
-    (s: DictationState) => {
-      setLive(s);
+  const onDictation = useCallback((s: DictationState) => {
+    setLive(s);
+    editorRef.current?.setLive(s.stage === 'listening' && s.hearing ? 'hearing' : s.pending > 0 ? 'writing' : null);
+  }, []);
+
+  const writePhrase = useCallback(
+    (raw: string) => {
       const editor = editorRef.current;
-      const key = JSON.stringify(s.blocks.map((b) => [b.type, b.text, b.checked]));
-      if (key !== shownBlocks.current) {
-        shownBlocks.current = key;
-        editor?.setBlocks(s.blocks);
-        update((n) => ({ ...n, blocks: s.blocks }));
+      const cd = caretDict.current;
+      if (!editor || !cd) return;
+      const title = titleRef.current;
+      if (title && isFocused(titleRef.current)) {
+        const r = phraseIntoTitle(title.value, title.selectionStart ?? title.value.length, raw);
+        update((n) => ({ ...n, title: r.title }));
+        caretAfterRender(titleRef, r.caret);
+        // A spoken break ends the title; the rest of the phrase starts the note.
+        if (r.rest === null) return;
+        editor.openFirstLine();
+        const e = cd.phrase(editor.getBlocks(), editor.insertionPoint(), r.rest);
+        if (e) editor.applyEdit(e);
+        return;
       }
-      editor?.setLive(s.stage === 'listening' && s.hearing ? 'hearing' : s.pending > 0 ? 'writing' : null);
+      const e = cd.phrase(editor.getBlocks(), editor.insertionPoint(), raw);
+      if (e) editor.applyEdit(e);
+    },
+    [update],
+  );
+
+  const writeAction = useCallback(
+    (a: DockAction) => {
+      const editor = editorRef.current;
+      const cd = caretDict.current;
+      if (!editor || !cd) return;
+      if (a.kind === 'undo') return editor.undo();
+      const title = titleRef.current;
+      if (title && isFocused(titleRef.current)) {
+        if (a.kind === 'act') return editor.openFirstLine();
+        const at = title.selectionStart ?? title.value.length;
+        const before = title.value.slice(0, at).replace(/[\s.?!,;:]+$/, '');
+        update((n) => ({ ...n, title: (before + a.value + title.value.slice(at)).slice(0, 200) }));
+        return caretAfterRender(titleRef, before.length + 1);
+      }
+      const e = cd.action(editor.getBlocks(), editor.insertionPoint(), a);
+      if (e) editor.applyEdit(e);
     },
     [update],
   );
@@ -289,14 +330,12 @@ export function NotepadPage({ openId, onOpen }: Props) {
       adopt(r.value);
     }
     const n = noteRef.current!;
-    const editor = editorRef.current;
-    editor?.checkpoint();
-    editor?.setReadOnly(true);
+    editorRef.current?.checkpoint();
     beforeDictation.current = cloneBlocks(n.blocks);
-    shownBlocks.current = '';
+    caretDict.current = new CaretDictation();
     const lang = language;
     const d = new LiveDictation(
-      n.blocks,
+      { phrase: (t) => writePhrase(t), action: (a) => writeAction(a) },
       {
         openMic: () => openMicrophone(pcmTapUrl),
         transcribe: (audio, onLoading) => transcribeAudio(audio, { language: lang, onProgress: (p) => p.stage === 'loading' && onLoading(p.percent) }),
@@ -305,78 +344,65 @@ export function NotepadPage({ openId, onOpen }: Props) {
     );
     dictRef.current = d;
     const r = await d.start();
-    // Space and Enter belong to the dictation now, not to whichever button was clicked last.
-    (document.activeElement as HTMLElement | null)?.blur?.();
     if (!r.ok) {
       dictRef.current = null;
-      editorRef.current?.setReadOnly(false);
+      caretDict.current = null;
       setLive(null);
       setDictError(r.error);
+      return;
     }
-  }, [adopt, language, onDictation]);
+    // Show where the words will go: the cursor you had, or the end of the note.
+    const editor = editorRef.current;
+    if (editor && !isFocused(titleRef.current)) editor.focusAt(editor.insertionPoint());
+  }, [adopt, language, onDictation, writePhrase, writeAction]);
 
   const stopDictation = useCallback(async () => {
     const d = dictRef.current;
     if (!d) return;
-    const { blocks, seconds } = await d.stop();
+    const { phrases, seconds } = await d.stop();
     const problem = d.state().error;
     dictRef.current = null;
-    const editor = editorRef.current;
-    editor?.setLive(null);
-    editor?.setReadOnly(false);
-    const final = blocks.length ? blocks : beforeDictation.current;
-    const said = spokenLines(beforeDictation.current, blocks);
-    editor?.setBlocks(final);
-    // Only time that turned into words makes this a voice note.
-    update((n) => ({ ...n, blocks: final, original: [...n.original, ...said].slice(-5000), spokenSeconds: n.spokenSeconds + (said.length ? seconds : 0) }), true);
+    caretDict.current = null;
+    editorRef.current?.setLive(null);
+    // What you said is kept as said, beside the note you shaped; only time that turned into words counts.
+    const said = phrases.map((t) => newBlock('p', t));
+    update((n) => ({ ...n, original: [...n.original, ...said].slice(-5000), spokenSeconds: n.spokenSeconds + (said.length ? seconds : 0) }), true);
     setLive(null);
     setDictError(problem);
-    editor?.focusEnd();
   }, [update]);
 
   const discardDictation = useCallback(() => {
     if (!discardArmed) {
       setDiscardArmed(true);
       window.setTimeout(() => setDiscardArmed(false), 3000);
-      flash('Press discard again to throw this dictation away');
+      flash('Press discard again to undo everything since you started dictating');
       return;
     }
     setDiscardArmed(false);
     dictRef.current?.cancel();
     dictRef.current = null;
+    caretDict.current = null;
     const editor = editorRef.current;
     editor?.setLive(null);
-    editor?.setReadOnly(false);
-    editor?.setBlocks(beforeDictation.current);
+    // Recorded, so Ctrl+Z brings the dictated text back if this was a mistake.
+    editor?.setBlocks(beforeDictation.current, true);
     update((n) => ({ ...n, blocks: beforeDictation.current }), true);
     setLive(null);
   }, [discardArmed, update]);
 
   const tap = useCallback((a: DockAction) => dictRef.current?.tap(a), []);
 
-  // While dictating, the keyboard is the dock: . , ? ! Enter 1 - [ H Q P Backspace, Space pauses, Esc stops.
+  // While dictating, the keyboard types as usual; Esc stops.
   useEffect(() => {
     if (!live) return;
     const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target as HTMLElement;
-      if (t.closest('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return;
-      const d = dictRef.current;
-      if (!d) return;
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        void stopDictation();
-      } else if (e.key === ' ') {
-        e.preventDefault();
-        const st = d.state().stage;
-        if (st === 'paused') d.resume();
-        else d.pause();
-      } else {
-        const a = dockActionForKey(e.key);
-        if (a && !t.closest('button')) {
-          e.preventDefault();
-          d.tap(a);
-        }
-      }
+      // Esc in the tag field or a menu belongs to them.
+      if (t.closest('input, select, [role="menu"], [role="dialog"]')) return;
+      if (!dictRef.current) return;
+      e.preventDefault();
+      void stopDictation();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -490,10 +516,11 @@ export function NotepadPage({ openId, onOpen }: Props) {
     update((n) => ({ ...n, tags }));
   }
 
+  // Enter in the title starts the note on a fresh first line, rather than joining the words to the line already there.
   const onTitleKey = (e: ReactKeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter') {
+    if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
       e.preventDefault();
-      editorRef.current?.focusStart();
+      editorRef.current?.openFirstLine();
     }
   };
 
@@ -549,7 +576,7 @@ export function NotepadPage({ openId, onOpen }: Props) {
               </div>
             )}
             {shown.archived && <p className="np-archived small muted">This note is archived. It stays out of the list until you unarchive it.</p>}
-            <textarea className="np-title" rows={1} placeholder="Untitled" aria-label="Title" value={shown.title} maxLength={200} onChange={(e) => update((n) => ({ ...n, title: e.target.value.replace(/\n/g, ' ') }))} onKeyDown={onTitleKey} />
+            <textarea ref={titleRef} className="np-title" rows={1} placeholder="Untitled" aria-label="Title" value={shown.title} maxLength={200} onChange={(e) => update((n) => ({ ...n, title: e.target.value.replace(/\n/g, ' ') }))} onKeyDown={onTitleKey} />
             <div className="np-tags" aria-label="Tags">
               {shown.tags.map((t) => (
                 <span key={t} className="np-tag">
@@ -591,7 +618,10 @@ export function NotepadPage({ openId, onOpen }: Props) {
               editorRef={editorRef}
               placeholder="Start typing, or tap the mic and just talk…"
               onChange={(blocks) => update((n) => ({ ...n, blocks }))}
-              onFocusType={setEditorType}
+              onFocusType={(t, id) => {
+                setEditorType(t);
+                setFocusLine(id);
+              }}
             />
             {aiRun && (
               <AiResultCard
@@ -647,7 +677,8 @@ export function NotepadPage({ openId, onOpen }: Props) {
         <DictationBar
           live={live}
           error={dictError}
-          editorType={recording ? null : editorType}
+          editorType={editorType}
+          nextNumber={nextListNumber(shown?.blocks ?? [], focusLine)}
           language={language}
           onLanguage={(l) => {
             setLanguage(l);

@@ -206,3 +206,244 @@ export class DictationDoc {
     }
   }
 }
+
+// ---------- dictating into an editable note, at the cursor ----------
+
+/** Where the next words go: a line and a position in it. */
+export interface Spot {
+  id: string;
+  offset: number;
+}
+
+export interface DictationEdit {
+  blocks: Block[];
+  caret: Spot;
+}
+
+/**
+ * Dictation that writes at the cursor of a note you can keep editing. The editor owns the text; each
+ * finished phrase (and each dock tap) becomes one edit at the cursor, with the same rules as above:
+ * spoken commands, sentence capitals, and a tapped symbol replacing the punctuation the model guessed.
+ */
+export class CaretDictation {
+  /** Where the speech model's own punctuation ended, so a tapped symbol right there replaces it. */
+  private auto: Spot | null = null;
+
+  constructor(private commands = true) {}
+
+  /** One finished phrase. Null when nothing was said. */
+  phrase(blocks: readonly Block[], at: Spot, raw: string): DictationEdit | null {
+    const text = cleanTranscript(raw);
+    if (!text) return null;
+    const w = new Writer(blocks, at, this.auto);
+    let rest = text;
+    if (this.commands) {
+      if (isListType(w.cur.type) && w.cur.text.trim() && w.atEnd() && LEAD_NEXT.test(rest)) {
+        rest = rest.replace(LEAD_NEXT, '');
+        w.act('next');
+      }
+      if (/^\s*heading\b/i.test(rest)) {
+        rest = rest.replace(/^\s*heading\b[\s,:.-]*/i, '');
+        w.act('h');
+      }
+      let last = 0;
+      COMMAND_RE.lastIndex = 0;
+      let m: RegExpExecArray | null;
+      while ((m = COMMAND_RE.exec(rest))) {
+        const a = COMMAND_MAP.get(m[1].toLowerCase().replace(/[\s-]+/g, ' '));
+        w.insert(rest.slice(last, m.index), a?.kind === 'act');
+        if (a?.kind === 'punct') w.punct(a.value);
+        else if (a?.kind === 'act') w.act(a.value);
+        last = m.index + m[0].length;
+        last += /^[\s.,!?;:]*/.exec(rest.slice(last))![0].length;
+      }
+      w.insert(rest.slice(last), false);
+    } else w.insert(rest, false);
+    // A heading is one line: speech after it flows into a new paragraph.
+    if (w.cur.type === 'h' && w.cur.text.trim() && w.atEnd()) w.newLine('p');
+    this.auto = w.auto;
+    return w.done();
+  }
+
+  /** A tap on the dock. Undo is the editor's own, so it isn't handled here. */
+  action(blocks: readonly Block[], at: Spot, a: DockAction): DictationEdit | null {
+    if (a.kind === 'undo') return null;
+    const w = new Writer(blocks, at, this.auto);
+    if (a.kind === 'punct') w.punct(a.value);
+    else w.act(a.value);
+    this.auto = w.auto;
+    return w.done();
+  }
+}
+
+/** One edit at the cursor. Works on a copy; `done()` hands back the new blocks and where the cursor ends up. */
+class Writer {
+  private blocks: Block[];
+  private i: number;
+  private offset: number;
+
+  constructor(
+    blocks: readonly Block[],
+    at: Spot,
+    public auto: Spot | null,
+  ) {
+    this.blocks = blocks.length ? cloneBlocks(blocks) : [newBlock('p')];
+    const i = this.blocks.findIndex((b) => b.id === at.id);
+    this.i = i >= 0 ? i : this.blocks.length - 1;
+    this.offset = i >= 0 ? Math.max(0, Math.min(at.offset, this.blocks[this.i].text.length)) : this.blocks[this.i].text.length;
+  }
+
+  get cur(): Block {
+    return this.blocks[this.i];
+  }
+
+  atEnd(): boolean {
+    return this.offset >= this.cur.text.length;
+  }
+
+  done(): DictationEdit {
+    return { blocks: this.blocks, caret: { id: this.cur.id, offset: this.offset } };
+  }
+
+  insert(raw: string, beforeBreak: boolean): void {
+    let s = raw.replace(/\s+/g, ' ').trim();
+    if (beforeBreak) s = s.replace(/[,;:]+$/, '').trim();
+    if (!s) return;
+    s = s.replace(/\bi\b/g, 'I').replace(/\bi'(m|ve|ll|d)\b/gi, "I'$1");
+    const t = this.cur.text;
+    const before = t.slice(0, this.offset);
+    const after = t.slice(this.offset);
+    const sentenceStart = !before.trim() || /[.?!]\s*$/.test(before) || /\n$/.test(before);
+    if (sentenceStart) s = s[0].toUpperCase() + s.slice(1);
+    else if (SOFT_START.test(s) && !/^I\b/.test(s)) s = s[0].toLowerCase() + s.slice(1);
+    const sep = !before || /\s$/.test(before) || /^[,.?!:;]/.test(s) ? '' : ' ';
+    // Words dropped into the middle of a line keep a space before the text that follows.
+    const tail = after && /^[^\s.,?!:;)\]]/.test(after) ? ' ' : '';
+    this.cur.text = before + sep + s + tail + after;
+    this.offset = (before + sep + s).length;
+    this.auto = /[.?!,;:]$/.test(s) ? { id: this.cur.id, offset: this.offset } : null;
+  }
+
+  punct(p: string): void {
+    // At the start of an empty line, the symbol belongs to the end of the line before.
+    if (!this.cur.text.slice(0, this.offset).trim() && this.i > 0) {
+      const prev = this.blocks[this.i - 1];
+      prev.text = withPunct(prev.text.replace(/\s+$/, ''), p, this.auto?.id === prev.id);
+      this.auto = null;
+      return;
+    }
+    const t = this.cur.text;
+    const before = t.slice(0, this.offset).replace(/\s+$/, '');
+    const after = t.slice(this.offset).replace(/^\s+/, '');
+    const replaced = withPunct(before, p, this.auto?.id === this.cur.id && this.auto.offset === this.offset);
+    const tail = after && /^[^.,?!:;)\]]/.test(after) ? ' ' : '';
+    this.cur.text = replaced + tail + after;
+    this.offset = replaced.length;
+    this.auto = null;
+  }
+
+  act(name: 'line' | 'para' | 'next' | 'ol' | 'ul' | 'todo' | 'h' | 'quote'): void {
+    const cur = this.cur;
+    const empty = !cur.text.trim();
+    this.auto = null;
+    switch (name) {
+      case 'line':
+        if (isListType(cur.type)) {
+          if (!empty) this.split(cur.type);
+        } else if (!empty) {
+          const before = cur.text.slice(0, this.offset).replace(/\s+$/, '');
+          cur.text = `${before}\n${cur.text.slice(this.offset).replace(/^\s+/, '')}`;
+          this.offset = before.length + 1;
+        }
+        break;
+      case 'para':
+        if (empty) {
+          cur.type = 'p';
+          delete cur.checked;
+        } else this.split('p');
+        break;
+      case 'next':
+        if (!empty) this.split(isListType(cur.type) ? cur.type : 'p');
+        break;
+      default:
+        if (empty) {
+          cur.type = name;
+          if (name === 'todo') cur.checked = false;
+          else delete cur.checked;
+        } else this.split(name);
+    }
+  }
+
+  /** A new line of `type` after this one, at the end of the note's current line. */
+  newLine(type: BlockType): void {
+    this.offset = this.cur.text.length;
+    this.split(type);
+  }
+
+  /** Cuts the line at the cursor: the text after it moves to a new line of `type`, and the cursor with it. */
+  private split(type: BlockType): void {
+    const cur = this.cur;
+    const before = cur.text.slice(0, this.offset).replace(/\s+$/, '');
+    const after = cur.text.slice(this.offset).replace(/^\s+/, '');
+    cur.text = before;
+    const next = newBlock(type, after);
+    this.blocks.splice(this.i + 1, 0, next);
+    this.i += 1;
+    this.offset = 0;
+  }
+}
+
+function withPunct(text: string, p: string, replaceGuess: boolean): string {
+  // The newest choice wins over the model's guess or a doubled tap, rather than stacking "demo.,".
+  if (replaceGuess || /[.?!,;:]$/.test(text)) return text.replace(/[.?!,;:]+$/, '') + p;
+  return text + p;
+}
+
+/** The number a numbered item at `id` would get, for the dock's `1.` key. */
+export function nextListNumber(blocks: readonly Block[], id: string | null): number {
+  const i = id ? blocks.findIndex((b) => b.id === id) : blocks.length - 1;
+  if (i < 0) return 1;
+  let n = 0;
+  for (let j = i; j >= 0 && blocks[j].type === 'ol'; j--) n++;
+  return blocks[i].type === 'ol' && !blocks[i].text.trim() ? n : n + 1;
+}
+
+/**
+ * A phrase said while the cursor is in the title. Words and punctuation go into the title; a spoken
+ * break ("new line", "bullet point"…) ends the title, and whatever was said after it belongs to the note.
+ */
+export function phraseIntoTitle(title: string, at: number, raw: string, commands = true): { title: string; caret: number; rest: string | null } {
+  const text = cleanTranscript(raw);
+  if (!text) return { title, caret: at, rest: null };
+  let before = title.slice(0, at);
+  const after = title.slice(at);
+  const add = (words: string) => {
+    let s = words.replace(/\s+/g, ' ').trim();
+    if (!s) return;
+    if (!before.trim()) s = s[0].toUpperCase() + s.slice(1);
+    else if (SOFT_START.test(s) && !/^I\b/.test(s)) s = s[0].toLowerCase() + s.slice(1);
+    before += (!before || /\s$/.test(before) || /^[,.?!:;]/.test(s) ? '' : ' ') + s;
+  };
+  let rest: string | null = null;
+  if (commands) {
+    let last = 0;
+    COMMAND_RE.lastIndex = 0;
+    let m: RegExpExecArray | null;
+    while ((m = COMMAND_RE.exec(text))) {
+      const a = COMMAND_MAP.get(m[1].toLowerCase().replace(/[\s-]+/g, ' '));
+      add(text.slice(last, m.index));
+      if (a?.kind === 'act') {
+        rest = text.slice(m.index);
+        break;
+      }
+      if (a?.kind === 'punct') before = withPunct(before.replace(/\s+$/, ''), a.value, false);
+      last = m.index + m[0].length;
+      last += /^[\s.,!?;:]*/.exec(text.slice(last))![0].length;
+    }
+    if (rest === null) add(text.slice(last));
+  } else add(text);
+  // A title is one line; trailing full stops read oddly there, so the model's guess at the end is dropped.
+  if (!after) before = before.replace(/(?<![.?!])\.$/, '');
+  const tail = after && /^[^\s.,?!:;]/.test(after) ? ' ' : '';
+  return { title: (before + tail + after).slice(0, 200), caret: Math.min(200, before.length), rest };
+}

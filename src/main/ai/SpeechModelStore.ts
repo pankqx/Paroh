@@ -103,7 +103,11 @@ export class SpeechModelStore {
           }
         });
         await pipeline(counted, createWriteStream(`${target}.part`));
-        const expected = Number(res.headers.get('content-length'));
+        // Content-Length counts the bytes as sent. A compressed response (GitHub gzips text files such as the word
+        // lists) arrives unpacked and larger, so the length only means something when nothing was compressed;
+        // those files are covered by their checksum below instead.
+        const encoding = (res.headers.get('content-encoding') ?? 'identity').trim().toLowerCase();
+        const expected = encoding === 'identity' ? Number(res.headers.get('content-length')) : 0;
         if (expected && (await stat(`${target}.part`)).size !== expected) throw new Error(`${file.path} arrived incomplete`);
         // Files from outside the model's repository are checked against the checksum Paroh ships with.
         if ('sha256' in file && file.sha256) {

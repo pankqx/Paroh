@@ -8,6 +8,12 @@
   in the margin shows the line the words will land on. Only Esc stops; Space
   and the symbol keys type normally again.
 
+- Faster. Paroh opens in about half the time (a shorter opening screen),
+  rooms appear without the long rise, and the lists behind the Notepad and
+  Pages are kept in memory: only notes and pages that changed on disk are
+  read again. With 600 notes and 300 pages, opening Pages went from about
+  400 ms of reading to under 50 ms.
+
 - Fixed: pressing Enter in the title joined what you typed next onto the
   start of the note's first line. Enter now starts a fresh first line.
 

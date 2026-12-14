@@ -93,7 +93,8 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [navOpen]);
 
-  // The splash stays for a beat even when the vault opens instantly, so the opening never flickers.
+  // The splash stays for a short beat even when the vault opens instantly, so the opening never flickers;
+  // short, because it is seen every time Paroh opens.
   const [splashDone, setSplashDone] = useState(false);
   useEffect(() => {
     void window.paroh.settings.get().then((s) => setOnboarded(s.onboarded));
@@ -149,9 +150,9 @@ export function App() {
                   <motion.div
                     key={view.name === 'editor' ? `editor:${view.date}` : view.name}
                     className={view.name === 'notepad' || view.name === 'pages' ? 'view view-fill' : 'view'}
-                    initial={{ opacity: 0, y: 10 }}
+                    initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+                    transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                   >
                     {view.name === 'canvas' && (
                       <>
@@ -198,7 +199,7 @@ export function App() {
   );
 }
 
-const SPLASH_MIN_MS = 1400;
+const SPLASH_MIN_MS = 650;
 
 /** "Mind / Today", "Make / Boards", or just "Home". */
 function crumbFor(view: View, today: string): string {

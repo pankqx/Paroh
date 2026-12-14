@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- In-app updates. Settings → Updates → "Check for new versions" (off until
+  you turn it on) asks GitHub Releases for a newer Paroh when it starts and
+  every six hours. The top bar says when one is out; Download and Install
+  and restart each wait for a click. On Ubuntu the `.deb` installs through
+  the system password prompt; copies from the Snap Store or Microsoft Store
+  are left to the store. A Release workflow turns a `v*` tag into a draft
+  release with the Ubuntu and Windows installers.
+
 - Fixed: "Get the voice" stopped with "misaki/us_gold.json arrived
   incomplete". GitHub sends the word lists compressed, and the size check
   compared the unpacked file with the compressed size. Compressed downloads

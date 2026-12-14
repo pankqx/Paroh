@@ -27,6 +27,8 @@ One `.deb` installs on all three LTS releases. It is built on Ubuntu 22.04 (so i
 
 The `.AppImage` cannot install an AppArmor profile, so on 24.04 and newer it starts without Chromium's process sandbox (context isolation stays on). Prefer the `.deb` there.
 
+**Updates.** Turn on **Settings → Updates → Check for new versions** and Paroh asks this repository's GitHub Releases for a newer version when it starts and every six hours. Nothing about you or your notes is sent. When one is out, the top bar says so; **Download** fetches it (checked against its SHA-512), and **Install and restart** installs it: the `.deb` through Ubuntu's password prompt, the AppImage by replacing its own file, Windows through its installer. Copies from the Snap Store or the Microsoft Store are updated by the store instead. Making a release is in `docs/release-plan.md`.
+
 Spellcheck works offline. Paroh ships British and American English dictionaries (American on US systems, British everywhere else) and puts them where Chromium looks, so Chromium never downloads a dictionary from Google. See `assets/dictionaries/README.md` for where they come from and their licence.
 
 ## Look and feel

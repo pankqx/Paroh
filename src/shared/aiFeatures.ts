@@ -53,6 +53,9 @@ export const AI_FEATURES: readonly AiFeature[] = [
   },
 ];
 
+/** The switches that use Ollama; the choice of models shows when any of them is on. */
+export const OLLAMA_FEATURES: readonly AiFeatureId[] = ['notepad-ai', 'ask-notes', 'code-help', 'board-ai'];
+
 export function isAiFeatureId(id: unknown): id is AiFeatureId {
   return AI_FEATURES.some((f) => f.id === id);
 }

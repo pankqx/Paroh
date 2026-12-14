@@ -39,6 +39,7 @@ import { PagesPage } from '../../src/renderer/features/pages/PagesPage';
 import { DatabaseView } from '../../src/renderer/features/pages/database/DatabaseView';
 import { TopBar } from '../../src/renderer/app/TopBar';
 import { RoomSettings } from '../../src/renderer/app/RoomSettings';
+import { CameraDialog } from '../../src/renderer/components/CameraDialog';
 import { CommandPalette } from '../../src/renderer/app/CommandPalette';
 import { Dock } from '../../src/renderer/app/Dock';
 import { SectionTabs } from '../../src/renderer/app/SectionTabs';
@@ -347,9 +348,12 @@ async function violations(ui: ReactElement, hostTag: 'main' | 'div' = 'main', pr
     await act(async () => {});
   }
   // A step that should have opened something (a menu, a popover) really did.
-  if (expectShown && !host.querySelector(expectShown)) throw new Error(`${expectShown} did not appear`);
+  const shown = expectShown ? (host.querySelector(expectShown) ?? document.querySelector(expectShown)) : null;
+  if (expectShown && !shown) throw new Error(`${expectShown} did not appear`);
+  // A dialog drawn on the body (a portal, like the camera) is checked where it is.
+  const scope = shown && !host.contains(shown) ? ((shown.closest('body > *') as HTMLElement | null) ?? host) : host;
   // Colour contrast needs real layout, which jsdom does not have.
-  const result = await axe.run(host, { rules: { 'color-contrast': { enabled: false } } });
+  const result = await axe.run(scope, { rules: { 'color-contrast': { enabled: false } } });
   act(() => root.unmount());
   host.remove();
   return result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
@@ -440,6 +444,12 @@ describe('accessibility (axe-core)', () => {
     }
     aiFeatures = { transcription: true, 'read-aloud': true, 'notepad-ai': true };
     expect(await violations(<RoomSettings room="notepad" label="Notepad" focus="transcription" anchor={gear} onClose={noop} onOpenAll={noop} />, 'div', undefined, '.room-settings-models')).toEqual([]);
+  });
+
+  it('the camera has no violations, even when there is no camera to open', async () => {
+    const noop = () => {};
+    expect(await violations(<CameraDialog onCapture={noop} onClose={noop} />, 'div', undefined, '.cam')).toEqual([]);
+    expect(await violations(<CameraDialog onCapture={noop} onClose={noop} allowVideo={false} />, 'div', undefined, '.cam')).toEqual([]);
   });
 
   it('the phone layout has no violations: settings, onboarding, audio logs, sidebar', async () => {

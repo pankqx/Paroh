@@ -147,12 +147,14 @@ app.whenReady().then(async () => {
     session.defaultSession.setSpellCheckerDictionaryDownloadURL(NO_DOWNLOADS);
     session.defaultSession.setSpellCheckerLanguages([spellLanguage(app.getPreferredSystemLanguages())]);
   }
-  // The microphone (for Audio Logs and dictation) and writing to the clipboard (Copy in the Notepad) are the
-  // only permissions the app ever grants, and only to its own pages.
+  // The microphone (Audio Logs, dictation), the camera (taking a photo or video into a page, note, day or
+  // board) and writing to the clipboard (Copy in the Notepad) are the only permissions the app ever grants,
+  // and only to its own pages. The page asks for them only when you press record or open the camera.
   session.defaultSession.setPermissionRequestHandler((wc, permission, callback, details) => {
     const own = wc.getURL().startsWith('file://') || (process.env.ELECTRON_RENDERER_URL && wc.getURL().startsWith(process.env.ELECTRON_RENDERER_URL));
-    const audioOnly = permission === 'media' && (details as { mediaTypes?: string[] }).mediaTypes?.every((t) => t === 'audio') !== false;
-    callback(Boolean(own) && (audioOnly || permission === 'clipboard-sanitized-write'));
+    const types = (details as { mediaTypes?: string[] }).mediaTypes ?? [];
+    const camOrMic = permission === 'media' && types.every((t) => t === 'audio' || t === 'video');
+    callback(Boolean(own) && (camOrMic || permission === 'clipboard-sanitized-write'));
   });
   session.defaultSession.setPermissionCheckHandler((_wc, permission) => permission === 'media' || permission === 'clipboard-sanitized-write');
 

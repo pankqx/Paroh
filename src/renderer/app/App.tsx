@@ -1,5 +1,5 @@
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toEntryDate } from '../domain/dates';
 import { AllEntriesPage } from '../features/all-entries/AllEntriesPage';
 import { AudioLogsPage } from '../features/audio-logs/AudioLogsPage';
@@ -29,6 +29,8 @@ import { sideOf, tool, toolOf, toolsOn, type Side } from './navigation';
 import { RecorderProvider, useRecorder } from './RecorderContext';
 import { SectionTabs } from './SectionTabs';
 import { Sidebar } from './Sidebar';
+import { RoomSettings } from './RoomSettings';
+import { OPEN_ROOM_SETTINGS, type OpenRoomSettingsDetail } from './roomSettings';
 import { Splash } from './Splash';
 import { TopBar } from './TopBar';
 
@@ -68,6 +70,15 @@ export function App() {
   // Which side the rail shows while Home or Settings (which belong to neither) is open.
   const [restSide, setRestSide] = useState<Side>('mind');
   const [paletteOpen, setPaletteOpen] = useState(false);
+  // The gear's panel: this room's settings. Opened from the top bar, or by a room ("Set up dictation").
+  const [roomSettings, setRoomSettings] = useState<OpenRoomSettingsDetail | null>(null);
+  const gearRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const open = (e: Event) => setRoomSettings((e as CustomEvent<OpenRoomSettingsDetail>).detail ?? {});
+    window.addEventListener(OPEN_ROOM_SETTINGS, open);
+    return () => window.removeEventListener(OPEN_ROOM_SETTINGS, open);
+  }, []);
+  const closeRoomSettings = useCallback(() => setRoomSettings(null), []);
 
   // Ctrl/Cmd+K opens the command palette from anywhere.
   useEffect(() => {
@@ -106,6 +117,7 @@ export function App() {
     (next) => {
       setView(next);
       setNavOpen(false);
+      setRoomSettings(null);
       const s = sideOf(next, today);
       if (s) setRestSide(s);
       if (next.name !== 'editor') void refresh();
@@ -113,6 +125,7 @@ export function App() {
     [refresh, today],
   );
   const side: Side = sideOf(view, today) ?? restSide;
+  const room = toolOf(view, today);
   // Flipping the switch on a Mind or Make page opens the other side's first tool; on Home it only flips the rail.
   const switchSide = useCallback(
     (next: Side) => {
@@ -143,7 +156,24 @@ export function App() {
               {navOpen && <div className="nav-backdrop" aria-hidden="true" onClick={() => setNavOpen(false)} />}
               <Sidebar view={view} today={today} vaultPath={vault.path} onNavigate={navigate} onChooseVault={vault.choose} side={side} />
               <div className="app-body">
-                <TopBar side={side} crumb={crumbFor(view, today)} navOpen={navOpen} onMenu={() => setNavOpen((o) => !o)} onSide={switchSide} onOpenPalette={() => setPaletteOpen(true)} onOpenSettings={() => navigate({ name: 'settings' })} />
+                <TopBar
+                  side={side}
+                  crumb={crumbFor(view, today)}
+                  navOpen={navOpen}
+                  onMenu={() => setNavOpen((o) => !o)}
+                  onSide={switchSide}
+                  onOpenPalette={() => setPaletteOpen(true)}
+                  onOpenSettings={() => navigate({ name: 'settings' })}
+                  onOpenNotepad={() => navigate({ name: 'notepad' })}
+                  notepadOpen={view.name === 'notepad'}
+                  onRoomSettings={room === 'settings' ? undefined : () => setRoomSettings((o) => (o ? null : {}))}
+                  roomSettingsOpen={roomSettings !== null}
+                  roomLabel={tool(room).label}
+                  gearRef={gearRef}
+                />
+                {roomSettings && room !== 'settings' && (
+                  <RoomSettings room={room} label={tool(room).label} focus={roomSettings.focus} anchor={gearRef} onClose={closeRoomSettings} onOpenAll={() => navigate({ name: 'settings' })} />
+                )}
                 <main className="app-main">
                   <SectionTabs view={view} today={today} onNavigate={navigate} />
                   {/* Each screen rises into place, so a change of room is felt, not just seen. */}

@@ -19,6 +19,7 @@ import { registerVaultIpc } from './ipc/vault.ipc';
 import { appImageNeedsNoSandbox } from './linuxSandbox';
 import { installDictionaries, NO_DOWNLOADS, spellLanguage } from './spellcheck';
 import { UpdateService, type Updater } from './updates';
+import { windowIcon } from './windowIcon';
 import { registerUpdatesIpc } from './ipc/updates.ipc';
 import { ReminderScheduler } from './reminders';
 import { readSettings, resolveVaultPath, updateSettings } from './settings';
@@ -86,6 +87,7 @@ function createWindow(): void {
     minWidth: 960,
     minHeight: 640,
     title: 'Paroh',
+    ...windowIcon(),
     // Forest, the default palette, so the window never flashes white before the first paint.
     backgroundColor: '#0F3B2D',
     // Hides the default File/Edit/View bar on Windows and Linux; Alt still reveals it.

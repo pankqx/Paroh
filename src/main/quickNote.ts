@@ -1,5 +1,6 @@
 import { BrowserWindow, globalShortcut, ipcMain, screen } from 'electron';
 import { IPC } from '../shared/ipc-contract';
+import { windowIcon } from './windowIcon';
 
 /**
  * The floating quick note: Ctrl+Alt+N from anywhere on the desktop, or `paroh --quick-note` (which
@@ -34,6 +35,7 @@ export function openQuickNote(preload: string, rendererUrl: string | undefined, 
     x: Math.round(area.x + area.width - width - 32),
     y: Math.round(area.y + 48),
     title: 'Quick note — Paroh',
+    ...windowIcon(),
     backgroundColor: '#0F3B2D',
     frame: false,
     alwaysOnTop: true,

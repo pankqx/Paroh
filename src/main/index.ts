@@ -74,6 +74,12 @@ async function openVault(path: string): Promise<void> {
   stores = { habits: new HabitStore(next), tasks: new TaskStore(next.fs), audio: new AudioStore(next), horizons: new HorizonStore(next.fs), media: new MediaStore(next.fs), boards: new BoardStore(next.fs), planner: new PlannerStore(next.fs), notes: new NoteStore(next.fs), pages: new PageStore(next.fs), databases: new DatabaseStore(next.fs) };
   await stores.audio.syncTranscriptIndex();
   previous?.close();
+  // Read the notes and pages once, shortly after the window is up, so opening the Notepad or Pages is quick.
+  const warm = stores;
+  setTimeout(() => {
+    if (stores !== warm) return;
+    void warm.notes.list().then(() => warm.pages.list());
+  }, 1500);
 }
 
 let mainWindow: BrowserWindow | null = null;

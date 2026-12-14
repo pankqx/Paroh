@@ -4,6 +4,7 @@ import { err, ok, type Result } from '../../shared/types/Result';
 import { PAGE_TINTS, PROPERTY_TYPES, type Page, type PageInput, type PageProperty, type PageSummary, type PageTint, type PageVersion } from '../../shared/types/Page';
 import { extractWikilinkTargets } from '../../shared/wikilinks';
 import { readJsonFile, writeJsonFile } from '../vault/jsonFile';
+import { FolderCache } from './FolderCache';
 
 const DIR = 'pages';
 const SIDE_DIR = '.paroh/pages';
@@ -26,13 +27,18 @@ interface Sidecar {
  * has to send it, and a restore always keeps the version it replaces.
  */
 export class PageStore {
+  /** Pages as last read, so opening Pages (and each page's backlinks) only reads pages that changed. */
+  private cache: FolderCache<Page>;
+
   constructor(
     private fs: VaultFs,
     private now: () => Date = () => new Date(),
-  ) {}
+  ) {
+    this.cache = new FolderCache(fs, DIR);
+  }
 
   async list(): Promise<Result<PageSummary[]>> {
-    return attempt(async () => (await this.readAll()).map(summary).sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt)));
+    return attempt(async () => (await this.readAll()).map(summaryOf).sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt)));
   }
 
   load(id: string): Promise<Result<Page>> {
@@ -159,6 +165,7 @@ export class PageStore {
       if (!page) return;
       if (!page.trashedAt) throw new Error('Move the page to the trash first');
       for (const p of withDescendants(all, id)) {
+        this.cache.forget(`${p.id}.md`);
         await this.fs.remove(this.path(p.id));
         await this.fs.remove(this.sidePath(p.id));
       }
@@ -219,25 +226,12 @@ export class PageStore {
     return joinPath(SIDE_DIR, `${id}.json`);
   }
 
-  private async readAll(): Promise<Page[]> {
-    let names: string[];
-    try {
-      names = await this.fs.list(DIR);
-    } catch (e) {
-      if (isNotFound(e)) return [];
-      throw e;
-    }
-    const pages: Page[] = [];
-    for (const name of names) {
-      const id = name.replace(/\.md$/, '');
-      if (!name.endsWith('.md') || !ID_RE.test(id)) continue;
-      try {
-        pages.push(await this.read(id, false));
-      } catch {
-        // An unreadable page shouldn't hide the rest; opening it explains what is wrong.
-      }
-    }
-    return pages;
+  /** Every page without its history. An unreadable page is left out rather than hiding the rest; opening it explains what is wrong. */
+  private readAll(): Promise<Page[]> {
+    return this.cache.all(
+      (name) => name.endsWith('.md') && ID_RE.test(name.slice(0, -3)),
+      (name) => this.read(name.slice(0, -3), false),
+    );
   }
 
   private async read(id: string, withHistory: boolean): Promise<Page> {
@@ -256,6 +250,7 @@ export class PageStore {
   }
 
   private async write(page: Page, history: PageVersion[]): Promise<void> {
+    this.cache.forget(`${page.id}.md`);
     await this.fs.mkdir(DIR);
     await writeJsonFile(this.fs, this.sidePath(page.id), { schema_version: 1, history } satisfies Sidecar);
     const text = serializePage(page);
@@ -265,6 +260,7 @@ export class PageStore {
   /** Changes frontmatter only (tree, favourite, trash); the body and `updated` stay as they were. */
   private async writeMeta(page: Page, patch: Partial<Pick<Page, 'parent' | 'order' | 'favourite' | 'trashedAt'>>): Promise<void> {
     const text = serializePage({ ...page, ...patch });
+    this.cache.forget(`${page.id}.md`);
     await this.fs.writeTextAtomic(this.path(page.id), text, (written) => (written === text ? null : 'The page did not read back the same'));
   }
 
@@ -336,6 +332,14 @@ export function parsePage(id: string, text: string): Page {
     body: body.replace(/\s+$/, ''),
     history: [],
   };
+}
+
+/** Cached pages are shared, never changed in place, so each one's summary is worked out once. */
+const summaries = new WeakMap<Page, PageSummary>();
+function summaryOf(p: Page): PageSummary {
+  let s = summaries.get(p);
+  if (!s) summaries.set(p, (s = summary(p)));
+  return s;
 }
 
 function summary(p: Page): PageSummary {

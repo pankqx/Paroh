@@ -5,6 +5,7 @@ import { blocksToMarkdown, markdownToBlocks } from '../../shared/noteMarkdown';
 import { err, ok, type Result } from '../../shared/types/Result';
 import type { Block, Note, NoteAiSummary, NoteInput, NoteListItem, NoteVersion } from '../../shared/types/Note';
 import { readJsonFile, writeJsonFile } from '../vault/jsonFile';
+import { FolderCache } from './FolderCache';
 
 const DIR = 'notes';
 const SIDE_DIR = '.paroh/notes';
@@ -26,30 +27,20 @@ interface Sidecar {
  * any editor; the original dictation and earlier versions in `.paroh/notes/`.
  */
 export class NoteStore {
+  /** The list as last read, so opening the Notepad or Pages only reads notes that changed. */
+  private cache: FolderCache<NoteListItem>;
+
   constructor(
     private fs: VaultFs,
     private now: () => Date = () => new Date(),
-  ) {}
+  ) {
+    this.cache = new FolderCache(fs, DIR);
+  }
 
   async list(): Promise<Result<NoteListItem[]>> {
     return attempt(async () => {
-      let names: string[] = [];
-      try {
-        names = await this.fs.list(DIR);
-      } catch (e) {
-        if (isNotFound(e)) return [];
-        throw e;
-      }
-      const items: NoteListItem[] = [];
-      for (const name of names) {
-        const id = name.replace(/\.md$/, '');
-        if (!name.endsWith('.md') || !ID_RE.test(id)) continue;
-        try {
-          items.push(listItem(await this.readNote(id, false)));
-        } catch {
-          // One unreadable note shouldn't hide the others; opening it reports the problem.
-        }
-      }
+      // One unreadable note is left out rather than hiding the others; opening it reports the problem.
+      const items = await this.cache.all(isNoteFile, async (name) => listItem(await this.readNote(name.slice(0, -3), false)));
       return items.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
     });
   }
@@ -112,6 +103,7 @@ export class NoteStore {
   remove(id: string): Promise<Result<void>> {
     if (!ID_RE.test(id)) return Promise.resolve(err('That note does not exist'));
     return this.queued(async () => {
+      this.cache.forget(`${id}.md`);
       await this.fs.remove(this.path(id));
       await this.fs.remove(this.sidePath(id));
     });
@@ -135,6 +127,7 @@ export class NoteStore {
   }
 
   private async write(note: Note): Promise<void> {
+    this.cache.forget(`${note.id}.md`);
     await this.fs.mkdir(DIR);
     const side: Sidecar = { schema_version: 1, original: note.original, history: note.history, ...(note.summary ? { summary: note.summary } : {}) };
     // The sidecar first: if Paroh stops between the two writes, the Markdown still holds the older text, never newer text without its history.
@@ -221,6 +214,10 @@ export function parseNote(id: string, text: string): Note {
     original: [],
     history: [],
   };
+}
+
+function isNoteFile(name: string): boolean {
+  return name.endsWith('.md') && ID_RE.test(name.slice(0, -3));
 }
 
 function listItem(note: Note): NoteListItem {

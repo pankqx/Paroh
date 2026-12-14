@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Fixed: "Get the voice" stopped with "misaki/us_gold.json arrived
+  incomplete". GitHub sends the word lists compressed, and the size check
+  compared the unpacked file with the compressed size. Compressed downloads
+  are now checked by their SHA-256 only.
+
 - Spellcheck no longer contacts Google. On Linux, Chromium used to download
   its spelling dictionary from Google the first time you typed. Paroh now
   ships British and American English (about 450 KB each, MPL 1.1),

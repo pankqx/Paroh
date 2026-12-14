@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SpeechModelStore } from '../../../src/main/ai/SpeechModelStore';
 import { SPEECH_MODEL, type SpeechModelStatus } from '../../../src/shared/speechModel';
 import { createHash } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import type { ModelSpec } from '../../../src/shared/voiceModel';
 
 let root: string;
@@ -26,7 +27,13 @@ beforeEach(async () => {
       res.writeHead(404).end();
       return;
     }
-    const body = Buffer.from(`contents of ${file}`);
+    const body = Buffer.from(`contents of ${file}`.repeat(file.includes('gz') ? 500 : 1));
+    // Like raw.githubusercontent.com: text sent gzipped, with Content-Length counting the compressed bytes.
+    if (file.includes('gz')) {
+      const packed = gzipSync(body);
+      res.writeHead(200, { 'content-encoding': 'gzip', 'content-length': packed.length }).end(packed);
+      return;
+    }
     res.writeHead(200, { 'content-length': body.length }).end(body);
   });
   await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
@@ -101,5 +108,19 @@ describe('SpeechModelStore', () => {
     expect(r.ok).toBe(false);
     expect(!r.ok && r.error).toBe('Could not download the voice: misaki/us_gold.json did not match its checksum');
     expect(await tampered.status()).toEqual({ state: 'missing' });
+  });
+
+  it('accepts files sent compressed, which arrive bigger than their Content-Length', async () => {
+    const text = 'contents of other/gz/us_gold.json'.repeat(500);
+    const spec: ModelSpec = {
+      id: 'test/voice',
+      revision: 'main',
+      approxMegabytes: 1,
+      label: 'voice',
+      files: [{ path: 'misaki/us_gold.json', required: true, url: `${host}/other/gz/us_gold.json`, sha256: createHash('sha256').update(text).digest('hex') }],
+    };
+    const store = new SpeechModelStore({ root, fetch, host, model: spec });
+    expect(await store.download()).toEqual({ ok: true, value: undefined });
+    expect(await readFile(join(store.dir, 'misaki', 'us_gold.json'), 'utf8')).toBe(text);
   });
 });

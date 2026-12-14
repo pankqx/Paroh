@@ -1,9 +1,11 @@
+import { isMediaPath } from './media';
 import { newBlock, olNumber } from './noteBlocks';
 import type { Block, BlockType } from './types/Note';
 
 /**
  * A note's body as plain Markdown, and back. The format is deliberately small: paragraphs, `##` headings,
- * numbered and bulleted lists, `- [ ]` checkboxes and `>` quotes. Text the AI wrote starts with `✦ ` after
+ * numbered and bulleted lists, `- [ ]` checkboxes, `>` quotes and photos or videos as `![caption](media/…)`
+ * on a line of their own. Text the AI wrote starts with `✦ ` after
  * its list marker, so the file itself says which lines came from the model.
  *
  * Anything a person writes in another editor still opens: other Markdown becomes plain paragraphs.
@@ -11,7 +13,9 @@ import type { Block, BlockType } from './types/Note';
 
 const AI = '✦ ';
 /** Starts that would read as structure if a paragraph line began with them. */
-const STRUCTURE_RE = /^\s{0,3}(#{1,6}\s|>|[-*+]\s|\d+[.)]\s)|^(\\|✦ )/;
+const STRUCTURE_RE = /^\s{0,3}(#{1,6}\s|>|[-*+]\s|\d+[.)]\s)|^(\\|✦ )|^!\[/;
+/** A photo or video line: `![caption](media/notes/…/file.jpg)`. */
+const MEDIA_RE = /^!\[([^\]\n]*)\]\((media\/[^)\s]+)\)\s*$/;
 const CHECKBOX_RE = /^\[( |x|X)\]\s/;
 
 function escapeText(text: string, inList: boolean): string {
@@ -50,6 +54,10 @@ export function blocksToMarkdown(blocks: readonly Block[]): string {
       }
       case 'quote':
         lines.forEach((line, n) => out.push(`> ${n === 0 ? lineText({ ...b, text: line }, false) : line}`.trimEnd()));
+        break;
+      case 'media':
+        // Square brackets would end the caption early, so they become round ones.
+        out.push(`![${b.text.replace(/\s*\n\s*/g, ' ').replace(/\[/g, '(').replace(/\]/g, ')')}](${b.src ?? ''})`);
         break;
       default:
         lines.forEach((line, n) => {
@@ -90,7 +98,10 @@ export function markdownToBlocks(markdown: string): Block[] {
       continue;
     }
     let m: RegExpExecArray | null;
-    if ((m = /^#{1,6}\s+(.*)$/.exec(line))) {
+    if ((m = MEDIA_RE.exec(line)) && isMediaPath(m[2])) {
+      blocks.push(newBlock('media', m[1].trim(), { src: m[2] }));
+      open = null;
+    } else if ((m = /^#{1,6}\s+(.*)$/.exec(line))) {
       push('h', m[1].trim());
       open = null;
     } else if ((m = /^\s{0,3}[-*+]\s+\[( |x|X)\]\s?(.*)$/.exec(line))) {

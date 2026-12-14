@@ -1,7 +1,10 @@
+import { isMediaPath } from './media';
 import type { Block, BlockType } from './types/Note';
 
 /** The block model shared by the Notepad editor, dictation, the AI tools and the notes store. */
-export const BLOCK_TYPES: readonly BlockType[] = ['p', 'h', 'ol', 'ul', 'todo', 'quote'];
+export const TEXT_BLOCK_TYPES: readonly BlockType[] = ['p', 'h', 'ol', 'ul', 'todo', 'quote'];
+/** Text lines, plus `media`: a photo or video on a line of its own, with a caption. */
+export const BLOCK_TYPES: readonly BlockType[] = [...TEXT_BLOCK_TYPES, 'media'];
 export const LIST_TYPES: readonly BlockType[] = ['ol', 'ul', 'todo'];
 
 let counter = 0;
@@ -11,11 +14,26 @@ export function blockId(): string {
   return `b${Date.now().toString(36)}${counter.toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
-export function newBlock(type: BlockType = 'p', text = '', extra: Partial<Pick<Block, 'checked' | 'ai'>> = {}): Block {
+export function newBlock(type: BlockType = 'p', text = '', extra: Partial<Pick<Block, 'checked' | 'ai' | 'src'>> = {}): Block {
   const block: Block = { id: blockId(), type, text };
   if (type === 'todo') block.checked = extra.checked ?? false;
   if (extra.ai) block.ai = true;
+  if (type === 'media' && extra.src) block.src = extra.src;
   return block;
+}
+
+/** A photo or video line, with the file it shows. */
+export function isMediaBlock(b: Block): b is Block & { type: 'media'; src: string } {
+  return b.type === 'media' && typeof b.src === 'string' && isMediaPath(b.src);
+}
+
+/**
+ * A whole-note change from the AI works on the words only, so the note's photos and videos are kept:
+ * any that the new blocks no longer hold go back at the end.
+ */
+export function keepMedia(before: readonly Block[], after: readonly Block[]): Block[] {
+  const have = new Set(after.filter(isMediaBlock).map((b) => b.src));
+  return [...after, ...before.filter((b) => isMediaBlock(b) && !have.has(b.src)).map((b) => ({ ...b }))];
 }
 
 export function cloneBlocks(blocks: readonly Block[]): Block[] {
@@ -50,6 +68,7 @@ export function plainText(blocks: readonly Block[]): string {
       if (b.type === 'ul') return `• ${b.text}`;
       if (b.type === 'todo') return `${b.checked ? '[x]' : '[ ]'} ${b.text}`;
       if (b.type === 'quote') return `“${b.text}”`;
+      // A photo or video counts for its caption only.
       return b.text;
     })
     .filter((line) => line.trim())
@@ -85,7 +104,8 @@ export function sanitizeBlocks(list: unknown, ai = true): Block[] {
     }
     if (!x || typeof x !== 'object') continue;
     const raw = x as { type?: unknown; text?: unknown; checked?: unknown };
-    const type = BLOCK_TYPES.includes(raw.type as BlockType) ? (raw.type as BlockType) : 'p';
+    // The model writes words: it can never make a photo line.
+    const type = TEXT_BLOCK_TYPES.includes(raw.type as BlockType) ? (raw.type as BlockType) : 'p';
     const text = typeof raw.text === 'string' ? raw.text.trim() : '';
     if (!text) continue;
     out.push(newBlock(type, text, { ai, checked: raw.checked === true }));
@@ -95,7 +115,7 @@ export function sanitizeBlocks(list: unknown, ai = true): Block[] {
 
 /** True when two block lists say the same thing (ids aside). */
 export function sameBlocks(a: readonly Block[], b: readonly Block[]): boolean {
-  return a.length === b.length && a.every((x, i) => x.type === b[i].type && x.text === b[i].text && !!x.checked === !!b[i].checked && !!x.ai === !!b[i].ai);
+  return a.length === b.length && a.every((x, i) => x.type === b[i].type && x.text === b[i].text && !!x.checked === !!b[i].checked && !!x.ai === !!b[i].ai && x.src === b[i].src);
 }
 
 /** Tags are lowercase words without `#`, each once, at most twenty. */

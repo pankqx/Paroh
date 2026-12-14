@@ -344,8 +344,14 @@ class Writer {
 
   act(name: 'line' | 'para' | 'next' | 'ol' | 'ul' | 'todo' | 'h' | 'quote'): void {
     const cur = this.cur;
-    const empty = !cur.text.trim();
     this.auto = null;
+    // In a photo's caption, any break starts a new line after the photo.
+    if (cur.type === 'media') {
+      this.offset = cur.text.length;
+      this.split(name === 'line' || name === 'para' || name === 'next' ? 'p' : name);
+      return;
+    }
+    const empty = !cur.text.trim();
     switch (name) {
       case 'line':
         if (isListType(cur.type)) {

@@ -1,14 +1,17 @@
-import { mediaType, type MediaKind } from '../../../shared/media';
+import { acceptFor, mediaType, type MediaKind, type MediaOwner } from '../../../shared/media';
 import type { Result } from '../../../shared/types/Result';
 
-/** Copies a picked, dropped or pasted file into the vault's media folder. */
-export async function uploadMedia(file: File): Promise<Result<{ path: string; kind: MediaKind }>> {
+/** What the "Photo or video" pickers offer. */
+export const PHOTO_OR_VIDEO = `${acceptFor('image')},${acceptFor('video')}`;
+
+/** Copies a picked, dropped, pasted or camera file into the vault: into its owner's folder when it has one. */
+export async function uploadMedia(file: File, owner?: MediaOwner): Promise<Result<{ path: string; kind: MediaKind }>> {
   // Pasted screenshots arrive as "image.png"; give them a better name.
   const name = file.name && file.name !== 'image.png' ? file.name : `photo-${Date.now()}.${(file.type.split('/')[1] || 'png').replace('jpeg', 'jpg')}`;
   const type = mediaType(name);
   if (!type) return { ok: false, error: `“${file.name}” isn’t a photo, video or audio file Paroh can keep.` };
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const saved = await window.paroh.media.save(name, bytes);
+  const saved = await window.paroh.media.save(name, bytes, owner);
   return saved.ok ? { ok: true, value: { path: saved.value.path, kind: type.kind } } : saved;
 }
 

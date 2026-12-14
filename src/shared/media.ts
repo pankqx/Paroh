@@ -64,3 +64,26 @@ export function slugifyFileName(name: string): string {
     .slice(0, 48);
   return slug || 'media';
 }
+
+/** What a photo or video belongs to. Each one keeps its files in a folder of its own, removed with it. */
+export type MediaOwnerKind = 'page' | 'note' | 'day' | 'board';
+export interface MediaOwner {
+  kind: MediaOwnerKind;
+  /** The page, note or board id, or the day as `YYYY-MM-DD`. */
+  id: string;
+}
+
+const OWNER_DIRS: Record<MediaOwnerKind, string> = { page: 'pages', note: 'notes', day: 'journal', board: 'boards' };
+const OWNER_ID_RE = /^[a-z0-9-]{1,80}$/;
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+export function isMediaOwner(x: unknown): x is MediaOwner {
+  const o = x as MediaOwner | null;
+  if (!o || typeof o !== 'object' || typeof o.id !== 'string' || !(o.kind in OWNER_DIRS)) return false;
+  return o.kind === 'day' ? DAY_RE.test(o.id) : OWNER_ID_RE.test(o.id);
+}
+
+/** `media/pages/<id>`, `media/notes/<id>`, `media/boards/<id>` or `media/journal/<YYYY-MM-DD>`. */
+export function mediaFolder(owner: MediaOwner): string {
+  return `${MEDIA_DIR}/${OWNER_DIRS[owner.kind]}/${owner.id}`;
+}

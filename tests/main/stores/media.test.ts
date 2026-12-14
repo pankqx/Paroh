@@ -59,3 +59,30 @@ describe('media helpers', () => {
     expect(slugifyFileName('???.png')).toBe('media');
   });
 });
+
+describe('media kept with what it belongs to', () => {
+  it('saves into the folder of a page, note, day or board', async () => {
+    const page = await store.save('Sketch.png', bytes, { kind: 'page', id: '2026-12-12-230408-mj6c' });
+    const note = await store.save('photo.jpg', bytes, { kind: 'note', id: 'n1' });
+    const day = await store.save('clip.mp4', bytes, { kind: 'day', id: '2026-12-14' });
+    const board = await store.save('wall.webp', bytes, { kind: 'board', id: 'b-7' });
+    expect([page, note, day, board].map((r) => r.ok && r.value.path)).toEqual(['media/pages/2026-12-12-230408-mj6c/sketch.png', 'media/notes/n1/photo.jpg', 'media/journal/2026-12-14/clip.mp4', 'media/boards/b-7/wall.webp']);
+    expect([page, note, day, board].every((r) => r.ok && isMediaPath(r.value.path))).toBe(true);
+  });
+
+  it('refuses an owner that could climb out of its folder', async () => {
+    for (const owner of [{ kind: 'page', id: '../x' }, { kind: 'day', id: 'yesterday' }, { kind: 'shelf', id: 'a' }, { kind: 'note', id: '' }]) {
+      const r = await store.save('a.png', bytes, owner as never);
+      expect(r.ok).toBe(false);
+    }
+  });
+
+  it('removes an owner’s folder with everything in it', async () => {
+    const r = await store.save('a.png', bytes, { kind: 'note', id: 'gone' });
+    expect(r.ok).toBe(true);
+    await store.removeFolder({ kind: 'note', id: 'gone' });
+    await expect(readFile(join(root, 'media', 'notes', 'gone', 'a.png'))).rejects.toThrow();
+    // Fine when there is nothing to remove.
+    await store.removeFolder({ kind: 'note', id: 'never' });
+  });
+});

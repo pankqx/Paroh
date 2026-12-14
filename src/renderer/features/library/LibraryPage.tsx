@@ -9,7 +9,8 @@ import type { PageSummary } from '../../../shared/types/Page';
 import type { Task } from '../../../shared/types/Task';
 import type { Navigate } from '../../app/App';
 import { formatLongDate } from '../../domain/dates';
-import { AI_CHANGED, useAiFeature } from '../../hooks/useAiStatus';
+import { useAiFeature } from '../../hooks/useAiStatus';
+import { openRoomSettings } from '../../app/roomSettings';
 
 type Kind = 'Notes' | 'Voice' | 'Pages' | 'Boards' | 'Journal' | 'Tasks';
 const FILTERS = ['All', 'Notes', 'Voice', 'Pages', 'Boards', 'Journal', 'Tasks', 'Starred'] as const;
@@ -147,13 +148,6 @@ export function LibraryPage({ onNavigate }: { onNavigate: Navigate }) {
       ]
     : [];
 
-  async function turnOnMeaning() {
-    const r = await window.paroh.settings.setAiFeature('ask-notes', true);
-    if (r.ok) {
-      window.dispatchEvent(new Event(AI_CHANGED));
-      setMeaning(true);
-    }
-  }
 
   return (
     <div className="library">
@@ -182,7 +176,7 @@ export function LibraryPage({ onNavigate }: { onNavigate: Navigate }) {
             </button>
           )}
         </label>
-        <button className={`lib-meaning ${meaning ? 'on' : ''}`} aria-pressed={meaning} onClick={() => (askOn === false && !meaning ? void turnOnMeaning() : setMeaning((m) => !m))} title={askOn === false ? 'Turns on Ask Paroh and search by meaning (Ollama on this computer)' : 'Find things that mean the same, not just the same words'}>
+        <button className={`lib-meaning ${meaning ? 'on' : ''}`} aria-pressed={meaning} onClick={() => (askOn === false && !meaning ? openRoomSettings({ focus: 'ask-notes' }) : setMeaning((m) => !m))} title={askOn === false ? 'Search by meaning is off: opens the switch (Ollama on this computer)' : 'Find things that mean the same, not just the same words'}>
           <Sparkles size={15} aria-hidden="true" />
           By meaning
         </button>

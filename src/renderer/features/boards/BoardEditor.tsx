@@ -33,7 +33,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { acceptFor } from '../../../shared/media';
 import type { Board, BoardItem, BoardTone, ConnectorEnd, ConnectorStyle, ShapeKind } from '../../../shared/types/Board';
 import { formatLongDate } from '../../domain/dates';
-import { AI_CHANGED, useAiFeature } from '../../hooks/useAiStatus';
+import { useAiFeature } from '../../hooks/useAiStatus';
+import { openRoomSettings } from '../../app/roomSettings';
 import { pickFiles, uploadMedia } from '../editor/mediaUpload';
 import { BoardItemView, pathFrom } from './BoardItemView';
 import { BoardLibraryPanel, LIBRARY_MIME, libraryMaker, type LibraryMaker } from './BoardLibraryPanel';
@@ -160,7 +161,6 @@ export function BoardEditor({ initial, today, onBack }: Props) {
   // The AI mind map asks for an idea where the board was clicked.
   const [aiPrompt, setAiPrompt] = useState<{ at: Point; left: number; top: number; idea: string; busy: boolean; error?: string } | null>(null);
   const boardAi = useAiFeature('board-ai');
-  const [boardAiOn, setBoardAiOn] = useState(false);
   const [live, setLive] = useState<{ values: number[]; labels: string[] } | null>(null);
   const [status, setStatus] = useState<'saved' | 'saving' | 'dirty' | { error: string }>('saved');
   const history = useRef(new History());
@@ -1043,23 +1043,12 @@ export function BoardEditor({ initial, today, onBack }: Props) {
               <span className="board-ai-head">
                 <Sparkles size={15} aria-hidden="true" /> AI mind map
               </span>
-              {boardAi === false && !boardAiOn ? (
+              {boardAi === false ? (
                 <>
                   <span className="board-ai-note">The local model on this computer turns an idea into branches you can change. Nothing leaves the laptop.</span>
                   <span className="board-ai-actions">
-                    <button
-                      type="button"
-                      className="btn btn-small btn-primary"
-                      onClick={() =>
-                        void window.paroh.settings.setAiFeature('board-ai', true).then((r) => {
-                          if (r.ok) {
-                            setBoardAiOn(true);
-                            window.dispatchEvent(new Event(AI_CHANGED));
-                          }
-                        })
-                      }
-                    >
-                      Turn on
+                    <button type="button" className="btn btn-small btn-primary" onClick={() => openRoomSettings({ focus: 'board-ai' })}>
+                      Turn on in settings
                     </button>
                     <button type="button" className="btn btn-small" onClick={() => setAiPrompt(null)}>
                       Not now

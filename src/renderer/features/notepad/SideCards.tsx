@@ -5,7 +5,8 @@ import type { Block, NoteVersion } from '../../../shared/types/Note';
 import { listTime } from './format';
 import type { SpeechModelStatus } from '../../../shared/speechModel';
 import { VOICE_MODEL, VOICES, type VoiceId } from '../../../shared/voiceModel';
-import { AI_CHANGED, formatMegabytes, useAiFeature, useVoiceModel } from '../../hooks/useAiStatus';
+import { openRoomSettings } from '../../app/roomSettings';
+import { formatMegabytes, useAiFeature, useVoiceModel } from '../../hooks/useAiStatus';
 import { loadVoices, speechAvailable } from './readAloud';
 
 const VOICE_KEY = 'paroh.readAloud';
@@ -97,7 +98,7 @@ export function ReadAloudCard({ playing, hasText, settings, engine, voiceOn, voi
         </button>
       </div>
       {engine === 'neural' && !neuralReady ? (
-        <NeuralVoiceSetup voiceOn={voiceOn} status={voiceModel} />
+        <NeuralVoiceSetup status={voiceModel} />
       ) : (
         <>
           {engine === 'neural' ? (
@@ -187,19 +188,7 @@ function SystemVoicePicker({ settings, set }: { settings: VoiceSettings; set: (p
 }
 
 /** The one-time download, asked for right where the voice is used. Clicking is the consent: it also turns the switch on. */
-function NeuralVoiceSetup({ voiceOn, status }: { voiceOn: boolean | null; status: SpeechModelStatus | null }) {
-  const [error, setError] = useState<string | null>(null);
-  async function download() {
-    setError(null);
-    if (!voiceOn) {
-      const r = await window.paroh.settings.setAiFeature('read-aloud', true);
-      if (!r.ok) return setError(r.error);
-      window.dispatchEvent(new Event(AI_CHANGED));
-    }
-    const r = await window.paroh.ai.voice.download();
-    if (!r.ok) setError(r.error);
-  }
-  const message = error ?? (status?.state === 'error' ? status.message : null);
+function NeuralVoiceSetup({ status }: { status: SpeechModelStatus | null }) {
   return (
     <div className="np-voice-setup" aria-live="polite">
       <p className="small">A soft, natural voice made on this laptop. Your notes never leave it.</p>
@@ -212,15 +201,15 @@ function NeuralVoiceSetup({ voiceOn, status }: { voiceOn: boolean | null; status
         </div>
       ) : (
         <>
-          <button className="btn btn-primary np-play" onClick={() => void download()} disabled={voiceOn === null}>
-            <Download size={15} aria-hidden="true" /> Get the voice · about {VOICE_MODEL.approxMegabytes} MB
+          <button className="btn btn-primary np-play" onClick={() => openRoomSettings({ focus: 'read-aloud' })}>
+            <Download size={15} aria-hidden="true" /> Set up the voice
           </button>
-          <p className="micro muted">Kokoro, downloaded once from Hugging Face, with word lists from GitHub. After that it works offline.</p>
+          <p className="micro muted">Turned on and downloaded (about {VOICE_MODEL.approxMegabytes} MB, once) in this room’s settings. After that it works offline.</p>
         </>
       )}
-      {message && (
+      {status?.state === 'error' && (
         <p className="error-text small" role="alert">
-          {message}
+          {status.message}
         </p>
       )}
     </div>

@@ -1,9 +1,9 @@
 import { Mic, Pause, Play, Square, X } from 'lucide-react';
-import { useState } from 'react';
 import { SPEECH_MODEL } from '../../../shared/speechModel';
 import type { BlockType } from '../../../shared/types/Note';
 import type { DockAction } from '../../domain/dictation';
-import { AI_CHANGED, formatMegabytes, useAiFeature, useSpeechModel } from '../../hooks/useAiStatus';
+import { openRoomSettings } from '../../app/roomSettings';
+import { formatMegabytes, useAiFeature, useSpeechModel } from '../../hooks/useAiStatus';
 import { clock } from './format';
 import type { DictationState } from './liveDictation';
 
@@ -69,21 +69,10 @@ interface Props {
 export function DictationBar({ live, error = null, editorType, nextNumber, language, onLanguage, onStart, onStop, onPause, onResume, onDiscard, onTap, onFormat }: Props) {
   const enabled = useAiFeature('transcription');
   const model = useSpeechModel();
-  const [setupError, setSetupError] = useState<string | null>(null);
   const recording = live !== null && live.stage !== 'done';
   const ready = enabled === true && model?.state === 'ready';
 
-  async function setUp() {
-    setSetupError(null);
-    if (!enabled) {
-      const on = await window.paroh.settings.setAiFeature('transcription', true);
-      if (!on.ok) return setSetupError(on.error);
-      window.dispatchEvent(new Event(AI_CHANGED));
-    }
-    if (model?.state === 'ready') return;
-    const r = await window.paroh.ai.model.download();
-    if (!r.ok) setSetupError(r.error);
-  }
+
 
   const stage = live?.stage ?? 'idle';
   const writing = (live?.pending ?? 0) > 0 || stage === 'finishing';
@@ -111,17 +100,17 @@ export function DictationBar({ live, error = null, editorType, nextNumber, langu
                 <progress max={SPEECH_MODEL.approxMegabytes * 1_000_000} value={model.receivedBytes} aria-label="Speech model download" />
               </>
             ) : (
-              <p className="small muted">Dictation runs on this computer with Whisper. The model (about {SPEECH_MODEL.approxMegabytes} MB) downloads once; after that nothing you say leaves this laptop.</p>
+              <p className="small muted">Dictation runs on this computer with Whisper. Turn it on in this room’s settings; the model (about {SPEECH_MODEL.approxMegabytes} MB) downloads once, and after that nothing you say leaves this laptop.</p>
             )}
-            {(setupError ?? (model?.state === 'error' ? model.message : null)) && (
+            {model?.state === 'error' && (
               <p className="error-text small" role="alert">
-                {setupError ?? (model?.state === 'error' ? model.message : '')}
+                {model.message}
               </p>
             )}
           </div>
           {model?.state !== 'downloading' && (
-            <button className="btn btn-primary" onClick={() => void setUp()}>
-              {enabled ? 'Download the speech model' : 'Turn on dictation'}
+            <button className="btn btn-primary" onClick={() => openRoomSettings({ focus: 'transcription' })}>
+              Set up dictation
             </button>
           )}
         </div>

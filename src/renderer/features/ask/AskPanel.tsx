@@ -4,7 +4,8 @@ import { AI_FEATURES } from '../../../shared/aiFeatures';
 import { AI_LIMITS, MODEL_ROLES, type AskEvent, type IndexStatus, type SourceRef } from '../../../shared/localAi';
 import type { Navigate } from '../../app/App';
 import { formatLongDate } from '../../domain/dates';
-import { AI_CHANGED, useAiFeature } from '../../hooks/useAiStatus';
+import { useAiFeature } from '../../hooks/useAiStatus';
+import { openRoomSettings } from '../../app/roomSettings';
 import type { AskStart } from './askContext';
 import { AnswerText } from './AnswerText';
 import { useLocalModels } from './useLocalModels';
@@ -41,8 +42,7 @@ export function openSource(s: SourceRef, onNavigate: Navigate): void {
  */
 export function AskPanel({ start, onClose, onNavigate }: { start?: AskStart; onClose: () => void; onNavigate: Navigate }) {
   const switchOn = useAiFeature('ask-notes');
-  const [turnedOn, setTurnedOn] = useState(false);
-  const enabled = switchOn === true || turnedOn;
+  const enabled = switchOn === true;
   const { view, refresh } = useLocalModels(true);
   const [index, setIndex] = useState<IndexStatus | null>(null);
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -107,13 +107,6 @@ export function AskPanel({ start, onClose, onNavigate }: { start?: AskStart; onC
     if (enabled) input.current?.focus();
   }, [enabled]);
 
-  async function turnOn() {
-    const r = await window.paroh.settings.setAiFeature('ask-notes', true);
-    if (r.ok) {
-      setTurnedOn(true);
-      window.dispatchEvent(new Event(AI_CHANGED));
-    }
-  }
 
   const feature = AI_FEATURES.find((f) => f.id === 'ask-notes')!;
   const missing = view?.reachable ? MODEL_ROLES.filter((r) => (r.id === 'chat' || r.id === 'embed') && !view.roles[r.id]) : [];
@@ -174,8 +167,8 @@ export function AskPanel({ start, onClose, onNavigate }: { start?: AskStart; onC
           <div className="ask-off">
             <p className="ask-off-title">Ask questions about everything you’ve written.</p>
             <p>{feature.leavesDevice}</p>
-            <button className="btn btn-primary" onClick={() => void turnOn()}>
-              Turn on Ask Paroh
+            <button className="btn btn-primary" onClick={() => openRoomSettings({ focus: 'ask-notes' })}>
+              Turn on in settings
             </button>
           </div>
         ) : turns.length === 0 ? (

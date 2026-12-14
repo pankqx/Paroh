@@ -9,6 +9,7 @@ import { transcribeAudio } from '../transcription/transcribe';
 import { AiResultCard, AiToolsPanel, type AiApply, type AiRun } from './AiTools';
 import { BlockEditorView } from './BlockEditorView';
 import type { BlockEditor } from './blockEditor';
+import { openRoomSettings } from '../../app/roomSettings';
 import { DictationBar } from './DictationBar';
 import { agoShort, noteMeta } from './format';
 import { LiveDictation, openMicrophone, type DictationState } from './liveDictation';
@@ -712,7 +713,7 @@ export function NotepadPage({ openId, onOpen }: Props) {
           model={ai.model}
           busy={aiRun?.state === 'running' || recording}
           hasText={hasText}
-          onEnable={() => void ai.enable()}
+          onEnable={() => openRoomSettings({ focus: 'notepad-ai' })}
           onRefresh={() => void ai.refresh()}
           onChooseModel={ai.chooseModel}
           onRun={(tool, tone) => void runTool(tool, tone)}

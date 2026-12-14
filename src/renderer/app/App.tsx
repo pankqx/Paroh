@@ -142,7 +142,7 @@ export function App() {
               {navOpen && <div className="nav-backdrop" aria-hidden="true" onClick={() => setNavOpen(false)} />}
               <Sidebar view={view} today={today} vaultPath={vault.path} onNavigate={navigate} onChooseVault={vault.choose} side={side} />
               <div className="app-body">
-                <TopBar side={side} crumb={crumbFor(view, today)} navOpen={navOpen} onMenu={() => setNavOpen((o) => !o)} onSide={switchSide} onOpenPalette={() => setPaletteOpen(true)} />
+                <TopBar side={side} crumb={crumbFor(view, today)} navOpen={navOpen} onMenu={() => setNavOpen((o) => !o)} onSide={switchSide} onOpenPalette={() => setPaletteOpen(true)} onOpenSettings={() => navigate({ name: 'settings' })} />
                 <main className="app-main">
                   <SectionTabs view={view} today={today} onNavigate={navigate} />
                   {/* Each screen rises into place, so a change of room is felt, not just seen. */}

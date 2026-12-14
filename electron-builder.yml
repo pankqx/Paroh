@@ -66,4 +66,11 @@ nsis:
   shortcutName: Paroh
   # Uninstalling removes the app, never the journal: the vault lives wherever the user chose.
   deleteAppDataOnUninstall: false
-publish: null
+# In-app updates read the newest published release of this repository (src/main/updates.ts). Builds put
+# app-update.yml next to the app so it knows where to look. Only the Release workflow uploads anything, and
+# only as a draft: nothing reaches anyone until the draft is published on GitHub (docs/releasing.md).
+publish:
+  provider: github
+  owner: pankqx
+  repo: Paroh
+  releaseType: draft

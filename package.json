@@ -15,8 +15,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:a11y": "vitest run -c vitest.a11y.config.ts",
-    "build:ubuntu": "electron-vite build && electron-builder --linux deb AppImage",
-    "build:windows": "electron-vite build && electron-builder --win nsis --x64",
+    "build:ubuntu": "electron-vite build && electron-builder --linux deb AppImage --publish never",
+    "build:windows": "electron-vite build && electron-builder --win nsis --x64 --publish never",
     "build:mobile": "vite build -c vite.mobile.config.ts",
     "dev:mobile": "vite -c vite.mobile.config.ts",
     "build:android": "npm run build:mobile && cap sync android && cd android && ./gradlew assembleDebug"

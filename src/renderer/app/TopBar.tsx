@@ -1,3 +1,4 @@
+import { UpdatePill } from './UpdatePill';
 import { LocalAiPill } from '../features/ask/LocalAiPill';
 import { Menu, Search } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -12,12 +13,13 @@ interface Props {
   onMenu: () => void;
   onSide: (side: Side) => void;
   onOpenPalette: () => void;
+  onOpenSettings: () => void;
 }
 
 const isMac = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform);
 
 /** The top bar: the Mind / Make switch, where you are, Search (Ctrl K), and the look of the app. */
-export function TopBar({ side, crumb, navOpen, onMenu, onSide, onOpenPalette }: Props) {
+export function TopBar({ side, crumb, navOpen, onMenu, onSide, onOpenPalette, onOpenSettings }: Props) {
   const { palette, type, setPalette, setTypeStyle } = useAppearance();
   return (
     <header className="topbar">
@@ -40,6 +42,7 @@ export function TopBar({ side, crumb, navOpen, onMenu, onSide, onOpenPalette }: 
         {crumb}
       </div>
       <div className="topbar-actions">
+        <UpdatePill onOpen={onOpenSettings} />
         <LocalAiPill />
         <button className="search-box" onClick={onOpenPalette} aria-label="Search or jump to anything" aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}>
           <Search size={16} strokeWidth={1.8} aria-hidden="true" />

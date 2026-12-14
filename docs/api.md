@@ -230,3 +230,14 @@ Only `prompts.history()` exists over IPC; it returns `PromptLog[]` read from the
 ## Phase 3 notes
 
 `habits`, `tasks` and `audio` are implemented as typed in `src/shared/ipc-contract.ts` (that file wins if this one disagrees). Differences from the sketches above: `habits.setArchived(id, archived)` replaces `archive`, `habits.history()` returns completed habit ids per day (streaks are computed in `renderer/domain/streak.ts`), and recording is `audio.begin()` → `audio.append(id, chunk)` every second → `audio.finish(id, seconds)`, with `audio.read(id)` for playback and `audio.rename(id, title)`.
+
+## `updates`
+
+| Method | Returns | Notes |
+|---|---|---|
+| `status()` | `UpdateStatus` | `phase` is `unsupported` (with `reason`), `off`, `idle`, `checking`, `current`, `available` (version, plain-text notes, size), `downloading` (percent), `ready` or `error`, plus the running version and the installer kind (`deb`, `appimage`, `windows`) |
+| `setEnabled(on)` | `UpdateStatus` | Saves `checkForUpdates` in settings; turning on checks at once and schedules the next checks |
+| `check()` / `download()` / `install()` | `UpdateStatus` | Each is ignored outside the state it belongs to. `install()` installs and restarts Paroh |
+| `onChanged(listener)` | unsubscribe | Every state change, including download progress |
+
+On Android every call answers `unsupported`: the phone gets new versions from wherever Paroh was installed.

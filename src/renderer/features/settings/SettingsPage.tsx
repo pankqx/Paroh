@@ -4,6 +4,7 @@ import type { SettingsView } from '../../../shared/ipc-contract';
 import { SupportLine } from '../../components/SupportLine';
 import { AppearancePicker } from '../../components/AppearancePicker';
 import { chooseVaultFolder } from '../../hooks/useVault';
+import { UpdatesPanel } from './UpdatesPanel';
 import { ApiKeyField, AskIndexPanel, LocalAiPanel, LocalModelsPanel, SpeechModelPanel, VoiceModelPanel } from './AiFeatureDetails';
 
 /** The switches that use Ollama; the model choices show when any of them is on. */
@@ -208,6 +209,13 @@ export function SettingsPage({ onVaultChanged }: Props) {
           Privacy and support
         </h2>
         <SupportLine />
+      </section>
+
+      <section className="card settings-section" aria-labelledby="set-updates">
+        <h2 className="card-title" id="set-updates">
+          Updates
+        </h2>
+        <UpdatesPanel />
       </section>
 
       <section className="card settings-section" aria-labelledby="set-about">

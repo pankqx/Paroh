@@ -18,6 +18,8 @@ import { registerEntriesIpc } from './ipc/entries.ipc';
 import { registerVaultIpc } from './ipc/vault.ipc';
 import { appImageNeedsNoSandbox } from './linuxSandbox';
 import { installDictionaries, NO_DOWNLOADS, spellLanguage } from './spellcheck';
+import { UpdateService, type Updater } from './updates';
+import { registerUpdatesIpc } from './ipc/updates.ipc';
 import { ReminderScheduler } from './reminders';
 import { readSettings, resolveVaultPath, updateSettings } from './settings';
 import { AudioStore } from './stores/AudioStore';
@@ -222,6 +224,36 @@ app.whenReady().then(async () => {
   });
   registerLocalAiIpc(hub);
 
+  // In-app updates from GitHub Releases, only once the person turns them on (updates.ts).
+  const updates = new UpdateService({
+    current: app.getVersion(),
+    environment: {
+      packaged: app.isPackaged,
+      platform: process.platform,
+      env: process.env,
+      windowsStore: process.windowsStore === true,
+      packageType: readResource('package-type'),
+      hasFeed: readResource('app-update.yml') !== null,
+    },
+    loadUpdater: async () => {
+      // electron-updater is CommonJS and defines autoUpdater as a getter, which Node's import() doesn't list as a
+      // named export; it is on the module's default export instead.
+      const mod = (await import('electron-updater')) as unknown as { autoUpdater?: Updater; default?: { autoUpdater?: Updater } };
+      const updater = mod.autoUpdater ?? mod.default?.autoUpdater;
+      if (!updater) throw new Error('electron-updater did not load');
+      return updater;
+    },
+    isEnabled: async () => (await readSettings()).checkForUpdates === true,
+    setEnabled: async (on) => {
+      await updateSettings({ checkForUpdates: on });
+    },
+    onChange: (status) => {
+      for (const win of BrowserWindow.getAllWindows()) win.webContents.send(IPC.updatesChanged, status);
+    },
+  });
+  registerUpdatesIpc(updates);
+  void updates.start();
+
   registerEntriesIpc(() => service);
   registerDailyIpc(() => stores, broadcastNotesChanged);
   registerPagesIpc(() => stores, (keys) => (service ? service.entriesLinkingTo(keys) : null));
@@ -248,6 +280,15 @@ app.whenReady().then(async () => {
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
+
+/** A small file electron-builder puts next to the app (package-type, app-update.yml), or null when it isn't there. */
+function readResource(name: string): string | null {
+  try {
+    return readFileSync(join(process.resourcesPath, name), 'utf8').trim();
+  } catch {
+    return null;
+  }
+}
 
 app.on('will-quit', () => {
   unregisterQuickNote();

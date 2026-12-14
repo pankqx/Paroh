@@ -178,6 +178,13 @@ Pank asked for a much richer UI and named Lucide, Tailwind, Phosphor, shadcn/ui 
 - **British English unless the system asks for American**, because that is how English is written in India and most of the world. Other languages are not shipped; asking for one fails locally (`http://127.0.0.1:9/`) rather than reaching Google.
 - **Windows and macOS are left alone**: Electron uses the system spellchecker there, which needs no download.
 
+### 2026-12-14 — In-app updates from GitHub Releases, off until switched on
+- **electron-updater with the GitHub provider**: no update server to run; the releases already live with the code. It handles the `.deb` (`dpkg -i` through `pkexec`), the AppImage and the Windows NSIS installer, and checks each download's SHA-512 against the release's `.yml`.
+- **Off by default**, because checking is a request to GitHub and Paroh's rule is that nothing leaves the device until the person turns it on. When on, Paroh checks 30 seconds after start and every six hours, and only *says* a version is out: downloading (about 110 MB) and installing each wait for a click, because the person may be on a metered connection and installing needs the system password.
+- **Releases are drafts until a person publishes them.** The Release workflow (on a `v*` tag that must match `package.json`) creates one draft, then the Ubuntu and Windows jobs upload into it, so two jobs never race to make two releases. Everyday builds pass `--publish never`.
+- **Store copies don't self-update**: the Snap Store, the Microsoft Store and Flathub update apps themselves, and a self-updating copy inside a store sandbox would fight the store.
+- **electron-updater is loaded only on first use**, through `import()`. It is CommonJS and defines `autoUpdater` as a getter, which Node's `import()` doesn't list as a named export, so Paroh reads it from the module's default export; an end-to-end test (0.1.0 installed, 0.1.1 served locally, updated in place to 0.1.1) caught this.
+
 ---
 
 ## Template for New Entries

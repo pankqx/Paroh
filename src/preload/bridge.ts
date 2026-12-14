@@ -1,3 +1,4 @@
+import type { UpdateStatus } from '../shared/updates';
 import type { AskEvent, IndexStatus } from '../shared/localAi';
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 import { IPC, type ParohApi, type VaultChange } from '../shared/ipc-contract';
@@ -120,6 +121,18 @@ const api: ParohApi = {
     setAiFeature: (id, on) => ipcRenderer.invoke(IPC.settingsSetAiFeature, id, on),
     setReminder: (time) => ipcRenderer.invoke(IPC.settingsSetReminder, time),
     completeOnboarding: () => ipcRenderer.invoke(IPC.settingsCompleteOnboarding),
+  },
+  updates: {
+    status: () => ipcRenderer.invoke(IPC.updatesStatus),
+    setEnabled: (on) => ipcRenderer.invoke(IPC.updatesSetEnabled, on),
+    check: () => ipcRenderer.invoke(IPC.updatesCheck),
+    download: () => ipcRenderer.invoke(IPC.updatesDownload),
+    install: () => ipcRenderer.invoke(IPC.updatesInstall),
+    onChanged: (listener) => {
+      const handler = (_e: IpcRendererEvent, status: UpdateStatus) => listener(status);
+      ipcRenderer.on(IPC.updatesChanged, handler);
+      return () => ipcRenderer.removeListener(IPC.updatesChanged, handler);
+    },
   },
   ai: {
     setApiKey: (key) => ipcRenderer.invoke(IPC.aiSetApiKey, key),

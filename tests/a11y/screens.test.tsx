@@ -1,3 +1,4 @@
+import type { UpdateStatus } from '../../src/shared/updates';
 import axe from 'axe-core';
 import { act, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -47,6 +48,8 @@ import Document from '@tiptap/extension-document';
 import Paragraph from '@tiptap/extension-paragraph';
 import Text from '@tiptap/extension-text';
 import { AskPanel } from '../../src/renderer/features/ask/AskPanel';
+import { UpdatePill } from '../../src/renderer/app/UpdatePill';
+import { UpdatesPanel } from '../../src/renderer/features/settings/UpdatesPanel';
 import { LibraryPage } from '../../src/renderer/features/library/LibraryPage';
 import { ReadAloudCard, readVoiceSettings } from '../../src/renderer/features/notepad/SideCards';
 import { CodeHelpBar } from '../../src/renderer/features/pages/CodeHelpBar';
@@ -68,6 +71,7 @@ const tasks: Task[] = [
   { id: 't2', text: 'Finish chapter 3', createdDate: '2026-10-02', dueDate: '2026-10-02', done: false, recurring: 'daily' },
 ];
 let aiFeatures: Record<string, boolean> = {};
+let updateStatus: UpdateStatus = { phase: 'off', current: '0.1.0', installer: 'deb' };
 const sampleNote: Note = {
   schema_version: 1,
   id: '2026-12-09-214100-abcd',
@@ -224,6 +228,14 @@ window.paroh = {
     setReminder: async () => ({ ok: true, value: undefined }),
     completeOnboarding: async () => {},
   },
+  updates: {
+    status: async () => updateStatus,
+    setEnabled: async () => updateStatus,
+    check: async () => updateStatus,
+    download: async () => updateStatus,
+    install: async () => updateStatus,
+    onChanged: () => () => {},
+  },
   ai: {
     setApiKey: async () => ({ ok: true, value: undefined }),
     note: {
@@ -361,7 +373,7 @@ describe('accessibility (axe-core)', () => {
 
   it('Paroh 2 shell has no violations: top bar, section tabs, dock, command palette, footer', async () => {
     const noop = () => {};
-    expect(await violations(<TopBar side="mind" crumb="Mind  /  Today" navOpen={false} onMenu={noop} onSide={noop} onOpenPalette={noop} />, 'div')).toEqual([]);
+    expect(await violations(<TopBar side="mind" crumb="Mind  /  Today" navOpen={false} onMenu={noop} onSide={noop} onOpenPalette={noop} onOpenSettings={noop} />, 'div')).toEqual([]);
     expect(await violations(<SectionTabs view={{ name: 'calendar' }} today="2026-10-02" onNavigate={noop} />)).toEqual([]);
     expect(await violations(<Dock today="2026-10-02" onNavigate={noop} />)).toEqual([]);
     expect(await violations(<CommandPalette today="2026-10-02" onClose={noop} onNavigate={noop} onSearch={noop} onVoice={noop} />)).toEqual([]);
@@ -541,5 +553,31 @@ describe('accessibility (axe-core)', () => {
       HTMLElement.prototype.setPointerCapture = capture;
     }
     expect(await violations(<SettingsPage onVaultChanged={noop} />, 'main', undefined, '.ai-roles select')).toEqual([]);
+  });
+
+  it('updates have no violations in any state, and the top-bar chip only shows when a version waits', async () => {
+    const noop = () => {};
+    const base = { current: '0.1.0', installer: 'deb' as const };
+    const states: UpdateStatus[] = [
+      { ...base, phase: 'off' },
+      { ...base, phase: 'unsupported', reason: 'This copy comes from the Snap Store, which keeps Paroh up to date for you.', installer: null },
+      { ...base, phase: 'idle' },
+      { ...base, phase: 'checking' },
+      { ...base, phase: 'current', checkedAt: '2026-12-14T10:00:00.000Z' },
+      { ...base, phase: 'available', version: '0.2.0', notes: 'Paroh 2.\n• Local AI\n• Neural voice', megabytes: 108 },
+      { ...base, phase: 'downloading', version: '0.2.0', percent: 42 },
+      { ...base, phase: 'ready', version: '0.2.0' },
+      { ...base, phase: 'error', message: 'Paroh couldn’t reach GitHub. Check your internet connection and try again.' },
+    ];
+    try {
+      for (const state of states) {
+        updateStatus = state;
+        expect(await violations(<UpdatesPanel />, 'main', undefined, '.updates')).toEqual([]);
+      }
+      updateStatus = { ...base, phase: 'ready', version: '0.2.0' };
+      expect(await violations(<UpdatePill onOpen={noop} />, 'div', undefined, '.update-pill')).toEqual([]);
+    } finally {
+      updateStatus = { ...base, phase: 'off' };
+    }
   });
 });

@@ -52,6 +52,18 @@ Semantic versioning (`MAJOR.MINOR.PATCH`). `MAJOR` reserved for genuine breaking
 5. Tag the release, publish to Stable, update `CHANGELOG.md`
 6. Post-release: monitor for crash reports (never containing journal content, per above) for the first 48 hours before considering the release fully settled
 
+### Publishing a version (GitHub Releases and in-app updates)
+
+Installed copies with **Settings → Updates** on read the newest *published* release of `pankqx/Paroh`. A release is made like this:
+
+1. In `CHANGELOG.md`, rename `## Unreleased` to `## 0.2.0 (2026-12-20)` (the new version and date) and start a fresh `## Unreleased` above it.
+2. `npm version 0.2.0 --no-git-tag-version`, which changes `package.json` and `package-lock.json`. Commit both with the changelog (`Release 0.2.0`) and merge to `main`.
+3. Tag the merge and push the tag: `git tag v0.2.0 && git push origin v0.2.0`. The tag must be `v` plus the version in `package.json`, or the workflow stops.
+4. The **Release** workflow makes a draft release, then builds the Ubuntu `.deb` and `.AppImage` and the Windows installer and uploads them with `latest-linux.yml`, `latest.yml` and the `.blockmap` files.
+5. On GitHub, open **Releases**, check the draft has all of those files, write the notes in plain words (they show in Paroh's Settings), and press **Publish release**. Installed copies see it on their next check.
+
+Never reuse a version number, and never delete `latest-linux.yml` or `latest.yml` from a published release: installed copies read them to find the download and its checksum. To pull a bad release, publish a fixed version with a higher number; deleting the release only stops new downloads.
+
 ## Rollback
 
 Because the vault format is the durable source of truth (`architecture.md`), rolling back the *app* to a previous version is always safe as long as no irreversible migration ran in the newer version — this is exactly why migrations only run "when necessary" and are never silent (Schema Versioning). If a release ships a bug, the fix is: pull the release, ship a patch, and users lose nothing, because their data was never dependent on the buggy version staying installed.

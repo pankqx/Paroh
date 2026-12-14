@@ -83,6 +83,8 @@ const sampleNote: Note = {
     { id: 'b', type: 'ol', text: 'Test the .deb on Ubuntu 22.04 and 24.04' },
     { id: 'c', type: 'todo', text: 'Book the lab for Friday', checked: false },
     { id: 'd', type: 'p', text: 'Cleaned up by the model', ai: true },
+    { id: 'e', type: 'media', text: 'The whiteboard after the meeting', src: 'media/notes/2026-12-09-214100-abcd/board.jpg' },
+    { id: 'f', type: 'media', text: '', src: 'media/notes/2026-12-09-214100-abcd/demo.webm' },
   ],
   tags: ['paroh', 'review'],
   pinned: true,

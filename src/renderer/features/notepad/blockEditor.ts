@@ -1,6 +1,8 @@
+import { mediaType } from '../../../shared/media';
 import { cloneBlocks, marker, newBlock } from '../../../shared/noteBlocks';
 import type { Block, BlockType } from '../../../shared/types/Note';
-import { backspaceAtStart, deleteAtEnd, pasteLines, setBlockType, splitBlock, toggleChecked, typeInto, type Caret, type Edit } from '../../domain/noteEditing';
+import { backspaceAtStart, deleteAtEnd, insertMediaBlocks, pasteLines, removeMedia, setBlockType, splitBlock, toggleChecked, typeInto, type Caret, type Edit } from '../../domain/noteEditing';
+import { mediaUrl } from '../../hooks/useMediaUrl';
 export type { Caret, Edit };
 
 /**
@@ -14,6 +16,8 @@ export interface BlockEditorOptions {
   /** The style of the line the caret is in (and that line), for the format buttons and the dock. */
   onFocusType?: (type: BlockType | null, id: string | null) => void;
   placeholder?: string;
+  /** Photos or videos pasted or dropped into the note; the page saves them and calls `insertMedia`. */
+  onFiles?: (files: File[]) => void;
 }
 
 interface Snapshot {
@@ -66,6 +70,8 @@ export class BlockEditor {
     this.on('focusin', (e) => this.focusIn(e));
     this.on('click', (e) => this.click(e as MouseEvent));
     this.on('paste', (e) => this.paste(e as ClipboardEvent));
+    this.on('dragover', (e) => this.dragOver(e as DragEvent));
+    this.on('drop', (e) => this.drop(e as DragEvent));
     document.addEventListener('selectionchange', this.onSelection);
     this.render();
   }
@@ -142,6 +148,17 @@ export class BlockEditor {
     if (focused) this.placeCaret(edit.caret);
     this.lastCaret = edit.caret;
     this.markLive();
+    this.changed();
+  }
+
+  /** Photos or videos (vault paths) after the line with the cursor, as one undo step. */
+  insertMedia(srcs: string[]): void {
+    const edit = insertMediaBlocks(this.blocks, this.insertionPoint(), srcs);
+    if (!edit) return;
+    this.remember(this.insertionPoint());
+    this.blocks = edit.blocks;
+    this.render();
+    this.placeCaret(edit.caret);
     this.changed();
   }
 
@@ -319,6 +336,13 @@ export class BlockEditor {
   }
 
   private click(e: MouseEvent): void {
+    const remove = (e.target as HTMLElement).closest?.('.np-media-remove');
+    const mediaId = remove?.closest<HTMLElement>('.np-blk')?.dataset.id;
+    if (remove && mediaId && !this.readOnly) {
+      e.preventDefault();
+      this.apply(removeMedia(this.blocks, mediaId) ?? { blocks: this.blocks, caret: { id: mediaId, offset: 0 } });
+      return;
+    }
     const tick = (e.target as HTMLElement).closest?.('.np-tick');
     const id = tick?.closest<HTMLElement>('.np-blk')?.dataset.id;
     if (!tick || !id || this.readOnly) return;
@@ -328,6 +352,12 @@ export class BlockEditor {
 
   private paste(e: ClipboardEvent): void {
     if (this.readOnly) return;
+    const files = mediaFiles(e.clipboardData?.files);
+    if (files.length && this.opts.onFiles) {
+      e.preventDefault();
+      this.opts.onFiles(files);
+      return;
+    }
     const text = e.clipboardData?.getData('text/plain') ?? '';
     const id = (e.target as HTMLElement).closest?.<HTMLElement>('.np-blk')?.dataset.id;
     if (!id) return;
@@ -335,6 +365,23 @@ export class BlockEditor {
     if (!edit) return;
     e.preventDefault();
     this.apply(edit);
+  }
+
+  private dragOver(e: DragEvent): void {
+    if (this.readOnly || !this.opts.onFiles || !e.dataTransfer?.types.includes('Files')) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+  }
+
+  private drop(e: DragEvent): void {
+    const files = mediaFiles(e.dataTransfer?.files);
+    if (this.readOnly || !files.length || !this.opts.onFiles) return;
+    e.preventDefault();
+    // The photo goes after the line it was dropped on.
+    const id = (e.target as HTMLElement).closest?.<HTMLElement>('.np-blk')?.dataset.id;
+    const b = id ? this.blocks.find((x) => x.id === id) : null;
+    if (b) this.lastCaret = { id: b.id, offset: b.text.length };
+    this.opts.onFiles(files);
   }
 
   // ---------- model ----------
@@ -413,12 +460,14 @@ export class BlockEditor {
         tick.disabled = this.readOnly;
         row.append(tick);
       }
+      if (b.type === 'media') row.append(this.mediaFigure(b));
       const txt = document.createElement('span');
       txt.className = 'np-txt';
       txt.textContent = b.text;
       txt.spellcheck = true;
       txt.setAttribute('role', 'textbox');
-      txt.setAttribute('aria-label', b.type === 'h' ? 'Heading' : b.type === 'todo' ? 'Checklist item' : b.type === 'p' ? 'Text' : 'List item');
+      txt.setAttribute('aria-label', b.type === 'h' ? 'Heading' : b.type === 'todo' ? 'Checklist item' : b.type === 'p' ? 'Text' : b.type === 'media' ? 'Caption' : 'List item');
+      if (b.type === 'media') txt.dataset.caption = 'Add a caption';
       if (!this.readOnly) txt.contentEditable = PLAIN ? 'plaintext-only' : 'true';
       else txt.setAttribute('aria-readonly', 'true');
       if (only && this.opts.placeholder) {
@@ -430,6 +479,45 @@ export class BlockEditor {
     });
     this.root.replaceChildren(...rows);
     this.markLive();
+  }
+
+  /** The picture or video of a media line, loaded from the vault; a remove button sits in its corner. */
+  private mediaFigure(b: Block): HTMLElement {
+    const fig = document.createElement('figure');
+    fig.className = 'np-media';
+    fig.contentEditable = 'false';
+    const kind = mediaType(b.src ?? '')?.kind;
+    const el = kind === 'video' ? document.createElement('video') : document.createElement('img');
+    if (el instanceof HTMLVideoElement) {
+      el.controls = true;
+      el.preload = 'metadata';
+      el.setAttribute('aria-label', b.text || 'Video');
+    } else {
+      el.alt = b.text || 'Photo';
+      el.decoding = 'async';
+    }
+    fig.append(el);
+    if (b.src) {
+      mediaUrl(b.src).then(
+        (url) => (el.src = url),
+        (e: Error) => {
+          const note = document.createElement('figcaption');
+          note.className = 'np-media-missing';
+          note.textContent = e.message;
+          el.replaceWith(note);
+        },
+      );
+    }
+    if (!this.readOnly) {
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'np-media-remove';
+      remove.setAttribute('aria-label', kind === 'video' ? 'Remove this video' : 'Remove this photo');
+      remove.title = 'Remove (Ctrl+Z brings it back)';
+      remove.textContent = '×';
+      fig.append(remove);
+    }
+    return fig;
   }
 
   private markLive(): void {
@@ -506,4 +594,9 @@ export class BlockEditor {
     const line = parseFloat(getComputedStyle(span).lineHeight) || 24;
     return edge === 'top' ? rect.top - box.top < line * 0.75 : box.bottom - rect.bottom < line * 0.75;
   }
+}
+
+/** The photos and videos among dropped or pasted files. */
+function mediaFiles(list: FileList | null | undefined): File[] {
+  return Array.from(list ?? []).filter((f) => f.type.startsWith('image/') || f.type.startsWith('video/'));
 }

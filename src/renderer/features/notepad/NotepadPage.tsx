@@ -1,6 +1,8 @@
-import { Archive, ArchiveRestore, ChevronLeft, Copy, Mic, PanelRight, Pin, PinOff, Plus, Trash2, Volume2, X } from 'lucide-react';
+import { Archive, ArchiveRestore, Camera, ChevronLeft, Copy, ImagePlus, Mic, PanelRight, Pin, PinOff, Plus, Trash2, Volume2, X } from 'lucide-react';
+import { CameraDialog } from '../../components/CameraDialog';
+import { PHOTO_OR_VIDEO, pickFiles, uploadMedia } from '../editor/mediaUpload';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { cleanTags, cloneBlocks, newBlock, plainText, wordCount } from '../../../shared/noteBlocks';
+import { cleanTags, cloneBlocks, keepMedia, newBlock, plainText, wordCount } from '../../../shared/noteBlocks';
 import { NOTE_TONES, NOTE_TOOLS, toolInput, type NoteTone, type NoteToolId } from '../../../shared/noteTools';
 import type { Block, BlockType, Note, NoteVersion } from '../../../shared/types/Note';
 import { appendBlocks, prependBlocks } from '../../domain/noteEditing';
@@ -269,6 +271,21 @@ export function NotepadPage({ openId, onOpen }: Props) {
     toastTimer.current = window.setTimeout(() => setToast(null), 2200);
   }
 
+  // ---------- photos and videos ----------
+  // Kept in this note's own folder (media/notes/<id>/) and shown on a line of their own, with a caption.
+  const [camera, setCamera] = useState(false);
+  async function addMedia(files: File[]) {
+    const n = noteRef.current;
+    if (!n || !files.length) return;
+    const paths: string[] = [];
+    for (const file of files) {
+      const r = await uploadMedia(file, { kind: 'note', id: n.id });
+      if (r.ok && (r.value.kind === 'image' || r.value.kind === 'video')) paths.push(r.value.path);
+      else flash(r.ok ? 'Only photos and videos can go in a note.' : r.error);
+    }
+    if (paths.length) editorRef.current?.insertMedia(paths);
+  }
+
   // ---------- dictation ----------
   // The note stays editable while you dictate. Each finished phrase is written where the cursor is, in
   // the note or in the title, as one step Ctrl+Z can undo; you can click, type and press Enter as usual.
@@ -460,7 +477,7 @@ export function NotepadPage({ openId, onOpen }: Props) {
       return flash('Copied');
     }
     if (result.kind === 'blocks') {
-      if (how === 'replace') applyChange((x) => ({ ...x, blocks: result.blocks, history: [keep(`Before: ${label}`), ...x.history] }), 'Replaced. The version before is kept under “Original and earlier versions”.', label);
+      if (how === 'replace') applyChange((x) => ({ ...x, blocks: keepMedia(x.blocks, result.blocks), history: [keep(`Before: ${label}`), ...x.history] }), 'Replaced. The version before is kept under “Original and earlier versions”.', label);
       else applyChange((x) => ({ ...x, blocks: appendBlocks(x.blocks, result.blocks) }), 'Added under your note.', label);
     } else if (result.kind === 'summary') {
       const top = [newBlock('h', 'Summary', { ai: true }), newBlock('p', result.text, { ai: true }), ...result.points.map((p) => newBlock('ul', p, { ai: true }))];
@@ -471,7 +488,7 @@ export function NotepadPage({ openId, onOpen }: Props) {
         let sent = 0;
         for (const text of result.items) if ((await window.paroh.tasks.create({ text: text.slice(0, 300) })).ok) sent++;
         setAiRun({ state: 'applied', tool: aiRun.tool, label, message: sent === result.items.length ? `Sent ${sent} to Tasks.` : `Sent ${sent} of ${result.items.length} to Tasks.`, canUndo: false });
-      } else if (how === 'replace') applyChange((x) => ({ ...x, blocks: todos, history: [keep(`Before: ${label}`), ...x.history] }), 'Your note is now a checklist. The version before is kept below.', label);
+      } else if (how === 'replace') applyChange((x) => ({ ...x, blocks: keepMedia(x.blocks, todos), history: [keep(`Before: ${label}`), ...x.history] }), 'Your note is now a checklist. The version before is kept below.', label);
       else applyChange((x) => ({ ...x, blocks: appendBlocks(x.blocks, [newBlock('h', label, { ai: true }), ...todos]) }), 'Added under your note.', label);
     } else if (result.kind === 'title' && how === 'append') {
       applyChange((x) => ({ ...x, tags: cleanTags([...x.tags, ...result.tags]) }), 'Tags added.', label);
@@ -545,6 +562,12 @@ export function NotepadPage({ openId, onOpen }: Props) {
                 {save.state === 'saved' ? `● Saved ${save.at ? agoShort(save.at) : ''}` : save.state === 'error' ? `Not saved: ${save.message}` : '○ Saving…'}
               </span>
               <span className="np-head-actions">
+                <button className="icon-btn" onClick={() => void pickFiles(PHOTO_OR_VIDEO).then((files) => addMedia(files))} aria-label="Add photos or videos" title="Add photos or videos (or drop them on the note)">
+                  <ImagePlus size={17} aria-hidden="true" />
+                </button>
+                <button className="icon-btn" onClick={() => setCamera(true)} aria-label="Camera" title="Take a photo or video with the camera">
+                  <Camera size={17} aria-hidden="true" />
+                </button>
                 <button className="icon-btn" onClick={() => update((n) => ({ ...n, pinned: !n.pinned }), true)} aria-pressed={shown.pinned} aria-label={shown.pinned ? 'Unpin' : 'Pin'} title={shown.pinned ? 'Unpin' : 'Pin to the top'}>
                   {shown.pinned ? <PinOff size={17} aria-hidden="true" /> : <Pin size={17} aria-hidden="true" />}
                 </button>
@@ -567,7 +590,7 @@ export function NotepadPage({ openId, onOpen }: Props) {
             </div>
             {confirmDelete && (
               <div className="np-confirm" role="alertdialog" aria-label="Delete this note">
-                <span>Delete this note and its earlier versions for good?</span>
+                <span>Delete this note, its photos and videos, and its earlier versions for good?</span>
                 <button className="btn btn-small btn-danger" onClick={() => void remove()}>
                   Delete
                 </button>
@@ -623,7 +646,17 @@ export function NotepadPage({ openId, onOpen }: Props) {
                 setEditorType(t);
                 setFocusLine(id);
               }}
+              onFiles={(files) => void addMedia(files)}
             />
+            {camera && (
+              <CameraDialog
+                onClose={() => setCamera(false)}
+                onCapture={(file) => {
+                  setCamera(false);
+                  void addMedia([file]);
+                }}
+              />
+            )}
             {aiRun && (
               <AiResultCard
                 run={aiRun}

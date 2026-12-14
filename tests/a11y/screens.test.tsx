@@ -1,3 +1,4 @@
+import type { UpdateStatus } from '../../src/shared/updates';
 import axe from 'axe-core';
 import { act, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -68,6 +69,7 @@ const tasks: Task[] = [
   { id: 't2', text: 'Finish chapter 3', createdDate: '2026-10-02', dueDate: '2026-10-02', done: false, recurring: 'daily' },
 ];
 let aiFeatures: Record<string, boolean> = {};
+const updateStatus: UpdateStatus = { phase: 'off', current: '0.1.0', installer: 'deb' };
 const sampleNote: Note = {
   schema_version: 1,
   id: '2026-12-09-214100-abcd',
@@ -223,6 +225,14 @@ window.paroh = {
     setAiFeature: async () => ({ ok: true, value: undefined }),
     setReminder: async () => ({ ok: true, value: undefined }),
     completeOnboarding: async () => {},
+  },
+  updates: {
+    status: async () => updateStatus,
+    setEnabled: async () => updateStatus,
+    check: async () => updateStatus,
+    download: async () => updateStatus,
+    install: async () => updateStatus,
+    onChanged: () => () => {},
   },
   ai: {
     setApiKey: async () => ({ ok: true, value: undefined }),

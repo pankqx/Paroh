@@ -13,6 +13,8 @@ export interface AppSettings {
   aiModels?: Record<string, string>;
   /** Daily reminder, local time `HH:MM`; absent means no reminder. */
   reminderTime?: string;
+  /** Ask GitHub for new releases; absent means off. */
+  checkForUpdates?: boolean;
 }
 
 const settingsPath = () => join(app.getPath('userData'), 'settings.json');

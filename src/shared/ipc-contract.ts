@@ -1,3 +1,4 @@
+import type { UpdateStatus } from './updates';
 import type { SpeechModelStatus } from './speechModel';
 import type { AudioLog } from './types/AudioLog';
 import type { EditorsNote } from './types/EditorsNote';
@@ -106,6 +107,13 @@ export const IPC = {
   settingsGet: 'settings:get',
   settingsSetAiFeature: 'settings:setAiFeature',
   settingsSetReminder: 'settings:setReminder',
+  updatesStatus: 'updates:status',
+  updatesSetEnabled: 'updates:setEnabled',
+  updatesCheck: 'updates:check',
+  updatesDownload: 'updates:download',
+  updatesInstall: 'updates:install',
+  /** main → renderer: update checks, downloads and their results. */
+  updatesChanged: 'updates:changed',
   settingsCompleteOnboarding: 'settings:completeOnboarding',
   aiSetApiKey: 'ai:setApiKey',
   aiNoteGenerate: 'ai:noteGenerate',
@@ -337,6 +345,16 @@ export interface ParohApi {
     /** `null` turns the reminder off. */
     setReminder(time: string | null): Promise<Result<void>>;
     completeOnboarding(): Promise<void>;
+  };
+  /** New versions from GitHub Releases. Nothing is asked of GitHub until `setEnabled(true)`. */
+  updates: {
+    status(): Promise<UpdateStatus>;
+    setEnabled(on: boolean): Promise<UpdateStatus>;
+    check(): Promise<UpdateStatus>;
+    download(): Promise<UpdateStatus>;
+    /** Installs and restarts Paroh; on Ubuntu the system asks for the password first. */
+    install(): Promise<UpdateStatus>;
+    onChanged(listener: (status: UpdateStatus) => void): () => void;
   };
   ai: {
     /** Stores the key encrypted with the OS keyring; `null` forgets it. */

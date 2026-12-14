@@ -28,6 +28,7 @@ import {
   Vote,
   X,
   type LucideIcon,
+  Camera as CameraIcon,
 } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { acceptFor } from '../../../shared/media';
@@ -36,6 +37,7 @@ import { formatLongDate } from '../../domain/dates';
 import { useAiFeature } from '../../hooks/useAiStatus';
 import { openRoomSettings } from '../../app/roomSettings';
 import { pickFiles, uploadMedia } from '../editor/mediaUpload';
+import { CameraDialog } from '../../components/CameraDialog';
 import { BoardItemView, pathFrom } from './BoardItemView';
 import { BoardLibraryPanel, LIBRARY_MIME, libraryMaker, type LibraryMaker } from './BoardLibraryPanel';
 import { BoardMinimap } from './BoardMinimap';
@@ -306,7 +308,8 @@ export function BoardEditor({ initial, today, onBack }: Props) {
       let offset = 0;
       for (const file of files) {
         if (!file.type.startsWith('image/')) continue;
-        const saved = await uploadMedia(file);
+        // Kept with this board: media/boards/<id>/.
+        const saved = await uploadMedia(file, { kind: 'board', id: board.id });
         if (!saved.ok) {
           setStatus({ error: saved.error });
           continue;
@@ -319,9 +322,10 @@ export function BoardEditor({ initial, today, onBack }: Props) {
         offset += 28;
       }
     },
-    [add, cam, size],
+    [add, cam, size, board.id],
   );
   const pickPictures = () => void pickFiles(acceptFor('image'), true).then((f) => addImages(f));
+  const [camera, setCamera] = useState(false);
 
   // ----- Present -----
 
@@ -822,7 +826,20 @@ export function BoardEditor({ initial, today, onBack }: Props) {
               <t.Icon size={18} aria-hidden="true" />
             </button>
           ))}
+          <button className="board-tool" aria-label="Camera" title="Take a photo with the camera" onClick={() => setCamera(true)}>
+            <CameraIcon size={18} aria-hidden="true" />
+          </button>
         </div>
+        {camera && (
+          <CameraDialog
+            allowVideo={false}
+            onClose={() => setCamera(false)}
+            onCapture={(file) => {
+              setCamera(false);
+              void addImages([file]);
+            }}
+          />
+        )}
         <span className="grow" />
         <div className="board-tones" role="group" aria-label="Paper colour">
           {TONES.map((t) => (

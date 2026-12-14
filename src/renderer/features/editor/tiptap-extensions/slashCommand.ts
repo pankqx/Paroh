@@ -18,6 +18,7 @@ const ITEMS: SlashItem[] = [
   { id: 'photo', label: 'Photo', hint: 'image', run: (e, r) => insertMedia(e, r, 'image') },
   { id: 'video', label: 'Video', hint: 'film', run: (e, r) => insertMedia(e, r, 'video') },
   { id: 'audio', label: 'Audio file', hint: 'sound', run: (e, r) => insertMedia(e, r, 'audio') },
+  { id: 'camera', label: 'Camera', hint: 'take a photo or video', run: (e, r) => insertMedia(e, r, 'camera') },
   { id: 'quote', label: 'Quote', hint: '>', run: (e, r) => e.chain().focus().deleteRange(r).toggleBlockquote().run() },
   { id: 'code', label: 'Code block', hint: '```', run: (e, r) => e.chain().focus().deleteRange(r).toggleCodeBlock().run() },
   { id: 'hr', label: 'Divider', hint: '---', run: (e, r) => e.chain().focus().deleteRange(r).setHorizontalRule().run() },
@@ -25,9 +26,9 @@ const ITEMS: SlashItem[] = [
 ];
 
 /** The page itself owns the file picker; the menu just asks for one. */
-function insertMedia(editor: Editor, range: Range, kind: MediaKind) {
+function insertMedia(editor: Editor, range: Range, kind: MediaKind | 'camera') {
   editor.chain().focus().deleteRange(range).run();
-  window.dispatchEvent(new CustomEvent<MediaKind>('paroh:insert-media', { detail: kind }));
+  window.dispatchEvent(new CustomEvent<MediaKind | 'camera'>('paroh:insert-media', { detail: kind }));
 }
 
 /** `/` opens a block menu (feature-specifications.md §4). */

@@ -47,7 +47,7 @@ export function PageHeader({ entry, minutes, autoFocus, onChange, onTitleEnter, 
     setMenu(false);
     const [file] = await pickFiles(acceptFor('image'), false);
     if (!file) return;
-    const saved = await uploadMedia(file);
+    const saved = await uploadMedia(file, { kind: 'day', id: entry.date });
     if (!saved.ok) return onError(saved.error);
     onChange({ cover: saved.value.path, cover_y: 50 });
   }

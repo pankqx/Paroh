@@ -193,3 +193,9 @@ Pank asked for a much richer UI and named Lucide, Tailwind, Phosphor, shadcn/ui 
 ### YYYY-MM-DD — Short decision title
 What was decided. Why. What alternative(s) were considered and rejected, briefly.
 ```
+
+### 2026-12-14 — Photos and videos are kept with what they belong to
+- **One folder per page, note, day and board** (`media/pages/<id>/`, `media/notes/<id>/`, `media/journal/<date>/`, `media/boards/<id>/`) instead of one folder per month, so a page's pictures are easy to find, move or back up with it, and go when it goes. Older files stay in `media/YYYY-MM/`; nothing is moved.
+- **Deleting for good removes the folder only when no file left links into it.** A duplicated page still points at the original's pictures, so they stay until the last page that shows them is deleted. Moving to the trash removes nothing.
+- **In the Notepad a photo or video is a block of its own** (`![caption](media/notes/…)` on its own line), not inline: the editor's lines stay plain text, the caption is an ordinary line to type or dictate into, and Backspace never merges a photo into text. The AI tools never see or make photo blocks; a whole-note rewrite keeps them.
+- **The camera is the page's own `getUserMedia`**, granted only to Paroh's pages and only while the camera window is open. Photos are JPEG at the camera's full size; videos are WebM at 2.5 Mbit/s and stop at ten minutes, which stays under the 300 MB a single file may be. The preview is mirrored like a mirror; the photo is not.

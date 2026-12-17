@@ -63,6 +63,10 @@
 .audio-el { height: 36px; max-width: 100%; }
 .audio-page-row { display: flex; flex-direction: column; gap: var(--space-3); }
 .audio-page-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); }
+.audio-page-head > .micro { margin-left: auto; }
+.audio-delete { opacity: 0.55; } .audio-page-row:hover .audio-delete, .audio-delete:focus-visible { opacity: 1; }
+.audio-confirm { display: inline-flex; gap: var(--space-2); }
+.audio-undo { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: 12px; border: 1px solid var(--border); background: var(--surface); font: var(--text-small); color: var(--text-2); }
 .recording-bar { position: fixed; bottom: var(--space-6); left: 50%; transform: translateX(-50%); z-index: 100; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--canvas-contrast-bg); color: var(--canvas-contrast-text); border-radius: var(--radius-md); box-shadow: var(--shadow-popover); font: var(--text-small); max-width: calc(100% - 2 * var(--space-6)); }
 .recording-bar .btn:not(.btn-accent) { color: var(--canvas-contrast-text); border-color: rgba(245, 243, 236, 0.4); }
 .recording-error { background: #5a2a20; }

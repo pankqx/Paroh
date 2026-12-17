@@ -94,6 +94,8 @@ export function registerDailyIpc(stores: () => DailyStores, onNotesChanged: (sen
   ipcMain.handle(IPC.audioList, () => stores().audio.list());
   ipcMain.handle(IPC.audioRead, (_e, id: string) => stores().audio.read(id));
   ipcMain.handle(IPC.audioRename, (_e, id: string, title: string) => stores().audio.rename(id, String(title ?? '')));
+  ipcMain.handle(IPC.audioRemove, (_e, id: string) => stores().audio.remove(String(id ?? '')));
+  ipcMain.handle(IPC.audioRestore, (_e, id: string) => stores().audio.restore(String(id ?? '')));
   ipcMain.handle(IPC.audioSetTranscript, async (_e, id: string, text: string) => {
     const clean = String(text ?? '');
     // Removing a transcript is always allowed; adding one only while transcription is switched on.

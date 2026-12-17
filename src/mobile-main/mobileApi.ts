@@ -105,6 +105,8 @@ export async function createMobileApi(fs: VaultFs, version: string): Promise<Par
       rename: (id, title) => audio.rename(id, String(title ?? '')),
       // Transcribing is desktop-only, but a transcript can still be removed here.
       setTranscript: (id, text) => (String(text ?? '').trim() ? desktopOnly() : audio.setTranscript(id, '')),
+      remove: (id) => audio.remove(String(id ?? '')),
+      restore: (id) => audio.restore(String(id ?? '')),
     },
     media: {
       save: (fileName, bytes, owner) => media.save(String(fileName ?? ''), bytes, owner),

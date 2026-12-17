@@ -193,6 +193,8 @@ window.paroh = {
     read: async () => ({ ok: true, value: new Uint8Array() }),
     rename: async () => ({ ok: true, value: undefined }),
     setTranscript: async () => ({ ok: false, error: 'unused' }),
+    remove: async () => ({ ok: true, value: undefined }),
+    restore: async () => ({ ok: false, error: 'unused' }),
   },
   media: { save: async () => ({ ok: true, value: { path: 'media/2026-10/x.jpg' } }), read: async () => ({ ok: true, value: new Uint8Array() }) },
   prompts: { history: async () => ({ ok: true, value: [{ prompt_id: 'noticing-001', date: '2026-10-01', outcome: 'answered' }] }) },

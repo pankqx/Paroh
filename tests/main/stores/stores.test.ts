@@ -196,6 +196,25 @@ describe('AudioStore', () => {
     expect(value(await service.search('lighthouse'))).toEqual([]);
   });
 
+  it('deletes a recording to the trash, off its day and out of search, and brings it back', async () => {
+    const s = store();
+    const { id } = value(await s.begin());
+    await s.append(id, new Uint8Array([4, 5]));
+    await s.finish(id, 2);
+    value(await s.rename(id, 'Harbour walk'));
+    value(await s.setTranscript(id, 'boats in the harbour'));
+    value(await s.remove(id));
+    expect(value(await s.list())).toEqual([]);
+    expect(value(await service.load('2026-10-02'))?.audio ?? []).toEqual([]);
+    expect(value(await service.search('harbour'))).toEqual([]);
+    const back = value(await s.restore(id));
+    expect(back).toMatchObject({ title: 'Harbour walk', transcript: 'boats in the harbour' });
+    expect([...value(await s.read(id))]).toEqual([4, 5]);
+    expect(value(await service.load('2026-10-02'))?.audio).toEqual([`audio/${id}.webm`]);
+    expect(value(await service.search('harbour')).map((h) => h.date)).toEqual(['2026-10-02']);
+    expect((await s.remove('../../etc/passwd')).ok).toBe(false);
+  });
+
   it('re-indexes transcripts from audio.json when a vault opens', async () => {
     const s = store();
     const { id } = value(await s.begin());

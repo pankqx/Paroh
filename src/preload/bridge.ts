@@ -46,6 +46,8 @@ const api: ParohApi = {
     read: (id) => ipcRenderer.invoke(IPC.audioRead, id),
     rename: (id, title) => ipcRenderer.invoke(IPC.audioRename, id, title),
     setTranscript: (id, text) => ipcRenderer.invoke(IPC.audioSetTranscript, id, text),
+    remove: (id) => ipcRenderer.invoke(IPC.audioRemove, id),
+    restore: (id) => ipcRenderer.invoke(IPC.audioRestore, id),
   },
   media: {
     save: (fileName, bytes, owner) => ipcRenderer.invoke(IPC.mediaSave, fileName, bytes, owner),

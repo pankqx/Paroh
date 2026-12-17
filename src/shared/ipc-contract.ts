@@ -51,6 +51,8 @@ export const IPC = {
   audioRead: 'audio:read',
   audioRename: 'audio:rename',
   audioSetTranscript: 'audio:setTranscript',
+  audioRemove: 'audio:remove',
+  audioRestore: 'audio:restore',
   mediaSave: 'media:save',
   mediaRead: 'media:read',
   promptsHistory: 'prompts:history',
@@ -251,6 +253,9 @@ export interface ParohApi {
     rename(id: string, title: string): Promise<Result<void>>;
     /** Stores text the renderer transcribed on-device; an empty string removes it. */
     setTranscript(id: string, text: string): Promise<Result<AudioLog>>;
+    /** Moves a recording to `.paroh/trash/audio/`; `restore` brings it back. */
+    remove(id: string): Promise<Result<void>>;
+    restore(id: string): Promise<Result<AudioLog>>;
   };
   media: {
     /**

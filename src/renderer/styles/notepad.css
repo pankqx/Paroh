@@ -50,6 +50,38 @@
 .np-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-ring); }
 .np-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--text); font: 400 15px/1 var(--font-sans); }
 .np-search input::placeholder { color: var(--text-3); }
+.np-folders { display: flex; flex-direction: column; gap: 2px; flex: none; max-height: 38%; overflow-y: auto; margin: 0 -6px; padding: 0 6px; }
+.np-folders-head { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 2px 8px; }
+.np-folders-title { font: 600 11.5px/1 var(--font-sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); }
+.np-folders-head .icon-btn { width: 28px; height: 28px; }
+.np-folder-list { display: flex; flex-direction: column; gap: 1px; margin: 0; padding: 0; list-style: none; }
+.np-folder-row { position: relative; display: flex; align-items: center; }
+.np-folder-twist { display: inline-grid; place-items: center; flex: none; width: 18px; height: 30px; padding: 0; border: 0; background: none; color: var(--text-3); cursor: pointer; }
+.np-folder-twist svg { transition: transform 0.15s ease; }
+.np-folder-twist.open svg { transform: rotate(90deg); }
+.np-folder {
+  display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; height: 30px; padding: 0 8px;
+  border: 1px solid transparent; border-radius: 8px; background: none; color: var(--text-2);
+  font: 500 13.5px/1 var(--font-sans); text-align: left; cursor: pointer;
+}
+.np-folder-list > li > .np-folder { width: 100%; padding-left: 26px; }
+.np-folder:hover { background: var(--surface-2); color: var(--text); }
+.np-folder.on { background: var(--accent-soft, var(--surface-2)); color: var(--text); }
+.np-folder.drop { border-color: var(--accent); background: var(--accent-ring); color: var(--text); }
+.np-folder svg { flex: none; color: var(--text-3); }
+.np-folder.on svg { color: var(--accent); }
+.np-folder-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.np-folder-count { flex: none; font: 500 11.5px/1 var(--font-mono, var(--font-sans)); color: var(--text-3); }
+.np-folder-row.on .np-folder-count { display: none; }
+.np-folder-actions { display: flex; gap: 0; position: absolute; right: 2px; }
+.np-folder-actions .icon-btn { width: 26px; height: 26px; }
+.np-folder-input { width: calc(100% - 18px); height: 30px; margin-left: 18px; padding: 0 8px; border: 1px solid var(--accent); border-radius: 8px; outline: 0; background: var(--surface); color: var(--text); font: 500 13.5px/1 var(--font-sans); box-shadow: 0 0 0 3px var(--accent-ring); }
+.np-folder-confirm { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 6px 18px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.np-folder-confirm > span:last-child { display: flex; gap: 6px; }
+.np-card[draggable='true'] { -webkit-user-drag: element; }
+.np-folder-pick { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 4px 0 8px; border: 1px solid var(--border); border-radius: var(--radius-full); color: var(--text-3); }
+.np-folder-pick:focus-within { border-color: var(--accent); }
+.np-folder-pick select { max-width: 160px; height: 100%; border: 0; outline: 0; background: none; color: var(--text-2); font: 500 12.5px/1 var(--font-sans); cursor: pointer; }
 .np-filters, .np-tones { display: flex; flex-wrap: wrap; gap: 6px; }
 .np-filter {
   padding: 6px 11px;
@@ -165,6 +197,13 @@
 
 /* The typewriter editor */
 .np-editor { display: flex; flex-direction: column; gap: 10px; padding-left: 26px; margin-left: -26px; font: 400 18px/1.55 var(--font-sans); color: var(--text); }
+/* Line numbers, when switched on: one per line of the note, in the margin, never part of the text. */
+.np-editor.numbered { counter-reset: np-line; padding-left: 52px; margin-left: -52px; }
+.np-editor.numbered > .np-blk { counter-increment: np-line; }
+.np-editor.numbered > .np-blk::after { content: counter(np-line); position: absolute; left: -48px; top: 1px; width: 34px; height: 28px; text-align: right; font: 400 12.5px/28px var(--font-mono); color: var(--text-3); font-variant-numeric: tabular-nums; pointer-events: none; user-select: none; }
+.np-editor.numbered > .np-blk.t-h::after { height: 31px; line-height: 31px; }
+.qn-body .np-editor.numbered > .np-blk::after { height: 26px; line-height: 26px; }
+.np-head-actions .icon-btn.on { color: var(--accent); background: var(--accent-soft); }
 .np-blk { position: relative; display: flex; align-items: baseline; gap: 12px; padding: 1px 0; border-radius: 8px; transition: background-color var(--dur) var(--ease-out); }
 .np-blk.speaking { background: var(--accent-soft); box-shadow: 0 0 0 6px var(--accent-soft); }
 .np-mk { flex: none; min-width: 26px; font: 400 14px/1 var(--font-mono); color: var(--text-3); user-select: none; }

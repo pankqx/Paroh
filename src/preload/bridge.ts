@@ -80,6 +80,11 @@ const api: ParohApi = {
     create: (input) => ipcRenderer.invoke(IPC.notesCreate, input),
     save: (note) => ipcRenderer.invoke(IPC.notesSave, note),
     remove: (id) => ipcRenderer.invoke(IPC.notesRemove, id),
+    folders: () => ipcRenderer.invoke(IPC.notesFolders),
+    addFolder: (path) => ipcRenderer.invoke(IPC.notesAddFolder, path),
+    renameFolder: (from, to) => ipcRenderer.invoke(IPC.notesRenameFolder, from, to),
+    removeFolder: (path) => ipcRenderer.invoke(IPC.notesRemoveFolder, path),
+    move: (id, folder) => ipcRenderer.invoke(IPC.notesMove, id, folder),
     onChanged: (listener) => {
       const handler = () => listener();
       ipcRenderer.on(IPC.notesChanged, handler);

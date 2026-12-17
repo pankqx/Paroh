@@ -113,6 +113,56 @@ describe('NoteStore', () => {
     expect(value(await store.list())).toEqual([]);
   });
 
+  describe('folders', () => {
+    it('files notes in folders and keeps the folder in the Markdown', async () => {
+      const a = value(await store.create({ title: 'Lecture 1', folder: ' Uni / Semester 3 ' }));
+      expect(a.folder).toBe('Uni/Semester 3');
+      const md = await readFile(join(root, 'notes', `${a.id}.md`), 'utf8');
+      expect(md).toContain('folder: Uni/Semester 3');
+      expect(value(await store.folders())).toEqual(['Uni', 'Uni/Semester 3']);
+      expect(value(await store.list())[0].folder).toBe('Uni/Semester 3');
+    });
+
+    it('keeps an empty folder until it is used', async () => {
+      expect(value(await store.addFolder('Ideas'))).toEqual(['Ideas']);
+      expect(value(await store.folders())).toEqual(['Ideas']);
+      expect((await store.addFolder('  / ')).ok).toBe(false);
+    });
+
+    it('moves a note without changing its text or id', async () => {
+      const a = value(await store.create({ title: 'Loose' }));
+      const moved = value(await store.move(a.id, 'Inbox'));
+      expect(moved.id).toBe(a.id);
+      expect(value(await store.load(a.id)).folder).toBe('Inbox');
+      // An editor still holding the copy from before the move saves it: the move stays.
+      value(await store.save({ ...a, title: 'Loose, edited' }));
+      expect(value(await store.load(a.id)).folder).toBe('Inbox');
+      value(await store.move(a.id, ''));
+      expect(value(await store.load(a.id)).folder).toBeUndefined();
+    });
+
+    it('renames a folder with everything inside it', async () => {
+      const a = value(await store.create({ title: 'A', folder: 'Uni' }));
+      const b = value(await store.create({ title: 'B', folder: 'Uni/Sem 3' }));
+      const c = value(await store.create({ title: 'C', folder: 'University' }));
+      value(await store.addFolder('Uni/Empty'));
+      expect(value(await store.renameFolder('Uni', 'College'))).toEqual(['College', 'College/Empty', 'College/Sem 3', 'University']);
+      expect(value(await store.load(a.id)).folder).toBe('College');
+      expect(value(await store.load(b.id)).folder).toBe('College/Sem 3');
+      expect(value(await store.load(c.id)).folder).toBe('University');
+      expect((await store.renameFolder('College', 'College/Inner')).ok).toBe(false);
+    });
+
+    it('removes a folder without deleting any note', async () => {
+      const a = value(await store.create({ title: 'A', folder: 'Uni' }));
+      const b = value(await store.create({ title: 'B', folder: 'Uni/Sem 3' }));
+      expect(value(await store.removeFolder('Uni'))).toEqual(['Sem 3']);
+      expect(value(await store.load(a.id)).folder).toBeUndefined();
+      expect(value(await store.load(b.id)).folder).toBe('Sem 3');
+      expect(value(await store.list())).toHaveLength(2);
+    });
+  });
+
   it('creates a note as Markdown with readable frontmatter', async () => {
     const note = value(await store.create({ title: 'Plan for Friday', tags: ['#Paroh', 'review', 'paroh'], blocks: [newBlock('todo', 'Book the lab')] }));
     expect(note.id).toMatch(/^2026-12-12-164105-[a-z0-9]{4}$/);

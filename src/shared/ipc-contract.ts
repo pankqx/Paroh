@@ -73,6 +73,11 @@ export const IPC = {
   notesCreate: 'notes:create',
   notesSave: 'notes:save',
   notesRemove: 'notes:remove',
+  notesFolders: 'notes:folders',
+  notesAddFolder: 'notes:addFolder',
+  notesRenameFolder: 'notes:renameFolder',
+  notesRemoveFolder: 'notes:removeFolder',
+  notesMove: 'notes:move',
   /** main → renderer: a note was added or changed in another window (the quick note). */
   notesChanged: 'notes:changed',
   quickNoteOpen: 'quickNote:open',
@@ -300,6 +305,15 @@ export interface ParohApi {
     save(note: Note): Promise<Result<Note>>;
     /** Deletes the note and its history for good. */
     remove(id: string): Promise<Result<void>>;
+    /** Every folder notes can be filed in, as paths like `Uni/Semester 3`. */
+    folders(): Promise<Result<string[]>>;
+    addFolder(path: string): Promise<Result<string[]>>;
+    /** Renames or moves a folder with everything in it. */
+    renameFolder(from: string, to: string): Promise<Result<string[]>>;
+    /** Removes a folder; its notes and folders move up a level, nothing is deleted. */
+    removeFolder(path: string): Promise<Result<string[]>>;
+    /** Files a note in a folder; empty for the top level. */
+    move(id: string, folder: string): Promise<Result<NoteListItem>>;
     /** Called when a note changes in another window; returns an unsubscribe function. */
     onChanged(listener: () => void): () => void;
   };

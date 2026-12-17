@@ -86,6 +86,11 @@ export function registerDailyIpc(stores: () => DailyStores, onNotesChanged: (sen
   ipcMain.handle(IPC.notesCreate, async (e, input?: NoteInput) => tell(e, await stores().notes.create(input ?? {})));
   ipcMain.handle(IPC.notesSave, async (e, note: Note) => tell(e, await stores().notes.save(note)));
   ipcMain.handle(IPC.notesRemove, async (e, id: string) => tell(e, await stores().notes.remove(String(id ?? ''))));
+  ipcMain.handle(IPC.notesFolders, () => stores().notes.folders());
+  ipcMain.handle(IPC.notesAddFolder, async (e, path: string) => tell(e, await stores().notes.addFolder(String(path ?? ''))));
+  ipcMain.handle(IPC.notesRenameFolder, async (e, from: string, to: string) => tell(e, await stores().notes.renameFolder(String(from ?? ''), String(to ?? ''))));
+  ipcMain.handle(IPC.notesRemoveFolder, async (e, path: string) => tell(e, await stores().notes.removeFolder(String(path ?? ''))));
+  ipcMain.handle(IPC.notesMove, async (e, id: string, folder: string) => tell(e, await stores().notes.move(String(id ?? ''), String(folder ?? ''))));
   ipcMain.handle(IPC.mediaSave, (_e, fileName: string, bytes: Uint8Array, owner?: unknown) => (owner == null ? stores().media.save(String(fileName ?? ''), bytes) : isMediaOwner(owner) ? stores().media.save(String(fileName ?? ''), bytes, owner) : err('That is not somewhere Paroh can keep a file.')));
   ipcMain.handle(IPC.mediaRead, (_e, path: string) => stores().media.read(String(path ?? '')));
   ipcMain.handle(IPC.audioBegin, () => stores().audio.begin());

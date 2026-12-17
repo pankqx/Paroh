@@ -148,6 +148,11 @@ export async function createMobileApi(fs: VaultFs, version: string): Promise<Par
       create: (input) => notes.create(input ?? {}),
       save: (note) => notes.save(note),
       remove: (id) => notes.remove(String(id ?? '')),
+      folders: () => notes.folders(),
+      addFolder: (path) => notes.addFolder(String(path ?? '')),
+      renameFolder: (from, to) => notes.renameFolder(String(from ?? ''), String(to ?? '')),
+      removeFolder: (path) => notes.removeFolder(String(path ?? '')),
+      move: (id, folder) => notes.move(String(id ?? ''), String(folder ?? '')),
       onChanged: () => () => {},
     },
     pages: {

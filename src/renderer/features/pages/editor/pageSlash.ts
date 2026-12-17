@@ -11,7 +11,10 @@ export interface SlashContext {
   databases: () => { id: string; title: string }[];
   boards: () => { id: string; title: string }[];
   notes: () => { id: string; title: string }[];
+  /** Photos and videos from the computer, kept in this page's own media folder. */
   pickImage: () => void;
+  /** Takes a photo or video with the camera, kept the same way. */
+  openCamera: () => void;
 }
 
 interface SlashItem extends SuggestionItem {
@@ -43,12 +46,22 @@ function baseItems(ctx: SlashContext): SlashItem[] {
     { id: 'col3', label: '3 columns', hint: '▥', keywords: 'columns layout side', run: (e, r) => clear(e, r).insertColumns(3).run() },
     {
       id: 'image',
-      label: 'Image',
-      hint: 'photo',
-      keywords: 'picture photo video',
+      label: 'Photo or video',
+      hint: 'from this computer',
+      keywords: 'image picture photo video upload',
       run: (e, r) => {
         clear(e, r).run();
         ctx.pickImage();
+      },
+    },
+    {
+      id: 'camera',
+      label: 'Camera',
+      hint: 'take a photo or video',
+      keywords: 'webcam selfie photo video record',
+      run: (e, r) => {
+        clear(e, r).run();
+        ctx.openCamera();
       },
     },
     { id: 'page', label: 'Page', hint: 'a page inside this one', keywords: 'subpage child new', run: (e, r) => newSubPage(e, r, ctx) },
@@ -92,7 +105,7 @@ export function slashItems(ctx: SlashContext, query: string): SlashItem[] {
 export const PageSlash = Extension.create<{ context: () => SlashContext }>({
   name: 'pageSlash',
   addOptions() {
-    return { context: () => ({ newDatabase: async () => null, newSubPage: async () => null, databases: () => [], boards: () => [], notes: () => [], pickImage: () => {} }) };
+    return { context: () => ({ newDatabase: async () => null, newSubPage: async () => null, databases: () => [], boards: () => [], notes: () => [], pickImage: () => {}, openCamera: () => {} }) };
   },
   addProseMirrorPlugins() {
     const { context } = this.options;

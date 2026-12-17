@@ -13,6 +13,7 @@ import { formatLongDate } from '../../domain/dates';
 import { countWords, readMinutes } from '../../domain/wordCount';
 import { contentExtensions, getMarkdown } from './contentExtensions';
 import { FormattingToolbar } from './FormattingToolbar';
+import { CameraDialog } from '../../components/CameraDialog';
 import { pickFiles, uploadMedia } from './mediaUpload';
 import { MetadataRail } from './MetadataRail';
 import { PageHeader } from './PageHeader';
@@ -109,7 +110,8 @@ export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenE
   useEffect(() => {
     insertFiles.current = async (files, pos) => {
       for (const file of files) {
-        const saved = await uploadMedia(file);
+        // Kept with this day: media/journal/<date>/.
+        const saved = await uploadMedia(file, { kind: 'day', id: entryRef.current.date });
         if (!saved.ok) {
           setMessage(saved.error);
           continue;
@@ -120,6 +122,7 @@ export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenE
       }
     };
   }, [editor]);
+  const [camera, setCamera] = useState(false);
 
   const insertMedia = useCallback(async (kind: MediaKind) => {
     const files = await pickFiles(acceptFor(kind), kind !== 'video');
@@ -128,7 +131,11 @@ export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenE
 
   // `/photo`, `/video`… from the block menu land here.
   useEffect(() => {
-    const onInsert = (e: Event) => void insertMedia((e as CustomEvent<MediaKind>).detail);
+    const onInsert = (e: Event) => {
+      const kind = (e as CustomEvent<MediaKind | 'camera'>).detail;
+      if (kind === 'camera') setCamera(true);
+      else void insertMedia(kind);
+    };
     window.addEventListener('paroh:insert-media', onInsert);
     return () => window.removeEventListener('paroh:insert-media', onInsert);
   }, [insertMedia]);
@@ -140,6 +147,7 @@ export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenE
       },
       [editor],
     ),
+    { kind: 'day', id: initial.date },
   );
 
   const back = useCallback(async () => {
@@ -237,7 +245,16 @@ export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenE
       )}
       <PageHeader entry={entry} minutes={minutes} autoFocus={isNew} onChange={update} onTitleEnter={() => editor?.commands.focus('start')} onError={setMessage} />
       <div className="editor-sheet">
-        <FormattingToolbar editor={editor} onInsertMedia={(k) => void insertMedia(k)} voice={voice} onBeautify={makeBeautiful} />
+        <FormattingToolbar editor={editor} onInsertMedia={(k) => void insertMedia(k)} onOpenCamera={() => setCamera(true)} voice={voice} onBeautify={makeBeautiful} />
+        {camera && (
+          <CameraDialog
+            onClose={() => setCamera(false)}
+            onCapture={(file) => {
+              setCamera(false);
+              void insertFiles.current([file]);
+            }}
+          />
+        )}
         <AnimatePresence>
           {beautified && (
             <motion.div className="beautify-card" role="status" initial={{ opacity: 0, y: -8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>

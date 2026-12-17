@@ -5,6 +5,7 @@ import { PAGE_TINTS, PROPERTY_TYPES, type Page, type PageInput, type PagePropert
 import { extractWikilinkTargets } from '../../shared/wikilinks';
 import { readJsonFile, writeJsonFile } from '../vault/jsonFile';
 import { FolderCache } from './FolderCache';
+import { removeOwnedMedia } from './ownedMedia';
 
 const DIR = 'pages';
 const SIDE_DIR = '.paroh/pages';
@@ -164,11 +165,14 @@ export class PageStore {
       const page = all.find((p) => p.id === id);
       if (!page) return;
       if (!page.trashedAt) throw new Error('Move the page to the trash first');
-      for (const p of withDescendants(all, id)) {
+      const gone = withDescendants(all, id);
+      for (const p of gone) {
         this.cache.forget(`${p.id}.md`);
         await this.fs.remove(this.path(p.id));
         await this.fs.remove(this.sidePath(p.id));
       }
+      // Their photos and videos go too, once nothing left links to them.
+      for (const p of gone) await removeOwnedMedia(this.fs, { kind: 'page', id: p.id }, DIR, '.md');
     });
   }
 

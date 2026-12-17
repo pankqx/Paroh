@@ -144,6 +144,9 @@
 .pg-cover.has-picture .pg-cover-label { color: #fff; text-shadow: 0 2px 18px rgb(0 0 0 / 45%); }
 .pg-sheet { display: flex; flex-direction: column; gap: 14px; max-width: 920px; padding: 22px clamp(18px, 6cqi, 64px) 120px; }
 .pg-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font: 600 12.5px/1.4 var(--font-sans); color: var(--text-3); }
+.pg-meta-tools { margin-left: auto; display: inline-flex; gap: 6px; }
+.pg-meta-btn { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text-2); font: 600 12.5px/1 var(--font-sans); }
+.pg-meta-btn:hover { color: var(--text); border-color: var(--border-strong); }
 .pg-save { color: var(--accent); }
 .pg-save.pending { color: var(--text-3); }
 .pg-save.error { color: var(--danger); }

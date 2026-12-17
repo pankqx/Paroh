@@ -1,14 +1,15 @@
 import Placeholder from '@tiptap/extension-placeholder';
 import { TextSelection } from '@tiptap/pm/state';
 import { EditorContent, useEditor, type Editor } from '@tiptap/react';
-import { ImagePlus, Palette, Trash2, X } from 'lucide-react';
+import { Camera, ImagePlus, Palette, Trash2, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { acceptFor } from '../../../shared/media';
 import { PAGE_TINTS, type Page, type PageTint } from '../../../shared/types/Page';
 import { normalizeLinkTarget } from '../../../shared/wikilinks';
 import { useMediaUrl } from '../../hooks/useMediaUrl';
 import { getMarkdown } from '../editor/contentExtensions';
-import { pickFiles, uploadMedia } from '../editor/mediaUpload';
+import { PHOTO_OR_VIDEO, pickFiles, uploadMedia } from '../editor/mediaUpload';
+import { CameraDialog } from '../../components/CameraDialog';
 import type { SuggestionItem } from '../editor/tiptap-extensions/SuggestionList';
 import { Wikilink } from '../editor/tiptap-extensions/wikilink';
 import { primeDatabase } from './database/dbCache';
@@ -171,6 +172,7 @@ function PageBody({ page, env, focused, save, databases, update, onMeta, onFocus
   const candidates = useRef<SuggestionItem[]>([]);
   const openLink = useRef<(t: string) => void>(() => {});
   const insertFiles = useRef<(files: File[], pos?: number) => void>(() => {});
+  const [camera, setCamera] = useState(false);
 
   const editor = useEditor({
     extensions: [
@@ -248,7 +250,8 @@ function PageBody({ page, env, focused, save, databases, update, onMeta, onFocus
       databases: () => databases,
       boards: () => env.boards,
       notes: () => env.notes,
-      pickImage: () => void pickFiles(acceptFor('image')).then((files) => insertFiles.current(files)),
+      pickImage: () => void pickFiles(PHOTO_OR_VIDEO).then((files) => insertFiles.current(files)),
+      openCamera: () => setCamera(true),
     };
     const seen = new Set<string>();
     candidates.current = [
@@ -268,7 +271,7 @@ function PageBody({ page, env, focused, save, databases, update, onMeta, onFocus
     };
     insertFiles.current = async (files, pos) => {
       for (const file of files) {
-        const saved = await uploadMedia(file);
+        const saved = await uploadMedia(file, { kind: 'page', id: page.id });
         if (!saved.ok) {
           setMessage(saved.error);
           continue;
@@ -322,7 +325,24 @@ function PageBody({ page, env, focused, save, databases, update, onMeta, onFocus
           <span className="muted">· {words} words</span>
           {page.template && <span className="pg-badge">Template</span>}
           {page.trashedAt && <span className="pg-badge warn">In the trash</span>}
+          <span className="pg-meta-tools">
+            <button className="pg-meta-btn" onClick={() => void pickFiles(PHOTO_OR_VIDEO).then((files) => insertFiles.current(files))} title="Add photos or videos from this computer">
+              <ImagePlus size={14} aria-hidden="true" /> Photo or video
+            </button>
+            <button className="pg-meta-btn" onClick={() => setCamera(true)} title="Take a photo or video with the camera">
+              <Camera size={14} aria-hidden="true" /> Camera
+            </button>
+          </span>
         </div>
+        {camera && (
+          <CameraDialog
+            onClose={() => setCamera(false)}
+            onCapture={(file) => {
+              setCamera(false);
+              void insertFiles.current([file]);
+            }}
+          />
+        )}
         <textarea
           className="pg-title"
           rows={1}
@@ -400,7 +420,7 @@ function Cover({ page, update }: { page: Page; update: (patch: Partial<Page>) =>
   const pick = async () => {
     const [file] = await pickFiles(acceptFor('image'), false);
     if (!file) return;
-    const r = await uploadMedia(file);
+    const r = await uploadMedia(file, { kind: 'page', id: page.id });
     if (!r.ok || r.value.kind !== 'image') return setMessage(r.ok ? 'Pick a photo for the cover.' : r.error);
     setMessage(null);
     update({ cover: r.value.path });

@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Photos, the camera and videos everywhere you write. Pages, Notepad notes,
+  journal days and Boards can take photos and videos from the computer, a
+  photo or video from the camera (Boards: photos), or a paste or drop. Each
+  item keeps its files in its own folder (`media/pages/<id>/`,
+  `media/notes/<id>/`, `media/journal/<date>/`, `media/boards/<id>/`), and
+  deleting a page, note or board for good removes that folder unless
+  something left still shows its files. In the Notepad a photo is a line
+  of its own with a caption; the AI tools work on the words and keep it.
+
 - A gear in the top bar shows the settings for the room you are in: the
   AI switches that room uses, with their downloads, the daily reminder in
   Today and the Journal, and the theme and type style everywhere. The

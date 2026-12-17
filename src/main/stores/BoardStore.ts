@@ -1,6 +1,7 @@
 import { joinPath, type VaultFs } from '../../shared/fs/VaultFs';
 import type { Board, BoardItem, BoardSummary } from '../../shared/types/Board';
 import { err, ok, type Result } from '../../shared/types/Result';
+import { removeOwnedMedia } from './ownedMedia';
 import { readJsonFile, writeJsonFile } from '../vault/jsonFile';
 
 const DIR = 'boards';
@@ -71,7 +72,10 @@ export class BoardStore {
 
   remove(id: string): Promise<Result<void>> {
     if (!ID_RE.test(id)) return Promise.resolve(err('That board does not exist'));
-    return attempt(() => this.fs.remove(this.path(id)));
+    return attempt(async () => {
+      await this.fs.remove(this.path(id));
+      await removeOwnedMedia(this.fs, { kind: 'board', id }, DIR, '.json');
+    });
   }
 
   private path(id: string) {

@@ -50,5 +50,6 @@ export interface LocalAiStatus {
 }
 
 export function toolInput(title: string, blocks: readonly Block[]): NoteToolInput {
-  return { title, blocks: blocks.filter((b) => b.text.trim()).map((b) => ({ type: b.type, text: b.text, ...(b.type === 'todo' ? { checked: !!b.checked } : {}) })) };
+  // The model reads words only: photo and video lines stay out (whole-note changes keep them, see keepMedia).
+  return { title, blocks: blocks.filter((b) => b.type !== 'media' && b.text.trim()).map((b) => ({ type: b.type, text: b.text, ...(b.type === 'todo' ? { checked: !!b.checked } : {}) })) };
 }

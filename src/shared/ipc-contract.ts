@@ -1,3 +1,4 @@
+import type { MediaOwner } from './media';
 import type { UpdateStatus } from './updates';
 import type { SpeechModelStatus } from './speechModel';
 import type { AudioLog } from './types/AudioLog';
@@ -252,8 +253,11 @@ export interface ParohApi {
     setTranscript(id: string, text: string): Promise<Result<AudioLog>>;
   };
   media: {
-    /** Copies a photo, video or sound file into `media/YYYY-MM/` and returns its vault-relative path. */
-    save(fileName: string, bytes: Uint8Array): Promise<Result<{ path: string }>>;
+    /**
+     * Copies a photo, video or sound file into the vault and returns its vault-relative path: into the
+     * folder of the page, note, day or board it belongs to, or `media/YYYY-MM/` when it belongs to none.
+     */
+    save(fileName: string, bytes: Uint8Array, owner?: MediaOwner): Promise<Result<{ path: string }>>;
     read(path: string): Promise<Result<Uint8Array>>;
   };
   prompts: {

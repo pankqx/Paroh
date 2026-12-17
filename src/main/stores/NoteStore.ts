@@ -6,6 +6,7 @@ import { err, ok, type Result } from '../../shared/types/Result';
 import type { Block, Note, NoteAiSummary, NoteInput, NoteListItem, NoteVersion } from '../../shared/types/Note';
 import { readJsonFile, writeJsonFile } from '../vault/jsonFile';
 import { FolderCache } from './FolderCache';
+import { removeOwnedMedia } from './ownedMedia';
 
 const DIR = 'notes';
 const SIDE_DIR = '.paroh/notes';
@@ -106,6 +107,7 @@ export class NoteStore {
       this.cache.forget(`${id}.md`);
       await this.fs.remove(this.path(id));
       await this.fs.remove(this.sidePath(id));
+      await removeOwnedMedia(this.fs, { kind: 'note', id }, DIR, '.md');
     });
   }
 

@@ -107,7 +107,7 @@ export async function createMobileApi(fs: VaultFs, version: string): Promise<Par
       setTranscript: (id, text) => (String(text ?? '').trim() ? desktopOnly() : audio.setTranscript(id, '')),
     },
     media: {
-      save: (fileName, bytes) => media.save(String(fileName ?? ''), bytes),
+      save: (fileName, bytes, owner) => media.save(String(fileName ?? ''), bytes, owner),
       read: (path) => media.read(String(path ?? '')),
     },
     prompts: { history: async () => service.promptHistory() },

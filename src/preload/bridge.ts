@@ -48,7 +48,7 @@ const api: ParohApi = {
     setTranscript: (id, text) => ipcRenderer.invoke(IPC.audioSetTranscript, id, text),
   },
   media: {
-    save: (fileName, bytes) => ipcRenderer.invoke(IPC.mediaSave, fileName, bytes),
+    save: (fileName, bytes, owner) => ipcRenderer.invoke(IPC.mediaSave, fileName, bytes, owner),
     read: (path) => ipcRenderer.invoke(IPC.mediaRead, path),
   },
   prompts: {

@@ -4,6 +4,7 @@ import { boardExportBytes, boardExportName, type BoardExportKind } from '../../s
 import { IPC, type HabitInput, type TaskInput } from '../../shared/ipc-contract';
 import type { LifeStoryInput } from '../../shared/types/LifeStory';
 import { err, ok, type Result } from '../../shared/types/Result';
+import { isMediaOwner } from '../../shared/media';
 import { aiFeatureEnabled } from '../ai/aiFeatureEnabled';
 import type { NudgeAction } from '../../shared/types/Task';
 import type { AudioStore } from '../stores/AudioStore';
@@ -85,7 +86,7 @@ export function registerDailyIpc(stores: () => DailyStores, onNotesChanged: (sen
   ipcMain.handle(IPC.notesCreate, async (e, input?: NoteInput) => tell(e, await stores().notes.create(input ?? {})));
   ipcMain.handle(IPC.notesSave, async (e, note: Note) => tell(e, await stores().notes.save(note)));
   ipcMain.handle(IPC.notesRemove, async (e, id: string) => tell(e, await stores().notes.remove(String(id ?? ''))));
-  ipcMain.handle(IPC.mediaSave, (_e, fileName: string, bytes: Uint8Array) => stores().media.save(String(fileName ?? ''), bytes));
+  ipcMain.handle(IPC.mediaSave, (_e, fileName: string, bytes: Uint8Array, owner?: unknown) => (owner == null ? stores().media.save(String(fileName ?? ''), bytes) : isMediaOwner(owner) ? stores().media.save(String(fileName ?? ''), bytes, owner) : err('That is not somewhere Paroh can keep a file.')));
   ipcMain.handle(IPC.mediaRead, (_e, path: string) => stores().media.read(String(path ?? '')));
   ipcMain.handle(IPC.audioBegin, () => stores().audio.begin());
   ipcMain.handle(IPC.audioAppend, (_e, id: string, chunk: Uint8Array) => stores().audio.append(id, chunk));

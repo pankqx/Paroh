@@ -2,6 +2,7 @@ import { useEditorState, type Editor } from '@tiptap/react';
 import {
   Baseline,
   Bold,
+  Camera,
   Code2,
   Film,
   Heading2,
@@ -72,11 +73,12 @@ export const INKS = [
 interface Props {
   editor: Editor | null;
   onInsertMedia: (kind: MediaKind) => void;
+  onOpenCamera: () => void;
   voice: { recording: boolean; seconds: number; toggle: () => void };
   onBeautify: () => void;
 }
 
-export function FormattingToolbar({ editor, onInsertMedia, voice, onBeautify }: Props) {
+export function FormattingToolbar({ editor, onInsertMedia, onOpenCamera, voice, onBeautify }: Props) {
   const active = useEditorState({
     editor,
     selector: ({ editor }) => (editor ? ALL.map((t) => t.isActive(editor)) : ALL.map(() => false)),
@@ -116,6 +118,9 @@ export function FormattingToolbar({ editor, onInsertMedia, voice, onBeautify }: 
         </button>
         <button className="tool" aria-label="Add a video" title="Add a video" onMouseDown={(e) => e.preventDefault()} onClick={() => onInsertMedia('video')}>
           <Film size={17} aria-hidden="true" />
+        </button>
+        <button className="tool" aria-label="Camera" title="Take a photo or video with the camera" onMouseDown={(e) => e.preventDefault()} onClick={onOpenCamera}>
+          <Camera size={17} aria-hidden="true" />
         </button>
         <button className="tool" aria-label="Add an audio file" title="Add an audio file" onMouseDown={(e) => e.preventDefault()} onClick={() => onInsertMedia('audio')}>
           <Music size={17} aria-hidden="true" />

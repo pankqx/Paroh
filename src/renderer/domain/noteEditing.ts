@@ -50,11 +50,24 @@ export function splitBlock(blocks: readonly Block[], caret: Caret): Edit {
   return { blocks: next, caret: { id: nb.id, offset: 0 } };
 }
 
-/** Backspace at the start of a line: first it loses its list or heading style, then it joins the line above. */
+/**
+ * Backspace at the start of a line: first it loses its list or heading style, then it joins the line above.
+ * A photo is never merged into text: Backspace in an empty caption removes the photo (Ctrl+Z brings it
+ * back), and Backspace on the line after a photo moves the caret into the caption.
+ */
 export function backspaceAtStart(blocks: readonly Block[], id: string): Edit | null {
   const next = cloneBlocks(blocks);
   const i = at(next, id);
   const b = next[i];
+  if (b.type === 'media') {
+    if (b.text) return null;
+    return removeBlock(next, i);
+  }
+  if (i > 0 && next[i - 1].type === 'media') {
+    const prev = next[i - 1];
+    if (b.type === 'p' && !b.text) next.splice(i, 1);
+    return { blocks: next, caret: { id: prev.id, offset: prev.text.length } };
+  }
   if (b.type !== 'p') {
     next[i] = { id: b.id, type: 'p', text: b.text };
     return { blocks: next, caret: { id: b.id, offset: 0 } };
@@ -68,12 +81,13 @@ export function backspaceAtStart(blocks: readonly Block[], id: string): Edit | n
   return { blocks: next, caret: { id: prev.id, offset } };
 }
 
-/** Delete at the end of a line pulls the next line up into it. */
+/** Delete at the end of a line pulls the next line up into it (never a photo, or into one). */
 export function deleteAtEnd(blocks: readonly Block[], id: string): Edit | null {
   const next = cloneBlocks(blocks);
   const i = at(next, id);
   if (i >= next.length - 1) return null;
   const b = next[i];
+  if (b.type === 'media' || next[i + 1].type === 'media') return null;
   const offset = b.text.length;
   next[i] = { ...b, text: b.text + next[i + 1].text };
   next.splice(i + 1, 1);
@@ -85,6 +99,8 @@ export function setBlockType(blocks: readonly Block[], id: string, type: BlockTy
   const next = cloneBlocks(blocks);
   const i = at(next, id);
   const b = next[i];
+  // A photo stays a photo; the format buttons only style text.
+  if (b.type === 'media' || type === 'media') return next;
   const to: BlockType = b.type === type && type !== 'p' ? 'p' : type;
   const changed: Block = { id: b.id, type: to, text: to === 'h' ? b.text.replace(/\s*\n\s*/g, ' ') : b.text };
   if (to === 'todo') changed.checked = b.checked ?? false;
@@ -128,6 +144,12 @@ export function pasteLines(blocks: readonly Block[], caret: Caret, pasted: strin
   const next = cloneBlocks(blocks);
   const i = at(next, caret.id);
   const b = next[i];
+  // Lines pasted into a caption go below the photo; the caption is left as it is.
+  if (b.type === 'media') {
+    next.splice(i + 1, 0, ...incoming);
+    const last = incoming[incoming.length - 1];
+    return { blocks: next, caret: { id: last.id, offset: last.text.length } };
+  }
   const before = b.text.slice(0, caret.offset);
   const after = b.text.slice(caret.offset);
   const pieces: Block[] = [];
@@ -138,6 +160,40 @@ export function pasteLines(blocks: readonly Block[], caret: Caret, pasted: strin
   next.splice(i, 1, ...pieces);
   const last = tail ?? incoming[incoming.length - 1];
   return { blocks: next, caret: { id: last.id, offset: tail ? 0 : last.text.length } };
+}
+
+/** Takes out one line; the caret goes to the end of the line before it, or the start of the one after. */
+function removeBlock(next: Block[], i: number): Edit {
+  next.splice(i, 1);
+  if (!next.length) next.push(newBlock('p'));
+  const to = next[Math.max(0, i - 1)];
+  return { blocks: next, caret: { id: to.id, offset: i > 0 ? to.text.length : 0 } };
+}
+
+/** Removes a photo or video line (its file stays in the vault until the note is deleted). */
+export function removeMedia(blocks: readonly Block[], id: string): Edit | null {
+  const next = cloneBlocks(blocks);
+  const i = next.findIndex((b) => b.id === id && b.type === 'media');
+  return i === -1 ? null : removeBlock(next, i);
+}
+
+/**
+ * Puts photos or videos after the line with the caret (replacing it if it is an empty plain line), with a
+ * plain line after them to keep writing on.
+ */
+export function insertMediaBlocks(blocks: readonly Block[], caret: Caret | null, srcs: readonly string[]): Edit | null {
+  if (!srcs.length) return null;
+  const next = cloneBlocks(blocks);
+  let i = caret ? next.findIndex((b) => b.id === caret.id) : -1;
+  if (i === -1) i = next.length - 1;
+  const media = srcs.map((src) => newBlock('media', '', { src }));
+  const here = next[i];
+  const replaceEmpty = here && here.type === 'p' && !here.text.trim();
+  const after = next[i + 1];
+  const line = after && after.type === 'p' && !after.text.trim() ? null : newBlock('p');
+  next.splice(replaceEmpty ? i : i + 1, replaceEmpty ? 1 : 0, ...media, ...(line ? [line] : []));
+  const to = line ?? after!;
+  return { blocks: next, caret: { id: to.id, offset: 0 } };
 }
 
 /** Puts blocks at the end of a note, replacing a trailing empty line. */

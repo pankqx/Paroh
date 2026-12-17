@@ -6,6 +6,7 @@ import { chooseVaultFolder } from '../../hooks/useVault';
 import { UpdatesPanel } from './UpdatesPanel';
 import { LocalModelsPanel } from './AiFeatureDetails';
 import { AiFeatureRow, ReminderField, useSettingsView } from './SettingRows';
+import { LABS_KEY, setFlag, useLabs } from '../../app/devicePrefs';
 
 interface Props {
   onVaultChanged: () => void;
@@ -18,6 +19,7 @@ export function SettingsPage({ onVaultChanged }: Props) {
   const [settings, load] = useSettingsView();
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
   const mobile = window.paroh.platform === 'mobile';
+  const labs = useLabs();
 
   useEffect(() => {
     // Progress can arrive after the export's result, so it only ever updates a running export.
@@ -67,6 +69,23 @@ export function SettingsPage({ onVaultChanged }: Props) {
         </h2>
         <p className="small muted">Six colour themes and three type styles. Forest is easy on the eyes for long evenings; Sage is the daylight one. Saved on this device only.</p>
         <AppearancePicker />
+      </section>
+
+      <section className="card settings-section" aria-labelledby="set-labs">
+        <h2 className="card-title" id="set-labs">
+          Labs
+        </h2>
+        <ul className="ai-list">
+          <li className="ai-row">
+            <label className="switch-label">
+              <input type="checkbox" role="switch" checked={labs} onChange={(e) => setFlag(LABS_KEY, e.target.checked)} aria-describedby="labs-desc" />
+              <span className="ai-name">Boards, Planner and Library</span>
+            </label>
+            <p className="small muted" id="labs-desc">
+              These work, but they are still being finished. Switch them on to see them in the side bar, on Home and in Ctrl+K. Anything you made in them stays in your vault either way.
+            </p>
+          </li>
+        </ul>
       </section>
 
       <section className="card settings-section" aria-labelledby="set-vault">

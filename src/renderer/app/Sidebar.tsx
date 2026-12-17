@@ -2,7 +2,8 @@ import { motion } from 'motion/react';
 import type { CSSProperties } from 'react';
 import { BrandMark } from '../components/BrandMark';
 import type { Navigate, View } from './App';
-import { sideOf, tool, toolOf, toolsOn, type Side, type Tool, type ToolId } from './navigation';
+import { isLab, sideOf, tool, toolOf, toolsOn, type Side, type Tool, type ToolId } from './navigation';
+import { useLabs } from './devicePrefs';
 import { TOOL_ICONS, tintVar } from './toolIcons';
 
 interface Props {
@@ -23,6 +24,7 @@ interface Props {
 export function Sidebar({ view, today, vaultPath, onNavigate, onChooseVault, side }: Props) {
   const open = toolOf(view, today);
   const shown: Side = side ?? sideOf(view, today) ?? 'mind';
+  const labs = useLabs();
   return (
     <nav className="rail" aria-label="Main" data-side={shown}>
       <button className="rail-brand" onClick={() => onNavigate({ name: 'canvas' })} aria-label="Paroh, home">
@@ -40,7 +42,8 @@ export function Sidebar({ view, today, vaultPath, onNavigate, onChooseVault, sid
             {s === 'mind' ? 'Mind' : 'Make'}
           </h2>
           <ul className="rail-list" aria-labelledby={`rail-${s}`}>
-            {toolsOn(s).map((t) => (
+            {/* A Labs tool opened from a link still shows while it is open, so the rail never hides where you are. */}
+            {toolsOn(s).filter((t) => labs || !isLab(t.id) || t.id === open).map((t) => (
               <li key={t.id}>
                 <RailButton tool={t} active={open === t.id} today={today} onNavigate={onNavigate} />
               </li>

@@ -57,8 +57,12 @@ export function tool(id: ToolId): Tool {
   return TOOLS.find((t) => t.id === id)!;
 }
 
-export function toolsOn(side: Side): Tool[] {
-  return TOOLS.filter((t) => t.side === side);
+/** Tools still in Labs: hidden from the rail, Home, the dock and Ctrl+K until Labs is switched on in Settings. */
+export const LAB_TOOLS: readonly ToolId[] = ['boards', 'planner', 'library'];
+export const isLab = (id: ToolId) => LAB_TOOLS.includes(id);
+
+export function toolsOn(side: Side, labs = true): Tool[] {
+  return TOOLS.filter((t) => t.side === side && (labs || !isLab(t.id)));
 }
 
 /** Which tool a view belongs to, so the rail and the breadcrumb know what is open. */

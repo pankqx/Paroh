@@ -1,7 +1,8 @@
 import { Eye, EyeOff } from 'lucide-react';
 import { useState, type CSSProperties } from 'react';
 import type { Navigate } from '../../app/App';
-import { tool, type ToolId } from '../../app/navigation';
+import { isLab, tool, type ToolId } from '../../app/navigation';
+import { useLabs } from '../../app/devicePrefs';
 import { TOOL_ICONS, tintVar } from '../../app/toolIcons';
 
 const TILES: { id: ToolId; note: string }[] = [
@@ -45,7 +46,8 @@ export function HomeTiles({ today, onNavigate }: { today: string; onNavigate: Na
     setHidden(ids);
     saveHidden(ids);
   };
-  const visible = TILES.filter((t) => !hidden.includes(t.id));
+  const labs = useLabs();
+  const visible = TILES.filter((t) => !hidden.includes(t.id) && (labs || !isLab(t.id)));
   return (
     <section className="home-section" aria-labelledby="tiles-title">
       <div className="home-section-head">
@@ -80,9 +82,9 @@ export function HomeTiles({ today, onNavigate }: { today: string; onNavigate: Na
           );
         })}
       </ul>
-      {hidden.length > 0 && (
+      {hidden.some((id) => labs || !isLab(id)) && (
         <p className="home-hidden small muted">
-          Hidden: {hidden.map((id) => tool(id).label).join(', ')}
+          Hidden: {hidden.filter((id) => labs || !isLab(id)).map((id) => tool(id).label).join(', ')}
           <button className="link-btn" onClick={() => update([])}>
             <Eye size={14} aria-hidden="true" /> Show all
           </button>

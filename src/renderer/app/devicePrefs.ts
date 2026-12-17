@@ -1,0 +1,44 @@
+import { useSyncExternalStore } from 'react';
+
+/*
+ * Small on/off choices kept on this device (like the colour theme), shared live between every part of the
+ * window that reads them, so flipping one in Settings changes the rail at once.
+ */
+
+const listeners = new Set<() => void>();
+
+export function readFlag(key: string, fallback: boolean): boolean {
+  try {
+    const v = localStorage.getItem(key);
+    return v === null ? fallback : v === 'on';
+  } catch {
+    return fallback;
+  }
+}
+
+export function setFlag(key: string, on: boolean): void {
+  try {
+    localStorage.setItem(key, on ? 'on' : 'off');
+  } catch {
+    // Not saved, but the change still holds until Paroh closes.
+  }
+  listeners.forEach((l) => l());
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  const onStorage = (e: StorageEvent) => e.key && listener();
+  window.addEventListener('storage', onStorage);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener('storage', onStorage);
+  };
+}
+
+export function useFlag(key: string, fallback: boolean): boolean {
+  return useSyncExternalStore(subscribe, () => readFlag(key, fallback));
+}
+
+/** Labs: tools that work but aren't finished enough for everyone yet. Off until switched on in Settings. */
+export const LABS_KEY = 'paroh.labs';
+export const useLabs = () => useFlag(LABS_KEY, false);

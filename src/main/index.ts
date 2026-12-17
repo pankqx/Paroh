@@ -17,6 +17,7 @@ import { registerDailyIpc, type DailyStores } from './ipc/daily.ipc';
 import { registerEntriesIpc } from './ipc/entries.ipc';
 import { registerVaultIpc } from './ipc/vault.ipc';
 import { appImageNeedsNoSandbox } from './linuxSandbox';
+import { attachContextMenu } from './contextMenu';
 import { installDictionaries, NO_DOWNLOADS, spellLanguage } from './spellcheck';
 import { UpdateService, type Updater } from './updates';
 import { windowIcon } from './windowIcon';
@@ -119,6 +120,7 @@ function createWindow(): void {
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', (e) => e.preventDefault());
+  attachContextMenu(win.webContents);
 
   if (process.env.ELECTRON_RENDERER_URL) void win.loadURL(process.env.ELECTRON_RENDERER_URL);
   else void win.loadFile(RENDERER_FILE);

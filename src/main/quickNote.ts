@@ -1,6 +1,7 @@
 import { BrowserWindow, globalShortcut, ipcMain, screen } from 'electron';
 import { IPC } from '../shared/ipc-contract';
 import { windowIcon } from './windowIcon';
+import { attachContextMenu } from './contextMenu';
 
 /**
  * The floating quick note: Ctrl+Alt+N from anywhere on the desktop, or `paroh --quick-note` (which
@@ -47,6 +48,7 @@ export function openQuickNote(preload: string, rendererUrl: string | undefined, 
   quick.once('ready-to-show', () => quick?.show());
   quick.webContents.on('will-navigate', (e) => e.preventDefault());
   quick.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  attachContextMenu(quick.webContents);
   quick.on('closed', () => {
     quick = null;
   });

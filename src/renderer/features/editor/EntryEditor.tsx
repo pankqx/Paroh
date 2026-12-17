@@ -2,7 +2,7 @@ import Placeholder from '@tiptap/extension-placeholder';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { ArrowLeft, CheckCircle2, ListPlus, Sparkles, Undo2, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { acceptFor, type MediaKind } from '../../../shared/media';
 import type { Entry, EntrySummary } from '../../../shared/types/Entry';
 import type { Mood } from '../../../shared/types/Mood';
@@ -35,6 +35,7 @@ interface Props {
   onOpenNote?: (id: string) => void;
   onBack: () => void;
   onSaved: (entry: Entry) => void;
+  tabs?: ReactNode;
 }
 
 interface Beautified {
@@ -43,7 +44,7 @@ interface Beautified {
   added?: number;
 }
 
-export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenEntry, onOpenPage, onOpenNote, onBack, onSaved }: Props) {
+export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenEntry, onOpenPage, onOpenNote, onBack, onSaved, tabs }: Props) {
   const [entry, setEntry] = useState<Entry>(initial);
   const [message, setMessage] = useState<string | null>(null);
   const [beautified, setBeautified] = useState<Beautified | null>(null);
@@ -245,15 +246,18 @@ export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenE
   }
 
   const words = countWords(entry.body);
+  // The large first letter is for a real opening paragraph. On a line or two it looks like a typo.
+  const opening = entry.body.trimStart().split(/\n\s*\n/)[0] ?? '';
+  const dropCap = opening.length >= 160 && !/^[#>\-*\d!|`<]/.test(opening);
   const minutes = readMinutes(words);
 
   return (
     <div className="editor">
       <div className="editor-topbar">
-        <button className="btn btn-ghost" onClick={() => void back()}>
+        <button className="icon-btn small" aria-label="Back to Home" title="Home" onClick={() => void back()}>
           <ArrowLeft size={16} aria-hidden="true" />
-          Home
         </button>
+        {tabs}
         <div className="editor-date">
           <SaveStatusText status={status} isNew={isNew} />
           {notice && status.kind === 'idle' && <span className="muted"> · {notice}</span>}
@@ -317,7 +321,7 @@ export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenE
         </AnimatePresence>
         <div className="editor-body-wrap">
           {shimmer > 0 && <div className="beautify-shimmer" key={shimmer} aria-hidden="true" />}
-          <EditorContent editor={editor} className="editor-body" />
+          <EditorContent editor={editor} className={`editor-body ${dropCap ? 'dropcap' : ''}`} />
         </div>
         <MetadataRail
           mood={entry.mood}
@@ -349,6 +353,6 @@ function SaveStatusText({ status, isNew }: { status: SaveStatus; isNew: boolean 
     case 'error':
       return <span className="error-text">Not saved: {status.message}</span>;
     default:
-      return <span className="save-status">{isNew ? 'New page' : 'Saved'}</span>;
+      return <span className="save-status">{isNew ? 'Draft' : 'Saved'}</span>;
   }
 }

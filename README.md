@@ -35,7 +35,9 @@ Spellcheck works offline. Paroh ships British and American English dictionaries 
 
 Paroh has two sides: **Mind** (Today, Journal, Habits, Audio logs, Look back) and **Make** (Notepad, Pages, Boards, Planner, Tasks), with one switch at the top to flip between them. Press **Ctrl K** anywhere to jump to a tool, start something, search your journal or change the look. The dock at the bottom only starts new things (Notepad, Pages and Boards fill the screen, so they hide it).
 
-There are six colour themes (**Forest**, the default, plus Sage for daylight, Ocean, Dusk, Filament and Pixels) and three type styles (**Calm**, Modern and Warm), in the top bar and in **Settings → Appearance**. Surfaces are always solid: no glass, no blur. If you used Paroh 1, Ivory becomes Sage and Midnight becomes Forest.
+**Top bar.** Search (Ctrl K), a **Notepad** button that opens the Notepad from anywhere, and a gear. The gear shows the settings for the room you are in: in the Notepad, dictation, read aloud and its AI tools (with their downloads); in Pages, code help and Ask Paroh; in Boards, AI mind maps; in Today and the Journal, the daily reminder. Every room's gear also has the look of the app and a way to **All settings**. AI features are switched on and their models downloaded only there or in Settings; a room that needs one says so and opens its gear.
+
+There are six colour themes (**Forest**, the default, plus Sage for daylight, Ocean, Dusk, Filament and Pixels) and three type styles (**Calm**, Modern and Warm), in **Settings → Appearance** and under **Look** in any room's gear. Surfaces are always solid: no glass, no blur. If you used Paroh 1, Ivory becomes Sage and Midnight becomes Forest.
 
 Your vault defaults to `~/Paroh`. On first launch Paroh asks where to keep it; change it later in **Settings**, or set `PAROH_VAULT=/path/to/folder` when starting the app.
 

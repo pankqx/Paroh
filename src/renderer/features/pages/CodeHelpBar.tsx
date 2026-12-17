@@ -75,7 +75,7 @@ export function CodeHelpBar({ editor, enabled, onTurnOn, onSuggest }: { editor: 
           <>
             <span className="pg-codebar-hint">Local coder models can explain, fix and continue this code.</span>
             <button className="btn btn-small" onClick={onTurnOn}>
-              Turn on
+              Turn on in settings
             </button>
           </>
         ) : (

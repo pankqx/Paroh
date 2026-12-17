@@ -36,7 +36,7 @@ export function AiToolsPanel({ status, model, busy, hasText, onEnable, onRefresh
         <>
           <p className="small muted">Clean up, summarise or turn a note into a checklist with a model running on this computer. Off until you turn it on.</p>
           <button className="btn btn-primary btn-small" onClick={onEnable}>
-            Turn on local AI
+            Turn on in settings
           </button>
         </>
       )}

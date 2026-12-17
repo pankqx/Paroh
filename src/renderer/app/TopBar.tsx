@@ -1,10 +1,10 @@
 import { UpdatePill } from './UpdatePill';
 import { LocalAiPill } from '../features/ask/LocalAiPill';
-import { Menu, Search } from 'lucide-react';
+import { Menu, NotebookPen, Search, Settings as Gear } from 'lucide-react';
 import { motion } from 'motion/react';
+import type { Ref } from 'react';
 import { BrandMark } from '../components/BrandMark';
 import type { Side } from './navigation';
-import { PALETTES, TYPE_STYLES, useAppearance } from './theme';
 
 interface Props {
   side: Side;
@@ -14,13 +14,20 @@ interface Props {
   onSide: (side: Side) => void;
   onOpenPalette: () => void;
   onOpenSettings: () => void;
+  /** Opens the Notepad from anywhere. */
+  onOpenNotepad: () => void;
+  notepadOpen: boolean;
+  /** The gear: this room's own settings. Left out on the Settings page itself. */
+  onRoomSettings?: () => void;
+  roomSettingsOpen: boolean;
+  roomLabel: string;
+  gearRef: Ref<HTMLButtonElement>;
 }
 
 const isMac = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform);
 
-/** The top bar: the Mind / Make switch, where you are, Search (Ctrl K), and the look of the app. */
-export function TopBar({ side, crumb, navOpen, onMenu, onSide, onOpenPalette, onOpenSettings }: Props) {
-  const { palette, type, setPalette, setTypeStyle } = useAppearance();
+/** The top bar: the Mind / Make switch, where you are, Search (Ctrl K), the Notepad, and this room's settings. */
+export function TopBar({ side, crumb, navOpen, onMenu, onSide, onOpenPalette, onOpenSettings, onOpenNotepad, notepadOpen, onRoomSettings, roomSettingsOpen, roomLabel, gearRef }: Props) {
   return (
     <header className="topbar">
       {/* Only shown on narrow screens, where the rail becomes a drawer. */}
@@ -51,27 +58,15 @@ export function TopBar({ side, crumb, navOpen, onMenu, onSide, onOpenPalette, on
             {isMac ? '⌘' : 'Ctrl'} K
           </kbd>
         </button>
-        <div className="look-picker" role="radiogroup" aria-label="Colour theme">
-          {PALETTES.map((p) => (
-            <button
-              key={p.id}
-              role="radio"
-              aria-checked={palette === p.id}
-              aria-label={p.label}
-              title={p.label}
-              className={`palette-dot ${palette === p.id ? 'on' : ''}`}
-              style={{ background: `linear-gradient(135deg, ${p.swatch[0]} 0 50%, ${p.swatch[2]} 50% 100%)` }}
-              onClick={() => setPalette(p.id)}
-            />
-          ))}
-        </div>
-        <div className="look-picker type-picker" role="radiogroup" aria-label="Type style">
-          {TYPE_STYLES.map((t) => (
-            <button key={t.id} role="radio" aria-checked={type === t.id} aria-label={`${t.label} type`} title={`${t.label}: ${t.description}`} className={`type-opt ${type === t.id ? 'on' : ''}`} style={{ fontFamily: t.sample }} onClick={() => setTypeStyle(t.id)}>
-              Aa
-            </button>
-          ))}
-        </div>
+        <button className={`top-btn top-notepad ${notepadOpen ? 'on' : ''}`} onClick={onOpenNotepad} aria-label="Notepad" aria-current={notepadOpen ? 'page' : undefined} title="Notepad">
+          <NotebookPen size={17} strokeWidth={1.8} aria-hidden="true" />
+          <span className="top-btn-label">Notepad</span>
+        </button>
+        {onRoomSettings && (
+          <button ref={gearRef} className={`top-btn top-gear ${roomSettingsOpen ? 'on' : ''}`} onClick={onRoomSettings} aria-label={`${roomLabel} settings`} aria-expanded={roomSettingsOpen} aria-haspopup="dialog" title={`${roomLabel} settings`}>
+            <Gear size={19} strokeWidth={1.8} aria-hidden="true" />
+          </button>
+        )}
       </div>
     </header>
   );

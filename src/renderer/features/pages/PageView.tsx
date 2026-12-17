@@ -18,7 +18,8 @@ import { usePagesEnv } from './pagesContext';
 import { PageProperties } from './PageProperties';
 import { CodeHelpBar } from './CodeHelpBar';
 import { CodeGhost, codeContext, showGhost, type CodeContext } from './editor/codeGhost';
-import { AI_CHANGED, useAiFeature } from '../../hooks/useAiStatus';
+import { useAiFeature } from '../../hooks/useAiStatus';
+import { openRoomSettings } from '../../app/roomSettings';
 
 export interface OutlineItem {
   label: string;
@@ -163,7 +164,6 @@ function PageBody({ page, env, focused, save, databases, update, onMeta, onFocus
   const [inTable, setInTable] = useState(false);
   const [inCode, setInCode] = useState(false);
   const codeHelp = useAiFeature('code-help');
-  const [codeTurnedOn, setCodeTurnedOn] = useState(false);
   const suggest = useRef<(ctx: CodeContext) => void>(() => {});
 
   // The editor is made once per page; its menus read the latest lists through these refs.
@@ -217,14 +217,14 @@ function PageBody({ page, env, focused, save, databases, update, onMeta, onFocus
     // Asks the quick coder model what comes next, then shows it greyed at the cursor if it hasn't moved.
     suggest.current = (ctx) => {
       if (!editor) return;
-      if (codeHelp === false && !codeTurnedOn) return setMessage('Turn on coder models in code blocks (Settings, or the bar above the code) to get suggestions.');
+      if (codeHelp === false) return setMessage('Turn on coder models in code blocks (the gear at the top, or Settings) to get suggestions.');
       void window.paroh.localAi.code.suggest(ctx.before, ctx.after, ctx.language).then((r) => {
         if (!r.ok) setMessage(r.error);
         else if (!r.value.trim()) setMessage('The model had nothing to add here.');
         else showGhost(editor, ctx.pos, r.value);
       });
     };
-  }, [editor, codeHelp, codeTurnedOn]);
+  }, [editor, codeHelp]);
   useEffect(() => {
     slash.current = {
       newDatabase: async () => {
@@ -351,15 +351,8 @@ function PageBody({ page, env, focused, save, databases, update, onMeta, onFocus
         {inCode && editor && (
           <CodeHelpBar
             editor={editor}
-            enabled={codeHelp === true || codeTurnedOn ? true : codeHelp}
-            onTurnOn={() =>
-              void window.paroh.settings.setAiFeature('code-help', true).then((r) => {
-                if (r.ok) {
-                  setCodeTurnedOn(true);
-                  window.dispatchEvent(new Event(AI_CHANGED));
-                }
-              })
-            }
+            enabled={codeHelp}
+            onTurnOn={() => openRoomSettings({ focus: 'code-help' })}
             onSuggest={() => {
               const ctx = codeContext(editor);
               if (ctx) suggest.current(ctx);

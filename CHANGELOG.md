@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- A gear in the top bar shows the settings for the room you are in: the
+  AI switches that room uses, with their downloads, the daily reminder in
+  Today and the Journal, and the theme and type style everywhere. The
+  colour and type pickers moved out of the top bar (they are in the gear
+  and in Settings → Appearance), and a **Notepad** button took their place.
+  Rooms no longer switch AI features on or download models themselves:
+  "Set up dictation", "Set up the voice" and the other "Turn on" buttons
+  open the gear at the right switch.
+
 - Dictation keeps listening while you work on the note. Clicking, typing and
   Enter behave as usual; each phrase you say is written at the cursor (or in
   the title, if the cursor is there) as one step Ctrl+Z can undo. A small dot

@@ -38,6 +38,7 @@ import type { Database } from '../../src/shared/types/Database';
 import { PagesPage } from '../../src/renderer/features/pages/PagesPage';
 import { DatabaseView } from '../../src/renderer/features/pages/database/DatabaseView';
 import { TopBar } from '../../src/renderer/app/TopBar';
+import { RoomSettings } from '../../src/renderer/app/RoomSettings';
 import { CommandPalette } from '../../src/renderer/app/CommandPalette';
 import { Dock } from '../../src/renderer/app/Dock';
 import { SectionTabs } from '../../src/renderer/app/SectionTabs';
@@ -373,7 +374,13 @@ describe('accessibility (axe-core)', () => {
 
   it('Paroh 2 shell has no violations: top bar, section tabs, dock, command palette, footer', async () => {
     const noop = () => {};
-    expect(await violations(<TopBar side="mind" crumb="Mind  /  Today" navOpen={false} onMenu={noop} onSide={noop} onOpenPalette={noop} onOpenSettings={noop} />, 'div')).toEqual([]);
+    const gear = { current: null };
+    expect(
+      await violations(
+        <TopBar side="mind" crumb="Mind  /  Today" navOpen={false} onMenu={noop} onSide={noop} onOpenPalette={noop} onOpenSettings={noop} onOpenNotepad={noop} notepadOpen={false} onRoomSettings={noop} roomSettingsOpen={false} roomLabel="Today" gearRef={gear} />,
+        'div',
+      ),
+    ).toEqual([]);
     expect(await violations(<SectionTabs view={{ name: 'calendar' }} today="2026-10-02" onNavigate={noop} />)).toEqual([]);
     expect(await violations(<Dock today="2026-10-02" onNavigate={noop} />)).toEqual([]);
     expect(await violations(<CommandPalette today="2026-10-02" onClose={noop} onNavigate={noop} onSearch={noop} onVoice={noop} />)).toEqual([]);
@@ -423,6 +430,16 @@ describe('accessibility (axe-core)', () => {
     expect(await violations(<SettingsPage onVaultChanged={noop} />)).toEqual([]);
     expect(await violations(<ChaptersPage today="2026-10-02" onOpenEntry={noop} onOpenRange={noop} />)).toEqual([]);
     expect(await violations(<AudioLogsPage onOpenEntry={noop} />)).toEqual([]);
+  });
+
+  it('the gear panel has no violations in each kind of room, with its features off and on', async () => {
+    const noop = () => {};
+    const gear = { current: null };
+    for (const room of ['notepad', 'home', 'pages', 'habits'] as const) {
+      expect(await violations(<RoomSettings room={room} label={room} anchor={gear} onClose={noop} onOpenAll={noop} />, 'div', undefined, '.room-settings')).toEqual([]);
+    }
+    aiFeatures = { transcription: true, 'read-aloud': true, 'notepad-ai': true };
+    expect(await violations(<RoomSettings room="notepad" label="Notepad" focus="transcription" anchor={gear} onClose={noop} onOpenAll={noop} />, 'div', undefined, '.room-settings-models')).toEqual([]);
   });
 
   it('the phone layout has no violations: settings, onboarding, audio logs, sidebar', async () => {

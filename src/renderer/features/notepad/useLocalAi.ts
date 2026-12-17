@@ -61,13 +61,5 @@ export function useLocalAi() {
     [],
   );
 
-  /** The switch in Settings, flipped from the panel so the tools are one click away. */
-  const enable = useCallback(async () => {
-    const r = await window.paroh.settings.setAiFeature('notepad-ai', true);
-    window.dispatchEvent(new Event(AI_CHANGED));
-    await refresh();
-    return r;
-  }, [refresh]);
-
-  return { status, model: status?.model ?? wanted, refresh, chooseModel, enable };
+  return { status, model: status?.model ?? wanted, refresh, chooseModel };
 }

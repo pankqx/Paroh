@@ -1,10 +1,14 @@
 import { NodeViewWrapper, type ReactNodeViewProps } from '@tiptap/react';
-import { Columns2, Maximize2, RectangleHorizontal, Trash2 } from 'lucide-react';
+import { Columns2, Crop, Maximize2, RectangleHorizontal, Shrink, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 import { mediaType } from '../../../../shared/media';
+import { CropDialog } from '../../../components/CropDialog';
 import { useMediaUrl } from '../../../hooks/useMediaUrl';
+import { ownerFromPath, uploadMedia } from '../mediaUpload';
 import type { MediaWidth } from './mediaBlock';
 
 const SIZES: { width: MediaWidth; label: string; Icon: typeof Columns2 }[] = [
+  { width: 'small', label: 'Small', Icon: Shrink },
   { width: 'normal', label: 'Text width', Icon: Columns2 },
   { width: 'wide', label: 'Wide', Icon: RectangleHorizontal },
   { width: 'full', label: 'Full width', Icon: Maximize2 },
@@ -15,6 +19,18 @@ export function MediaBlockView({ node, updateAttributes, deleteNode, selected, e
   const kind = mediaType(src)?.kind ?? 'image';
   const { url, error } = useMediaUrl(src);
   const editable = editor.isEditable;
+  const [cropping, setCropping] = useState(false);
+  const [cropError, setCropError] = useState<string | null>(null);
+
+  async function saveCrop(file: File) {
+    setCropping(false);
+    // Saved next to the original, in the same page's, note's or day's folder. The original stays.
+    const saved = await uploadMedia(file, ownerFromPath(src));
+    if (saved.ok) {
+      setCropError(null);
+      updateAttributes({ src: saved.value.path });
+    } else setCropError(saved.error);
+  }
 
   return (
     <NodeViewWrapper as="figure" className={`media-block media-${kind} media-${width} ${selected ? 'selected' : ''}`} data-drag-handle="">
@@ -25,6 +41,11 @@ export function MediaBlockView({ node, updateAttributes, deleteNode, selected, e
               <Icon size={15} aria-hidden="true" />
             </button>
           ))}
+          {kind === 'image' && url && (
+            <button type="button" className="media-tool" aria-label="Crop or turn" title="Crop or turn" onClick={() => setCropping(true)}>
+              <Crop size={15} aria-hidden="true" />
+            </button>
+          )}
           <button type="button" className="media-tool" aria-label="Remove from page" title="Remove from page" onClick={deleteNode}>
             <Trash2 size={15} aria-hidden="true" />
           </button>
@@ -53,6 +74,12 @@ export function MediaBlockView({ node, updateAttributes, deleteNode, selected, e
           <img src={url} alt={caption || ''} draggable={false} />
         )}
       </div>
+      {cropping && url && <CropDialog url={url} path={src} onDone={(f) => void saveCrop(f)} onClose={() => setCropping(false)} />}
+      {cropError && (
+        <p className="media-missing" role="alert" contentEditable={false}>
+          {cropError}
+        </p>
+      )}
       {editable ? (
         <input
           className="media-caption"

@@ -2,8 +2,8 @@ import { mergeAttributes, Node } from '@tiptap/core';
 import { ReactNodeViewRenderer } from '@tiptap/react';
 import { MediaBlockView } from './MediaBlockView';
 
-export type MediaWidth = 'normal' | 'wide' | 'full';
-const WIDTHS: MediaWidth[] = ['normal', 'wide', 'full'];
+export type MediaWidth = 'small' | 'normal' | 'wide' | 'full';
+const WIDTHS: MediaWidth[] = ['small', 'normal', 'wide', 'full'];
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {

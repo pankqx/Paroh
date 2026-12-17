@@ -129,7 +129,14 @@
 .media-block.media-full { margin-left: calc(-1 * min(18vw, 240px)); margin-right: calc(-1 * min(18vw, 240px)); }
 .media-frame { position: relative; border-radius: 16px; overflow: hidden; background: var(--surface-3); box-shadow: var(--shadow-card); }
 .media-audio .media-frame, .media-block.media-audio .media-frame { overflow: visible; box-shadow: none; background: none; }
-.media-frame img, .media-frame video { display: block; width: 100%; height: auto; max-height: 80vh; object-fit: cover; }
+/* A picture keeps its whole shape: a tall one is shown smaller rather than cut off, and the frame hugs it. */
+.media-frame img, .media-frame video { display: block; width: 100%; height: auto; max-height: 70vh; object-fit: contain; }
+.media-image .media-frame { width: fit-content; max-width: 100%; margin-inline: auto; }
+.media-image .media-frame img { width: auto; max-width: 100%; }
+.media-image.media-wide .media-frame img, .media-image.media-full .media-frame img { width: 100%; max-height: 82vh; }
+.media-image.media-wide .media-frame, .media-image.media-full .media-frame { width: auto; }
+.media-block.media-small { width: 50%; margin-inline: auto; }
+.media-block.media-small .media-frame img { max-height: 42vh; }
 .media-image .media-frame img { animation: develop 900ms var(--ease-out) both; }
 @keyframes develop { from { opacity: 0; filter: saturate(0.2) blur(6px); } }
 .media-block.selected .media-frame { outline: 3px solid var(--accent); outline-offset: 3px; }

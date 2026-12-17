@@ -20,12 +20,16 @@ extraResources:
       - '*.bdic'
       - COPYING.MPL
       - README.md
+  # The window's own icon on Linux, for docks that don't match the window to paroh.desktop.
+  - from: build/icons/512x512.png
+    to: icon.png
 linux:
   target:
     - deb
     - AppImage
   category: Office
-  icon: build/icon.png
+  # Every size Ubuntu's icon theme looks in (16–512 px). A lone 1024 px icon is never found: hicolor stops at 512.
+  icon: build/icons
   maintainer: pankqx <pankqx@users.noreply.github.com>
   synopsis: A quiet, offline personal operating system for your mind and your making
   description: Paroh is an offline-first personal operating system with journaling at its heart. Every day is a plain Markdown file in a folder you own. Built by K S Pankaj.

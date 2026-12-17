@@ -9,7 +9,7 @@ interface Props {
   placeholder?: string;
   editorRef: MutableRefObject<BlockEditor | null>;
   onChange: (blocks: Block[]) => void;
-  onFocusType?: (type: BlockType | null) => void;
+  onFocusType?: (type: BlockType | null, id: string | null) => void;
   label?: string;
 }
 
@@ -30,7 +30,7 @@ export function BlockEditorView({ docKey, initial, placeholder, editorRef, onCha
     const editor = new BlockEditor(host.current, first.current, {
       placeholder,
       onChange: (b) => change.current(b),
-      onFocusType: (t) => focusType.current?.(t),
+      onFocusType: (t, id) => focusType.current?.(t, id),
     });
     editorRef.current = editor;
     return () => {

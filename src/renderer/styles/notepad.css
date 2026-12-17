@@ -193,11 +193,9 @@
 .np-tick[aria-checked='true']::after { content: ''; position: absolute; left: 5px; top: 1.5px; width: 5px; height: 10px; border: solid var(--on-accent); border-width: 0 2.2px 2.2px 0; rotate: 42deg; }
 .np-ai-star { position: absolute; left: -24px; top: 0.15em; font-size: 13px; color: var(--accent); cursor: help; user-select: none; }
 .np-blk.is-ai .np-txt { color: color-mix(in srgb, var(--text) 88%, var(--accent)); }
-.np-live { display: inline-block; vertical-align: -0.15em; }
-.np-live.hearing { width: 2px; height: 1.1em; margin-left: 3px; background: var(--accent); animation: np-blink 1s steps(2) infinite; }
-.np-live.writing { color: var(--text-3); letter-spacing: 0.1em; animation: np-pulse 1.2s ease-in-out infinite; }
-.np-editor[aria-busy='true'] { opacity: 0.95; }
-@keyframes np-blink { 50% { opacity: 0; } }
+/* While dictating: a small dot in the margin of the line your words will land on. */
+.np-blk.dict-here::before { content: ''; position: absolute; left: -16px; top: 0.62em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); opacity: 0.55; }
+.np-blk.dict-here[data-live='hearing']::before, .np-blk.dict-here[data-live='writing']::before { opacity: 1; animation: np-pulse 1.2s ease-in-out infinite; }
 @keyframes np-pulse { 50% { opacity: 0.35; } }
 
 /* AI answer card under the note */
@@ -417,7 +415,7 @@
   .np-whisper { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .np-dict.recording .np-rec::after, .np-live, .np-stage.hot, .np-thinking-dots i { animation: none; }
+  .np-dict.recording .np-rec::after, .np-blk.dict-here::before, .np-stage.hot, .np-thinking-dots i { animation: none; }
 }
 
 /* Floating quick note window (#quick-note) ----------------------------- */

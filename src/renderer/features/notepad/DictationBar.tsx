@@ -29,51 +29,31 @@ interface Key {
   live: DockAction;
   /** What it does to the line you are on while typing, if anything. */
   format?: BlockType | 'undo';
-  /** The keyboard key that does the same while dictating. */
-  kbd: string;
 }
 
 export const DOCK_KEYS: Key[] = [
-  { glyph: '.', label: 'Full stop', live: { kind: 'punct', value: '.' }, kbd: '.' },
-  { glyph: ',', label: 'Comma', live: { kind: 'punct', value: ',' }, kbd: ',' },
-  { glyph: '?', label: 'Question mark', live: { kind: 'punct', value: '?' }, kbd: '?' },
-  { glyph: '!', label: 'Exclamation mark', live: { kind: 'punct', value: '!' }, kbd: '!' },
-  { glyph: '↵', label: 'New line', live: { kind: 'act', value: 'line' }, kbd: 'Enter' },
-  { glyph: '¶', label: 'New paragraph', live: { kind: 'act', value: 'para' }, format: 'p', kbd: 'P' },
-  { glyph: '1.', label: 'Numbered list', live: { kind: 'act', value: 'ol' }, format: 'ol', kbd: '1' },
-  { glyph: '•', label: 'Bullet', live: { kind: 'act', value: 'ul' }, format: 'ul', kbd: '-' },
-  { glyph: '☐', label: 'Checkbox', live: { kind: 'act', value: 'todo' }, format: 'todo', kbd: '[' },
-  { glyph: 'H', label: 'Heading', live: { kind: 'act', value: 'h' }, format: 'h', kbd: 'H' },
-  { glyph: '“', label: 'Quote', live: { kind: 'act', value: 'quote' }, format: 'quote', kbd: 'Q' },
-  { glyph: '⌫', label: 'Undo', live: { kind: 'undo' }, format: 'undo', kbd: 'Backspace' },
+  { glyph: '.', label: 'Full stop', live: { kind: 'punct', value: '.' } },
+  { glyph: ',', label: 'Comma', live: { kind: 'punct', value: ',' } },
+  { glyph: '?', label: 'Question mark', live: { kind: 'punct', value: '?' } },
+  { glyph: '!', label: 'Exclamation mark', live: { kind: 'punct', value: '!' } },
+  { glyph: '↵', label: 'New line', live: { kind: 'act', value: 'line' } },
+  { glyph: '¶', label: 'New paragraph', live: { kind: 'act', value: 'para' }, format: 'p' },
+  { glyph: '1.', label: 'Numbered list', live: { kind: 'act', value: 'ol' }, format: 'ol' },
+  { glyph: '•', label: 'Bullet', live: { kind: 'act', value: 'ul' }, format: 'ul' },
+  { glyph: '☐', label: 'Checkbox', live: { kind: 'act', value: 'todo' }, format: 'todo' },
+  { glyph: 'H', label: 'Heading', live: { kind: 'act', value: 'h' }, format: 'h' },
+  { glyph: '“', label: 'Quote', live: { kind: 'act', value: 'quote' }, format: 'quote' },
+  { glyph: '⌫', label: 'Undo', live: { kind: 'undo' }, format: 'undo' },
 ];
-
-/** Maps a key pressed while dictating to its dock action. */
-export function dockActionForKey(key: string): DockAction | null {
-  const k = key.length === 1 ? key.toLowerCase() : key;
-  const map: Record<string, DockAction> = {
-    '.': { kind: 'punct', value: '.' },
-    ',': { kind: 'punct', value: ',' },
-    '?': { kind: 'punct', value: '?' },
-    '!': { kind: 'punct', value: '!' },
-    Enter: { kind: 'act', value: 'line' },
-    p: { kind: 'act', value: 'para' },
-    '1': { kind: 'act', value: 'ol' },
-    '-': { kind: 'act', value: 'ul' },
-    '[': { kind: 'act', value: 'todo' },
-    h: { kind: 'act', value: 'h' },
-    q: { kind: 'act', value: 'quote' },
-    Backspace: { kind: 'undo' },
-  };
-  return map[k] ?? null;
-}
 
 interface Props {
   live: DictationState | null;
   /** What went wrong with the last dictation, shown after it stopped. */
   error?: string | null;
-  /** The style of the line the caret is in, while typing. */
+  /** The style of the line the cursor is in. */
   editorType: BlockType | null;
+  /** The number a numbered item would get on that line, for the `1.` key. */
+  nextNumber: number;
   language: string;
   onLanguage: (lang: string) => void;
   onStart: () => void;
@@ -86,7 +66,7 @@ interface Props {
 }
 
 /** The bottom of the Notepad: record, the dot waveform, the clock, and the symbol dock. */
-export function DictationBar({ live, error = null, editorType, language, onLanguage, onStart, onStop, onPause, onResume, onDiscard, onTap, onFormat }: Props) {
+export function DictationBar({ live, error = null, editorType, nextNumber, language, onLanguage, onStart, onStop, onPause, onResume, onDiscard, onTap, onFormat }: Props) {
   const enabled = useAiFeature('transcription');
   const model = useSpeechModel();
   const [setupError, setSetupError] = useState<string | null>(null);
@@ -164,7 +144,7 @@ export function DictationBar({ live, error = null, editorType, language, onLangu
           </span>
           {recording && (
             <span className="np-rec-side">
-              <button className="icon-btn" onClick={stage === 'paused' ? onResume : onPause} aria-label={stage === 'paused' ? 'Resume' : 'Pause'} title={stage === 'paused' ? 'Resume (Space)' : 'Pause (Space)'}>
+              <button className="icon-btn" onClick={stage === 'paused' ? onResume : onPause} aria-label={stage === 'paused' ? 'Resume' : 'Pause'} title={stage === 'paused' ? 'Resume' : 'Pause'}>
                 {stage === 'paused' ? <Play size={18} aria-hidden="true" /> : <Pause size={18} aria-hidden="true" />}
               </button>
               <button className="icon-btn" onClick={onDiscard} aria-label="Discard this dictation" title="Discard">
@@ -202,8 +182,8 @@ export function DictationBar({ live, error = null, editorType, language, onLangu
 
       <div role="toolbar" aria-label={recording ? 'Symbol dock' : 'Format'} className="np-keys">
         {DOCK_KEYS.map((k) => {
-          const active = recording ? k.live.kind === 'act' && k.live.value !== 'line' && k.live.value !== 'para' && live?.currentType === k.live.value : !!k.format && k.format !== 'p' && k.format === editorType;
-          const glyph = k.glyph === '1.' && recording ? `${live?.nextNumber ?? 1}.` : k.glyph;
+          const active = !!k.format && k.format !== 'p' && k.format !== 'undo' && k.format === editorType;
+          const glyph = k.glyph === '1.' && recording ? `${nextNumber}.` : k.glyph;
           const usable = recording ? stage !== 'finishing' : !!k.format;
           return (
             <button
@@ -211,7 +191,7 @@ export function DictationBar({ live, error = null, editorType, language, onLangu
               className={`np-key ${active ? 'on' : ''}`}
               aria-label={k.label}
               aria-pressed={k.format && k.format !== 'undo' ? !!active : undefined}
-              title={recording ? `${k.label} (${k.kbd})` : k.format ? k.label : `${k.label}, while dictating`}
+              title={recording || k.format ? k.label : `${k.label}, while dictating`}
               disabled={!usable}
               // Keeps the caret in the note: the line you are on is the one that changes.
               onMouseDown={(e) => e.preventDefault()}

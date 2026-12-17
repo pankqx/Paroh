@@ -19,6 +19,7 @@ import { registerVaultIpc } from './ipc/vault.ipc';
 import { appImageNeedsNoSandbox } from './linuxSandbox';
 import { installDictionaries, NO_DOWNLOADS, spellLanguage } from './spellcheck';
 import { UpdateService, type Updater } from './updates';
+import { windowIcon } from './windowIcon';
 import { registerUpdatesIpc } from './ipc/updates.ipc';
 import { ReminderScheduler } from './reminders';
 import { readSettings, resolveVaultPath, updateSettings } from './settings';
@@ -73,6 +74,12 @@ async function openVault(path: string): Promise<void> {
   stores = { habits: new HabitStore(next), tasks: new TaskStore(next.fs), audio: new AudioStore(next), horizons: new HorizonStore(next.fs), media: new MediaStore(next.fs), boards: new BoardStore(next.fs), planner: new PlannerStore(next.fs), notes: new NoteStore(next.fs), pages: new PageStore(next.fs), databases: new DatabaseStore(next.fs) };
   await stores.audio.syncTranscriptIndex();
   previous?.close();
+  // Read the notes and pages once, shortly after the window is up, so opening the Notepad or Pages is quick.
+  const warm = stores;
+  setTimeout(() => {
+    if (stores !== warm) return;
+    void warm.notes.list().then(() => warm.pages.list());
+  }, 1500);
 }
 
 let mainWindow: BrowserWindow | null = null;
@@ -86,6 +93,7 @@ function createWindow(): void {
     minWidth: 960,
     minHeight: 640,
     title: 'Paroh',
+    ...windowIcon(),
     // Forest, the default palette, so the window never flashes white before the first paint.
     backgroundColor: '#0F3B2D',
     // Hides the default File/Edit/View bar on Windows and Linux; Alt still reveals it.

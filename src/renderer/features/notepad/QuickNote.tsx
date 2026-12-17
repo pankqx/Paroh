@@ -7,6 +7,7 @@ import { useAiFeature, useSpeechModel } from '../../hooks/useAiStatus';
 import { transcribeAudio } from '../transcription/transcribe';
 import { BlockEditorView } from './BlockEditorView';
 import type { BlockEditor } from './blockEditor';
+import { CaretDictation } from '../../domain/dictation';
 import { LiveDictation, openMicrophone, type DictationState } from './liveDictation';
 import pcmTapUrl from './pcm.worklet.ts?worker&url';
 
@@ -62,10 +63,12 @@ export function QuickNote() {
 
   const close = useCallback(async () => {
     if (dict.current) {
-      const { blocks, seconds } = await dict.current.stop();
+      // The words are already in the note (and on their way to disk); only the spoken time is added.
+      const { phrases, seconds } = await dict.current.stop();
       dict.current = null;
-      spoken.current += seconds;
-      if (blocks.length) pending.current = blocks;
+      if (phrases.length) spoken.current += seconds;
+      const ed = editorRef.current;
+      if (ed) pending.current = ed.getBlocks();
     }
     await flush();
     await window.paroh.quickNote.close();
@@ -89,39 +92,50 @@ export function QuickNote() {
     };
   }, [close, flush]);
 
+  // Like the Notepad: the note stays editable, and what you say is written where the cursor is.
   async function toggleDictation() {
     const editor = editorRef.current;
     if (dict.current) {
-      const { blocks, seconds } = await dict.current.stop();
+      const { phrases, seconds } = await dict.current.stop();
       dict.current = null;
-      spoken.current += seconds;
+      if (phrases.length) spoken.current += seconds;
       editor?.setLive(null);
-      editor?.setReadOnly(false);
-      if (blocks.length) {
-        editor?.setBlocks(blocks);
-        changed(blocks);
-      }
       setLive(null);
-      editor?.focusEnd();
+      if (editor && !editor.hasFocus()) editor.focusAt(editor.insertionPoint());
       return;
     }
     editor?.checkpoint();
-    editor?.setReadOnly(true);
+    const cd = new CaretDictation();
+    const write = (edit: ReturnType<CaretDictation['phrase']>) => {
+      if (edit) editorRef.current?.applyEdit(edit);
+    };
     const d = new LiveDictation(
-      editor?.getBlocks() ?? [],
+      {
+        phrase: (t) => {
+          const ed = editorRef.current;
+          if (ed) write(cd.phrase(ed.getBlocks(), ed.insertionPoint(), t));
+        },
+        action: (a) => {
+          const ed = editorRef.current;
+          if (!ed) return;
+          if (a.kind === 'undo') ed.undo();
+          else write(cd.action(ed.getBlocks(), ed.insertionPoint(), a));
+        },
+      },
       { openMic: () => openMicrophone(pcmTapUrl), transcribe: (audio) => transcribeAudio(audio, { language: localStorage.getItem('paroh.dictation.lang') ?? 'en' }) },
       (s) => {
         setLive(s);
-        editor?.setBlocks(s.blocks);
-        editor?.setLive(s.hearing ? 'hearing' : s.pending ? 'writing' : null);
+        editorRef.current?.setLive(s.hearing ? 'hearing' : s.pending ? 'writing' : null);
       },
     );
     dict.current = d;
     if (!(await d.start()).ok) {
       dict.current = null;
-      editor?.setReadOnly(false);
+      return;
     }
+    if (editor) editor.focusAt(editor.insertionPoint());
   }
+
 
   return (
     <div className="quick-note">

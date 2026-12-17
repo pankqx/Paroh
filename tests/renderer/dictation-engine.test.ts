@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { LiveDictation, type MicSource } from '../../src/renderer/features/notepad/liveDictation';
+import { CaretDictation, type DictationEdit, type Spot } from '../../src/renderer/domain/dictation';
+import { LiveDictation, type DictationSink, type MicSource } from '../../src/renderer/features/notepad/liveDictation';
+import type { Block } from '../../src/shared/types/Note';
 import { Resampler, Segmenter } from '../../src/renderer/features/notepad/segmenter';
 import { ok } from '../../src/shared/types/Result';
 
@@ -69,13 +71,32 @@ function fakeMic(): MicSource & { feed: (s: Float32Array) => void; stopped: bool
   };
 }
 
+/** A stand-in for the editor: applies each phrase and tap at the end of the note, as the Notepad does. */
+function noteSink(): DictationSink & { blocks: Block[] } {
+  const cd = new CaretDictation();
+  const at = (blocks: Block[]): Spot => {
+    const last = blocks[blocks.length - 1];
+    return last ? { id: last.id, offset: last.text.length } : { id: '', offset: 0 };
+  };
+  const apply = (e: DictationEdit | null) => {
+    if (e) sink.blocks = e.blocks;
+  };
+  const sink = {
+    blocks: [] as Block[],
+    phrase: (t: string) => apply(cd.phrase(sink.blocks, at(sink.blocks), t)),
+    action: (a: Parameters<DictationSink['action']>[0]) => apply(cd.action(sink.blocks, at(sink.blocks), a)),
+  };
+  return sink;
+}
+
 describe('live dictation', () => {
   it('writes each phrase in order and puts a tapped symbol after the words before it', async () => {
     const mic = fakeMic();
     const said = ['Finish the demo.', 'and call the lab.'];
     let n = 0;
+    const sink = noteSink();
     const live = new LiveDictation(
-      [],
+      sink,
       {
         openMic: async () => mic,
         // The first phrase takes longer than the second: order must still hold.
@@ -89,15 +110,17 @@ describe('live dictation', () => {
     live.tap({ kind: 'punct', value: ',' });
     mic.feed(sound(800, true));
     mic.feed(sound(900, false));
-    const { blocks } = await live.stop();
-    expect(blocks.map((b) => b.text)).toEqual(['Finish the demo, and call the lab.']);
+    const { phrases } = await live.stop();
+    expect(sink.blocks.map((b) => b.text)).toEqual(['Finish the demo, and call the lab.']);
+    // What was said is kept as said, for the note's record.
+    expect(phrases).toEqual(['Finish the demo.', 'and call the lab.']);
     expect(mic.stopped).toBe(true);
   });
 
   it('pauses on a broken model instead of losing what you say', async () => {
     const mic = fakeMic();
     let state = { error: null as string | null, stage: '' };
-    const live = new LiveDictation([], { openMic: async () => mic, transcribe: async () => ({ ok: false, error: 'The speech model is missing' }) }, (s) => (state = s));
+    const live = new LiveDictation(noteSink(), { openMic: async () => mic, transcribe: async () => ({ ok: false, error: 'The speech model is missing' }) }, (s) => (state = s));
     await live.start();
     mic.feed(sound(300, false));
     mic.feed(sound(700, true));
@@ -107,7 +130,7 @@ describe('live dictation', () => {
   });
 
   it('explains a blocked microphone in plain words', async () => {
-    const live = new LiveDictation([], { openMic: async () => Promise.reject(Object.assign(new Error('denied'), { name: 'NotAllowedError' })), transcribe: async () => ok('') }, () => {});
+    const live = new LiveDictation(noteSink(), { openMic: async () => Promise.reject(Object.assign(new Error('denied'), { name: 'NotAllowedError' })), transcribe: async () => ok('') }, () => {});
     const r = await live.start();
     expect(r.ok).toBe(false);
     expect(r.ok ? '' : r.error).toMatch(/not allowed to use the microphone/);

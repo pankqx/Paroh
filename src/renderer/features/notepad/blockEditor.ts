@@ -1,6 +1,7 @@
-import { cloneBlocks, marker } from '../../../shared/noteBlocks';
+import { cloneBlocks, marker, newBlock } from '../../../shared/noteBlocks';
 import type { Block, BlockType } from '../../../shared/types/Note';
 import { backspaceAtStart, deleteAtEnd, pasteLines, setBlockType, splitBlock, toggleChecked, typeInto, type Caret, type Edit } from '../../domain/noteEditing';
+export type { Caret, Edit };
 
 /**
  * The Notepad's typewriter editor: each line is its own small plain-text field, so a list item, a
@@ -10,8 +11,8 @@ import { backspaceAtStart, deleteAtEnd, pasteLines, setBlockType, splitBlock, to
  */
 export interface BlockEditorOptions {
   onChange: (blocks: Block[]) => void;
-  /** The style of the line the caret is in, for the format buttons. */
-  onFocusType?: (type: BlockType | null) => void;
+  /** The style of the line the caret is in (and that line), for the format buttons and the dock. */
+  onFocusType?: (type: BlockType | null, id: string | null) => void;
   placeholder?: string;
 }
 
@@ -39,8 +40,18 @@ export class BlockEditor {
   private future: Snapshot[] = [];
   private lastTypeAt = 0;
   private lastTypeId: string | null = null;
-  private live: HTMLElement | null = null;
+  /** Where the cursor last was in this note, kept while focus is elsewhere (the title, the dock). */
+  private lastCaret: Caret | null = null;
+  private liveState: 'hearing' | 'writing' | null = null;
   private readonly listeners: [string, EventListener][] = [];
+  private readonly onSelection = () => {
+    const sel = window.getSelection();
+    if (!sel?.rangeCount || !this.root.contains(sel.getRangeAt(0).startContainer)) return;
+    const node = sel.getRangeAt(0).startContainer;
+    const el = node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement;
+    const id = el?.closest<HTMLElement>('.np-blk')?.dataset.id ?? this.focusId;
+    if (id) this.lastCaret = { id, offset: this.caretOffset(id) };
+  };
 
   constructor(
     private root: HTMLElement,
@@ -55,11 +66,13 @@ export class BlockEditor {
     this.on('focusin', (e) => this.focusIn(e));
     this.on('click', (e) => this.click(e as MouseEvent));
     this.on('paste', (e) => this.paste(e as ClipboardEvent));
+    document.addEventListener('selectionchange', this.onSelection);
     this.render();
   }
 
   destroy(): void {
     for (const [type, fn] of this.listeners) this.root.removeEventListener(type, fn);
+    document.removeEventListener('selectionchange', this.onSelection);
     this.root.replaceChildren();
   }
 
@@ -92,22 +105,63 @@ export class BlockEditor {
   }
 
   /**
-   * While dictating: a soft pulse after the last line while you speak, and a "…" while the words are
-   * being written. `null` removes it.
+   * While dictating: a dot in the margin of the line the next words will land on, pulsing while you
+   * speak and while the words are being written. `null` removes it. It sits outside the text, so the
+   * line stays editable.
    */
   setLive(state: 'hearing' | 'writing' | null): void {
-    this.live?.remove();
-    this.live = null;
-    if (!state) return;
-    const last = this.root.querySelector('.np-blk:last-child .np-txt');
-    if (!last) return;
-    const span = document.createElement('span');
-    span.className = `np-live ${state}`;
-    span.setAttribute('aria-hidden', 'true');
-    span.textContent = state === 'writing' ? ' · · ·' : '';
-    // Inside the line's text, so the pulse sits right after the last word. The line is read-only while dictating.
-    last.append(span);
-    this.live = span;
+    this.liveState = state;
+    this.markLive();
+  }
+
+  /** Where dictated words go next: the cursor, or where it last was in this note, or the end. */
+  insertionPoint(): Caret {
+    if (this.hasFocus()) {
+      const c = this.caret();
+      if (c) return c;
+    }
+    if (this.lastCaret && this.blocks.some((b) => b.id === this.lastCaret!.id)) return this.lastCaret;
+    const last = this.blocks[this.blocks.length - 1];
+    return { id: last.id, offset: last.text.length };
+  }
+
+  hasFocus(): boolean {
+    return this.root.contains(document.activeElement);
+  }
+
+  /**
+   * An edit from outside the keyboard (a dictated phrase, a dock tap). One undo step. The cursor follows
+   * it when the note has focus; otherwise focus stays where it is (the title, say) and the next words
+   * still land after these.
+   */
+  applyEdit(edit: Edit): void {
+    const focused = this.hasFocus();
+    this.remember(this.insertionPoint());
+    this.blocks = edit.blocks.length ? cloneBlocks(edit.blocks) : [{ id: 'empty', type: 'p', text: '' }];
+    this.render();
+    if (focused) this.placeCaret(edit.caret);
+    this.lastCaret = edit.caret;
+    this.markLive();
+    this.changed();
+  }
+
+  /** Enter in the title: a fresh first line to write on, or the empty one already there. */
+  openFirstLine(): void {
+    const first = this.blocks[0];
+    if (first.type === 'p' && !first.text) {
+      this.placeCaret({ id: first.id, offset: 0 });
+      return;
+    }
+    this.remember({ id: first.id, offset: 0 });
+    const line = newBlock('p');
+    this.blocks = [line, ...this.blocks];
+    this.render();
+    this.placeCaret({ id: line.id, offset: 0 });
+    this.changed();
+  }
+
+  focusAt(caret: Caret): void {
+    this.placeCaret(caret);
   }
 
   currentType(): BlockType | null {
@@ -261,7 +315,7 @@ export class BlockEditor {
     const id = (e.target as HTMLElement).closest?.<HTMLElement>('.np-blk')?.dataset.id;
     if (!id) return;
     this.focusId = id;
-    this.opts.onFocusType?.(this.currentType());
+    this.opts.onFocusType?.(this.currentType(), this.focusId);
   }
 
   private click(e: MouseEvent): void {
@@ -320,7 +374,7 @@ export class BlockEditor {
 
   private changed(): void {
     this.opts.onChange(cloneBlocks(this.blocks));
-    this.opts.onFocusType?.(this.currentType());
+    this.opts.onFocusType?.(this.currentType(), this.focusId);
   }
 
   // ---------- DOM ----------
@@ -374,8 +428,20 @@ export class BlockEditor {
       row.append(txt);
       return row;
     });
-    this.live = null;
     this.root.replaceChildren(...rows);
+    this.markLive();
+  }
+
+  private markLive(): void {
+    for (const el of this.root.querySelectorAll('.np-blk.dict-here')) {
+      el.classList.remove('dict-here');
+      el.removeAttribute('data-live');
+    }
+    if (!this.liveState) return;
+    const at = this.insertionPoint();
+    const row = this.root.querySelector<HTMLElement>(`.np-blk[data-id="${CSS.escape(at.id)}"]`);
+    row?.classList.add('dict-here');
+    row?.setAttribute('data-live', this.liveState);
   }
 
   private span(id: string): HTMLElement | null {
@@ -427,6 +493,7 @@ export class BlockEditor {
     sel.removeAllRanges();
     sel.addRange(range);
     this.focusId = caret.id;
+    this.lastCaret = { ...caret };
   }
 
   /** Whether the caret sits on the first (or last) visual line of a wrapped line of text. */

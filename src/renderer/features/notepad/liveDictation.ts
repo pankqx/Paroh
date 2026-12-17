@@ -1,19 +1,17 @@
-import type { Block, BlockType } from '../../../shared/types/Note';
 import type { Result } from '../../../shared/types/Result';
-import { DictationDoc, type DockAction } from '../../domain/dictation';
+import { cleanTranscript, type DockAction } from '../../domain/dictation';
 import { Resampler, Segmenter } from './segmenter';
 
 /**
  * Live dictation for the Notepad. The microphone is cut into phrases at your pauses; each phrase goes
- * to the on-device Whisper model, in order, and lands in the note. Taps on the symbol dock wait their
- * turn behind the words you said before them, so a comma always lands after those words.
- * Nothing leaves this computer.
+ * to the on-device Whisper model, in order, and is handed to the page, which writes it at the cursor of
+ * a note you can keep editing. Taps on the symbol dock wait their turn behind the words you said before
+ * them, so a comma always lands after those words. Nothing leaves this computer.
  */
 export type DictationStage = 'idle' | 'starting' | 'listening' | 'paused' | 'finishing' | 'done';
 
 export interface DictationState {
   stage: DictationStage;
-  blocks: Block[];
   /** Speech is being heard right now. */
   hearing: boolean;
   /** Phrases still being turned into text. */
@@ -24,8 +22,12 @@ export interface DictationState {
   /** Set while the speech model loads for the first time in this session. */
   loadingPercent: number | null;
   error: string | null;
-  nextNumber: number;
-  currentType: BlockType;
+}
+
+/** Where finished phrases and dock taps go, in the order they were said and tapped. */
+export interface DictationSink {
+  phrase(text: string): void;
+  action(a: DockAction): void;
 }
 
 export interface MicSource {
@@ -43,7 +45,7 @@ export interface DictationDeps {
 const LEVELS = 48;
 
 export class LiveDictation {
-  private doc: DictationDoc;
+  private phrases: string[] = [];
   private seg = new Segmenter();
   private resampler: Resampler | null = null;
   private mic: MicSource | null = null;
@@ -58,27 +60,22 @@ export class LiveDictation {
   private readonly now: () => number;
 
   constructor(
-    initial: readonly Block[],
+    private sink: DictationSink,
     private deps: DictationDeps,
     private onUpdate: (state: DictationState) => void,
-    commands = true,
   ) {
-    this.doc = new DictationDoc(initial, commands);
     this.now = deps.now ?? (() => performance.now());
   }
 
   state(): DictationState {
     return {
       stage: this.stage,
-      blocks: this.doc.blocks.map((b) => ({ ...b })),
       hearing: this.seg.speaking,
       pending: this.pending,
       seconds: Math.floor((this.elapsedMs + (this.stage === 'listening' ? this.now() - this.startedAt : 0)) / 1000),
       levels: [...this.levels],
       loadingPercent: this.loadingPercent,
       error: this.error,
-      nextNumber: this.doc.nextNumber(),
-      currentType: this.doc.currentType(),
     };
   }
 
@@ -128,15 +125,15 @@ export class LiveDictation {
     if (this.stage === 'idle' || this.stage === 'done') return;
     this.cut();
     this.enqueue(async () => {
-      this.doc.action(action);
+      this.sink.action(action);
     });
     this.emit();
   }
 
-  /** Stops listening, waits for the last phrases to be written, and returns the finished blocks. */
-  async stop(): Promise<{ blocks: Block[]; seconds: number }> {
+  /** Stops listening, waits for the last phrases to be written, and returns what was said. */
+  async stop(): Promise<{ phrases: string[]; seconds: number }> {
     if (this.stage === 'listening') this.elapsedMs += this.now() - this.startedAt;
-    if (this.stage === 'idle' || this.stage === 'done') return { blocks: this.doc.result(), seconds: Math.round(this.elapsedMs / 1000) };
+    if (this.stage === 'idle' || this.stage === 'done') return { phrases: [...this.phrases], seconds: Math.round(this.elapsedMs / 1000) };
     this.cut();
     this.stage = 'finishing';
     this.closeMic();
@@ -144,7 +141,7 @@ export class LiveDictation {
     await this.chain;
     this.stage = 'done';
     this.emit();
-    return { blocks: this.doc.result(), seconds: Math.round(this.elapsedMs / 1000) };
+    return { phrases: [...this.phrases], seconds: Math.round(this.elapsedMs / 1000) };
   }
 
   /** Throws everything away (Discard). */
@@ -180,7 +177,13 @@ export class LiveDictation {
       });
       this.loadingPercent = null;
       this.pending--;
-      if (r.ok) this.doc.commit(r.value);
+      if (r.ok) {
+        const said = cleanTranscript(r.value);
+        if (said) {
+          this.phrases.push(said);
+          this.sink.phrase(r.value);
+        }
+      }
       else if (!/no speech/i.test(r.error)) {
         // The model itself failed (missing, damaged): stop rather than keep losing what you say.
         this.error = r.error;

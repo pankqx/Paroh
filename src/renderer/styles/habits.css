@@ -51,7 +51,7 @@
 
 /* A habit */
 .habit-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: var(--space-4); }
-.habit-card { position: relative; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-5); border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-card); overflow: hidden; isolation: isolate; transition: transform var(--dur) var(--ease-out), box-shadow var(--dur), border-color var(--dur); animation: rise 520ms var(--ease-out) both; }
+.habit-card { position: relative; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-5); border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-card); overflow: hidden; isolation: isolate; transition: transform var(--dur) var(--ease-out), box-shadow var(--dur), border-color var(--dur); animation: rise 320ms var(--ease-out) both; }
 .habit-card::before { content: ''; position: absolute; inset: 0 0 auto; height: 120px; z-index: -1; background: radial-gradient(120% 100% at 0% 0%, color-mix(in srgb, var(--habit) 14%, transparent), transparent 70%); opacity: 0.8; transition: opacity var(--dur-slow); }
 .habit-card.checked::before { opacity: 1; background: radial-gradient(130% 120% at 0% 0%, color-mix(in srgb, var(--habit) 24%, transparent), transparent 75%); }
 .habit-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-card-hover); }

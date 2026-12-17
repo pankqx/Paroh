@@ -4,27 +4,22 @@ import { emptyEntry } from '../../shared/types/Entry';
 import { HABIT_COLORS, type Habit } from '../../shared/types/Habit';
 import { err, ok, type Result } from '../../shared/types/Result';
 import type { VaultService } from '../VaultService';
-import { readJsonFile, writeJsonFile } from '../vault/jsonFile';
+import { parseHabits, serializeHabits } from '../../shared/listMarkdown';
+import { readList, writeList } from '../vault/listFile';
 
-interface HabitsFile {
-  schema_version: 1;
-  habits: Habit[];
-}
-
-
-/** Habit definitions in `.paroh/habits.json`. Completions are written to each day's entry frontmatter, never here. */
+/** Habit definitions in `Habits.md` in the vault. Completions are written to each day's entry frontmatter, never here. */
 export class HabitStore {
-  private readonly path: string;
+  private readonly file;
 
   constructor(
     private entries: VaultService,
     private today: () => string = () => toEntryDate(new Date()),
   ) {
-    this.path = '.paroh/habits.json';
+    this.file = { path: 'Habits.md', legacyJson: '.paroh/habits.json', legacyKey: 'habits', parse: (text: string) => parseHabits(text, this.today()), serialize: serializeHabits };
   }
 
   async list(): Promise<Result<Habit[]>> {
-    return attempt(async () => (await this.read()).habits);
+    return attempt(() => this.read());
   }
 
   private queue: Promise<unknown> = Promise.resolve();
@@ -40,10 +35,10 @@ export class HabitStore {
     const problem = validate(input);
     if (problem) return err(problem);
     return this.serial(() => attempt(async () => {
-      const file = await this.read();
-      const habit: Habit = { id: uniqueId(input.name, file.habits), name: input.name.trim(), ...frequencyOf(input), createdAt: this.today(), archived: false, ...colorOf(input) };
-      file.habits.push(habit);
-      await writeJsonFile(this.entries.fs, this.path, file);
+      const habits = await this.read();
+      const habit: Habit = { id: uniqueId(input.name, habits), name: input.name.trim(), ...frequencyOf(input), createdAt: this.today(), archived: false, ...colorOf(input) };
+      habits.push(habit);
+      await writeList(this.entries.fs, this.file, habits);
       return habit;
     }));
   }
@@ -83,18 +78,17 @@ export class HabitStore {
 
   private modify(id: string, change: (h: Habit) => Habit): Promise<Result<Habit>> {
     return this.serial(() => attempt(async () => {
-      const file = await this.read();
-      const i = file.habits.findIndex((h) => h.id === id);
+      const habits = await this.read();
+      const i = habits.findIndex((h) => h.id === id);
       if (i < 0) throw new Error('That habit no longer exists');
-      file.habits[i] = change(file.habits[i]);
-      await writeJsonFile(this.entries.fs, this.path, file);
-      return file.habits[i];
+      habits[i] = change(habits[i]);
+      await writeList(this.entries.fs, this.file, habits);
+      return habits[i];
     }));
   }
 
-  private async read(): Promise<HabitsFile> {
-    const file = await readJsonFile<HabitsFile>(this.entries.fs, this.path, { schema_version: 1, habits: [] });
-    return { schema_version: 1, habits: Array.isArray(file.habits) ? file.habits : [] };
+  private read(): Promise<Habit[]> {
+    return readList(this.entries.fs, this.file);
   }
 }
 

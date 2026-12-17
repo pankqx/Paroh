@@ -9,7 +9,7 @@ export interface TaskComment {
   at: string;
 }
 
-/** Stored in `<vault>/.paroh/tasks.json` (feature-specifications.md §7). No `dueDate` means Someday. */
+/** Stored as a checklist in `<vault>/Tasks.md` (older versions used `.paroh/tasks.json`). No `dueDate` means Someday. */
 export interface Task {
   id: string;
   text: string;

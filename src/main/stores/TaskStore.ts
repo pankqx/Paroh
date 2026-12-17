@@ -5,27 +5,23 @@ import { nextOccurrence } from '../../shared/recurrence';
 import { isEntryDate } from '../../shared/types/Entry';
 import { err, ok, type Result } from '../../shared/types/Result';
 import type { NudgeAction, Priority, Task } from '../../shared/types/Task';
-import { readJsonFile, writeJsonFile } from '../vault/jsonFile';
+import { parseTasks, serializeTasks } from '../../shared/listMarkdown';
+import { readList, writeList } from '../vault/listFile';
 
-interface TasksFile {
-  schema_version: 1;
-  tasks: Task[];
-}
-
-/** Tasks span days and recur, so they get their own store in `.paroh/tasks.json` (feature-specifications.md §7). */
+/** Tasks span days and recur, so they get their own file: `Tasks.md` in the vault, a checklist any editor can read. */
 export class TaskStore {
-  private readonly path: string;
+  private readonly file;
 
   constructor(
     private fs: VaultFs,
     private today: () => string = () => toEntryDate(new Date()),
     private now: () => string = () => new Date().toISOString(),
   ) {
-    this.path = '.paroh/tasks.json';
+    this.file = { path: 'Tasks.md', legacyJson: '.paroh/tasks.json', legacyKey: 'tasks', parse: (text: string) => parseTasks(text, this.today()), serialize: serializeTasks };
   }
 
   list(): Promise<Result<Task[]>> {
-    return attempt(async () => (await this.read()).tasks);
+    return attempt(() => this.read());
   }
 
   async create(input: TaskInput): Promise<Result<Task>> {
@@ -124,9 +120,9 @@ export class TaskStore {
   private write<T>(change: (tasks: Task[]) => T): Promise<Result<T>> {
     const run = this.queue.then(() =>
       attempt(async () => {
-      const file = await this.read();
-        const result = change(file.tasks);
-        await writeJsonFile(this.fs, this.path, file);
+        const tasks = await this.read();
+        const result = change(tasks);
+        await writeList(this.fs, this.file, tasks);
         return result;
       }),
     );
@@ -134,9 +130,8 @@ export class TaskStore {
     return run;
   }
 
-  private async read(): Promise<TasksFile> {
-    const file = await readJsonFile<TasksFile>(this.fs, this.path, { schema_version: 1, tasks: [] });
-    return { schema_version: 1, tasks: Array.isArray(file.tasks) ? file.tasks : [] };
+  private read(): Promise<Task[]> {
+    return readList(this.fs, this.file);
   }
 }
 

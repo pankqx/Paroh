@@ -199,3 +199,9 @@ What was decided. Why. What alternative(s) were considered and rejected, briefly
 - **Deleting for good removes the folder only when no file left links into it.** A duplicated page still points at the original's pictures, so they stay until the last page that shows them is deleted. Moving to the trash removes nothing.
 - **In the Notepad a photo or video is a block of its own** (`![caption](media/notes/…)` on its own line), not inline: the editor's lines stay plain text, the caption is an ordinary line to type or dictate into, and Backspace never merges a photo into text. The AI tools never see or make photo blocks; a whole-note rewrite keeps them.
 - **The camera is the page's own `getUserMedia`**, granted only to Paroh's pages and only while the camera window is open. Photos are JPEG at the camera's full size; videos are WebM at 2.5 Mbit/s and stop at ten minutes, which stays under the 300 MB a single file may be. The preview is mirrored like a mirror; the photo is not.
+
+## Tasks and habits in Markdown (December 2026)
+
+- **Tasks live in `Tasks.md` and habit definitions in `Habits.md`, at the top of the vault**, so they can be read and edited in any Markdown editor. Tasks use the checklist style that Obsidian's Tasks plugin reads (`- [ ] Text ⏫ 🔁 every week ➕ created 📅 due ✅ done 🆔 id`), with notes, comments and the stall reflection as indented sub-items. A task or habit typed by hand without an id gets one the next time Paroh saves the list.
+- **The old `.paroh/tasks.json` and `.paroh/habits.json` are read once**, written out as Markdown and renamed to `*.json.migrated`, so nothing is lost and they are never read twice. A JSON file that cannot be read still stops Paroh from writing, as before.
+- Habit completions stay in each day's entry frontmatter (`habits_snapshot`), unchanged.

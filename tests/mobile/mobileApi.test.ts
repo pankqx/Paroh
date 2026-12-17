@@ -66,7 +66,9 @@ describe('the phone app’s window.paroh', () => {
     if (!made.ok) return;
     expect(fakeFileText(`Paroh/notes/${made.value.id}.md`)).toContain('- [ ] oats');
     const list = await api.notes.list();
-    expect(list.ok && list.value.map((n) => n.title)).toEqual(['Groceries']);
+    // A new vault on the phone starts with the demo note too, in its own folder.
+    expect(list.ok && list.value.filter((n) => n.folder !== 'Paroh demo').map((n) => n.title)).toEqual(['Groceries']);
+    expect(list.ok && list.value.some((n) => n.folder === 'Paroh demo')).toBe(true);
     expect((await api.localAi.run('summary', { title: '', blocks: [{ type: 'p', text: 'x' }] })).ok).toBe(false);
   });
 

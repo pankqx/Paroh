@@ -78,6 +78,8 @@ export const IPC = {
   notesRenameFolder: 'notes:renameFolder',
   notesRemoveFolder: 'notes:removeFolder',
   notesMove: 'notes:move',
+  demoStatus: 'demo:status',
+  demoSetOn: 'demo:setOn',
   /** main → renderer: a note was added or changed in another window (the quick note). */
   notesChanged: 'notes:changed',
   quickNoteOpen: 'quickNote:open',
@@ -203,6 +205,12 @@ export interface HabitInput {
   color?: HabitColor;
 }
 
+export interface DemoStatus {
+  on: boolean;
+  /** Demo notes you had edited, which switching the demo off keeps. */
+  kept?: number;
+}
+
 export interface TaskInput {
   text: string;
   dueDate?: string;
@@ -229,6 +237,11 @@ export interface ParohApi {
     query(text: string, filters?: SearchFilters): Promise<Result<SearchResult[]>>;
     tags(): Promise<Result<{ tag: string; count: number }[]>>;
     rebuildIndex(): Promise<Result<void>>;
+  };
+  /** The demo content (a page, a note, tasks, a habit and a board) that Settings can switch off. */
+  demo: {
+    status(): Promise<Result<DemoStatus>>;
+    setOn(on: boolean): Promise<Result<DemoStatus>>;
   };
   habits: {
     list(): Promise<Result<Habit[]>>;

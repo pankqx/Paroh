@@ -161,6 +161,10 @@ window.paroh = {
     resolveLink: async () => ({ ok: true, value: null }),
   },
   search: { query: async () => ({ ok: true, value: [] }), tags: async () => ({ ok: true, value: [] }), rebuildIndex: async () => ({ ok: true, value: undefined }) },
+  demo: {
+    status: async () => ({ ok: true, value: { on: false } }),
+    setOn: async (on: boolean) => ({ ok: true, value: { on } }),
+  },
   habits: {
     list: async () => ({ ok: true, value: habits }),
     create: async () => ({ ok: true, value: habits[0] }),

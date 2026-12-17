@@ -18,6 +18,7 @@ import type { MediaStore } from '../stores/MediaStore';
 import type { NoteStore } from '../stores/NoteStore';
 import type { Note, NoteInput } from '../../shared/types/Note';
 import type { TaskStore } from '../stores/TaskStore';
+import type { DemoStore } from '../stores/DemoStore';
 
 export interface DailyStores {
   habits: HabitStore;
@@ -28,6 +29,7 @@ export interface DailyStores {
   boards: BoardStore;
   planner: PlannerStore;
   notes: NoteStore;
+  demo: DemoStore;
 }
 
 /** Habits, tasks, audio (feature-specifications.md §6–8) and Horizons (§10): the stores beside the entries. */
@@ -91,6 +93,9 @@ export function registerDailyIpc(stores: () => DailyStores, onNotesChanged: (sen
   ipcMain.handle(IPC.notesRenameFolder, async (e, from: string, to: string) => tell(e, await stores().notes.renameFolder(String(from ?? ''), String(to ?? ''))));
   ipcMain.handle(IPC.notesRemoveFolder, async (e, path: string) => tell(e, await stores().notes.removeFolder(String(path ?? ''))));
   ipcMain.handle(IPC.notesMove, async (e, id: string, folder: string) => tell(e, await stores().notes.move(String(id ?? ''), String(folder ?? ''))));
+  ipcMain.handle(IPC.demoStatus, () => stores().demo.status());
+  // Adding or removing the demo changes notes, so other windows reload their lists.
+  ipcMain.handle(IPC.demoSetOn, async (e, on: boolean) => tell(e, await stores().demo.setOn(Boolean(on))));
   ipcMain.handle(IPC.mediaSave, (_e, fileName: string, bytes: Uint8Array, owner?: unknown) => (owner == null ? stores().media.save(String(fileName ?? ''), bytes) : isMediaOwner(owner) ? stores().media.save(String(fileName ?? ''), bytes, owner) : err('That is not somewhere Paroh can keep a file.')));
   ipcMain.handle(IPC.mediaRead, (_e, path: string) => stores().media.read(String(path ?? '')));
   ipcMain.handle(IPC.audioBegin, () => stores().audio.begin());

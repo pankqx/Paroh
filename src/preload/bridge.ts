@@ -20,6 +20,10 @@ const api: ParohApi = {
     tags: () => ipcRenderer.invoke(IPC.searchTags),
     rebuildIndex: () => ipcRenderer.invoke(IPC.searchRebuildIndex),
   },
+  demo: {
+    status: () => ipcRenderer.invoke(IPC.demoStatus),
+    setOn: (on) => ipcRenderer.invoke(IPC.demoSetOn, on),
+  },
   habits: {
     list: () => ipcRenderer.invoke(IPC.habitsList),
     create: (input) => ipcRenderer.invoke(IPC.habitsCreate, input),

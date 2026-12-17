@@ -10,6 +10,7 @@ import { HorizonStore } from '../main/stores/HorizonStore';
 import { MediaStore } from '../main/stores/MediaStore';
 import { NoteStore } from '../main/stores/NoteStore';
 import { PageStore } from '../main/stores/PageStore';
+import { DemoStore } from '../main/stores/DemoStore';
 import { DatabaseStore } from '../main/stores/DatabaseStore';
 import { collectBacklinks, linkKeys } from '../main/pageLinks';
 import { TaskStore } from '../main/stores/TaskStore';
@@ -49,7 +50,9 @@ export async function createMobileApi(fs: VaultFs, version: string): Promise<Par
   const notes = new NoteStore(fs);
   const pages = new PageStore(fs);
   const databases = new DatabaseStore(fs);
+  const demo = new DemoStore({ fs, pages, notes, tasks, habits, boards });
   await audio.syncTranscriptIndex();
+  await demo.seedIfNew();
 
   // A sync app may have changed files while Paroh was in the background; catch up when it returns.
   const listeners = new Set<(change: VaultChange) => void>();
@@ -77,6 +80,10 @@ export async function createMobileApi(fs: VaultFs, version: string): Promise<Par
       query: async (text, filters) => service.search(String(text ?? ''), filters),
       tags: async () => service.tags(),
       rebuildIndex: () => service.rebuildIndex(),
+    },
+    demo: {
+      status: () => demo.status(),
+      setOn: (on) => demo.setOn(Boolean(on)),
     },
     habits: {
       list: () => habits.list(),

@@ -71,6 +71,8 @@ export function SettingsPage({ onVaultChanged }: Props) {
         <AppearancePicker />
       </section>
 
+      <DemoSetting />
+
       <section className="card settings-section" aria-labelledby="set-labs">
         <h2 className="card-title" id="set-labs">
           Labs
@@ -188,5 +190,58 @@ export function SettingsPage({ onVaultChanged }: Props) {
         <p className="small">Paroh {settings?.version ?? ''}, an offline-first journal. Your files, your folder, your pace.</p>
       </section>
     </div>
+  );
+}
+
+/** The demo: a page, a note, tasks, a habit and a board that show what Paroh can do. */
+function DemoSetting() {
+  const [on, setOn] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    void window.paroh.demo.status().then((r) => {
+      if (live && r.ok) setOn(r.value.on);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  async function change(next: boolean) {
+    setBusy(true);
+    setMessage(null);
+    const r = await window.paroh.demo.setOn(next);
+    setBusy(false);
+    if (!r.ok) return setMessage(`That did not work: ${r.error}`);
+    setOn(r.value.on);
+    if (r.value.on) setMessage('Added. Open Pages and start with "Welcome to Paroh".');
+    else if (r.value.kept) setMessage(`Removed. ${r.value.kept === 1 ? 'One demo note you edited was' : `${r.value.kept} demo notes you edited were`} kept. The demo pages are in the trash in Pages.`);
+    else setMessage('Removed. The demo pages are in the trash in Pages, if you want one back.');
+  }
+
+  return (
+    <section className="card settings-section" aria-labelledby="set-demo">
+      <h2 className="card-title" id="set-demo">
+        Demo
+      </h2>
+      <ul className="ai-list">
+        <li className="ai-row">
+          <label className="switch-label">
+            <input type="checkbox" role="switch" checked={on ?? false} disabled={on === null || busy} onChange={(e) => void change(e.target.checked)} aria-describedby="demo-desc" />
+            <span className="ai-name">Show the demo</span>
+          </label>
+          <p className="small muted" id="demo-desc">
+            A welcome page with a weekly-review template, a note in a folder, three tasks, a habit and a board, so you can see everything Paroh does. Switching it off takes away only what the demo added.
+          </p>
+          {message && (
+            <p className="small" role="status">
+              {message}
+            </p>
+          )}
+        </li>
+      </ul>
+    </section>
   );
 }

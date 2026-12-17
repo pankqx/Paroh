@@ -10,6 +10,10 @@ export interface PagesEnv {
   openBoard: (id: string) => void;
   openNote: (id: string) => void;
   openEntry: (date: string) => void;
+  /** Makes a page inside another one and adds it to the list, so its card shows at once. */
+  createSubPage: (parent: string, title?: string) => Promise<{ id: string; title: string } | null>;
+  /** Opens a page that was just made, with the caret in its title. */
+  openFresh: (id: string) => void;
 }
 
 export const PagesContext = createContext<PagesEnv>({
@@ -20,6 +24,8 @@ export const PagesContext = createContext<PagesEnv>({
   openBoard: () => {},
   openNote: () => {},
   openEntry: () => {},
+  createSubPage: async () => null,
+  openFresh: () => {},
 });
 
 export const usePagesEnv = () => useContext(PagesContext);

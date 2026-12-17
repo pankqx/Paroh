@@ -6,6 +6,9 @@ interface Props {
   date: string;
   entries: EntrySummary[];
   onOpenEntry: (date: string) => void;
+  /** Opens a page or a note that a [[link]] in the entry points to. */
+  onOpenPage?: (id: string) => void;
+  onOpenNote?: (id: string) => void;
   onBack: () => void;
   onSaved: () => void;
 }
@@ -14,7 +17,7 @@ type State = { entry: Entry; isNew: boolean; version: number; notice?: string } 
 
 const sameContent = (a: Entry, b: Entry) => a.title === b.title && a.body === b.body && a.mood === b.mood && a.tags.join('\n') === b.tags.join('\n');
 
-export function EditorPage({ date, entries, onOpenEntry, onBack, onSaved }: Props) {
+export function EditorPage({ date, entries, onOpenEntry, onOpenPage, onOpenNote, onBack, onSaved }: Props) {
   const [state, setState] = useState<State>(null);
   const [conflict, setConflict] = useState<Entry | null>(null);
   // What we believe is on disk: the version we loaded, or the last one we saved.
@@ -96,6 +99,8 @@ export function EditorPage({ date, entries, onOpenEntry, onBack, onSaved }: Prop
         entries={entries}
         dirtyRef={dirty}
         onOpenEntry={onOpenEntry}
+        onOpenPage={onOpenPage}
+        onOpenNote={onOpenNote}
         onBack={onBack}
         onSaved={handleSaved}
       />

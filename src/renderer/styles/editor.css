@@ -100,6 +100,8 @@
 .editor-body .tiptap { min-height: 46vh; outline: none; font: 400 17.5px/1.78 var(--font-sans); color: var(--text); }
 .editor-body .tiptap > * + * { margin-top: 0.85em; }
 .editor-body .tiptap p { margin: 0; }
+/* flow-root keeps the drop cap inside the first paragraph, so a short first line doesn't push a list beside it. */
+.editor-body .tiptap > p:first-child:not(.is-editor-empty) { display: flow-root; }
 .editor-body .tiptap > p:first-child:not(.is-editor-empty)::first-letter { float: left; margin: 6px 10px 0 0; font: 500 64px/0.8 var(--font-serif); color: var(--accent); font-variation-settings: 'opsz' 144, 'SOFT' 60; }
 .editor-body .tiptap p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--text-3); float: left; height: 0; pointer-events: none; }
 .editor-body .tiptap h2 { font: 500 30px/1.22 var(--font-serif); letter-spacing: -0.022em; margin: 1.6em 0 0.4em; font-variation-settings: 'opsz' 96; }

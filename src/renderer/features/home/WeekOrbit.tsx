@@ -44,7 +44,7 @@ export function WeekOrbit({ today, entries, streak }: Props) {
 
   const weekCount = week.filter(Boolean).length;
   const monthCount = month.filter(Boolean).length;
-  const label = `${weekCount} of the last 7 days written, ${monthCount} days this month, ${entries.length} pages in all, ${streak}-day streak.`;
+  const label = `${weekCount} of the last 7 days written, ${monthCount} days this month, ${entries.length} ${entries.length === 1 ? 'entry' : 'entries'} in all, ${streak}-day streak.`;
   return (
     <figure className="orbit">
       <svg className="orbit-art" viewBox="0 0 300 300" role="img" aria-label={label}>
@@ -71,7 +71,7 @@ export function WeekOrbit({ today, entries, streak }: Props) {
         </span>
         <span>
           <i style={{ background: 'var(--tint-pages)' }} aria-hidden="true" />
-          {entries.length} pages
+          {entries.length} {entries.length === 1 ? 'entry' : 'entries'} in all
         </span>
         <span>{streak}-day streak</span>
       </figcaption>

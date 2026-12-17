@@ -47,6 +47,9 @@ interface Props {
   onFocus: () => void;
   /** A `[[link]]` that matches nothing: make that page. */
   onCreateLinked: (title: string) => void;
+  /** Just made: put the caret in the title. */
+  fresh?: boolean;
+  onFreshUsed?: () => void;
 }
 
 type Save = { state: 'saved'; at: string } | { state: 'pending' } | { state: 'error'; message: string };
@@ -67,7 +70,7 @@ function outlineOf(editor: Editor): OutlineItem[] {
 }
 
 /** One page: cover, title, properties and the body, saving itself as you go. */
-export function PageView({ id, focused, databases, onSaved, onMeta, onFocus, onCreateLinked }: Props) {
+export function PageView({ id, focused, databases, onSaved, onMeta, onFocus, onCreateLinked, fresh = false, onFreshUsed }: Props) {
   const [page, setPage] = useState<Page | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [save, setSave] = useState<Save>({ state: 'saved', at: '' });
@@ -142,7 +145,7 @@ export function PageView({ id, focused, databases, onSaved, onMeta, onFocus, onC
       </div>
     );
   if (!page) return <div className="pg-page muted small pg-loading">Opening…</div>;
-  return <PageBody key={page.id} page={page} env={env} focused={focused} save={save} databases={databases} update={update} onMeta={onMeta} onFocus={onFocus} onCreateLinked={onCreateLinked} setPage={setPage} pageRef={pageRef} />;
+  return <PageBody key={page.id} page={page} env={env} focused={focused} save={save} databases={databases} update={update} onMeta={onMeta} onFocus={onFocus} onCreateLinked={onCreateLinked} setPage={setPage} pageRef={pageRef} fresh={fresh} onFreshUsed={onFreshUsed} />;
 }
 
 interface BodyProps {
@@ -157,9 +160,19 @@ interface BodyProps {
   onCreateLinked: (title: string) => void;
   setPage: (p: Page) => void;
   pageRef: React.MutableRefObject<Page | null>;
+  fresh: boolean;
+  onFreshUsed?: () => void;
 }
 
-function PageBody({ page, env, focused, save, databases, update, onMeta, onFocus, onCreateLinked, setPage, pageRef }: BodyProps) {
+function PageBody({ page, env, focused, save, databases, update, onMeta, onFocus, onCreateLinked, setPage, pageRef, fresh, onFreshUsed }: BodyProps) {
+  const titleRef = useRef<HTMLTextAreaElement>(null);
+  // A page made a moment ago opens with the caret in its title, so typing goes there and not into
+  // the button that made it (a Space or Enter on that button would make another page).
+  useEffect(() => {
+    if (!fresh) return;
+    titleRef.current?.focus();
+    onFreshUsed?.();
+  }, [fresh, onFreshUsed]);
   const [message, setMessage] = useState<string | null>(null);
   const [outline, setOutline] = useState<OutlineItem[]>([]);
   const [inTable, setInTable] = useState(false);
@@ -171,6 +184,7 @@ function PageBody({ page, env, focused, save, databases, update, onMeta, onFocus
   const slash = useRef<SlashContext | null>(null);
   const candidates = useRef<SuggestionItem[]>([]);
   const openLink = useRef<(t: string) => void>(() => {});
+  const createLink = useRef<(t: string) => void>(() => {});
   const insertFiles = useRef<(files: File[], pos?: number) => void>(() => {});
   const [camera, setCamera] = useState(false);
 
@@ -182,7 +196,12 @@ function PageBody({ page, env, focused, save, databases, update, onMeta, onFocus
       // eslint-disable-next-line react-hooks/refs
       PageSlash.configure({ context: () => slash.current! }),
       // eslint-disable-next-line react-hooks/refs
-      Wikilink.configure({ candidates: () => candidates.current, onOpen: (t) => openLink.current(t) }),
+      Wikilink.configure({
+        candidates: () => candidates.current,
+        onOpen: (t) => openLink.current(t),
+        emptyText: 'No page with that name yet',
+        onCreate: (t) => createLink.current(t),
+      }),
       // eslint-disable-next-line react-hooks/refs
       CodeGhost.configure({ onSuggest: (ctx) => suggest.current(ctx) }),
     ],
@@ -238,15 +257,9 @@ function PageBody({ page, env, focused, save, databases, update, onMeta, onFocus
         primeDatabase(r.value);
         return { id: r.value.id };
       },
-      newSubPage: async () => {
-        const r = await window.paroh.pages.create({ parent: page.id, title: '' });
-        if (!r.ok) {
-          setMessage(r.error);
-          return null;
-        }
-        env.openPage(r.value.id, 'tab');
-        return { id: r.value.id, title: '' };
-      },
+      // The card goes on this page first; the new page opens after, from openSubPage.
+      newSubPage: () => env.createSubPage(page.id),
+      openSubPage: (id) => env.openFresh(id),
       databases: () => databases,
       boards: () => env.boards,
       notes: () => env.notes,
@@ -269,6 +282,8 @@ function PageBody({ page, env, focused, save, databases, update, onMeta, onFocus
         else onCreateLinked(target.trim());
       });
     };
+    // "New page “…”" in the [[ menu: the page is made inside this one and stays closed, so you keep writing.
+    createLink.current = (title) => void env.createSubPage(page.id, title);
     insertFiles.current = async (files, pos) => {
       for (const file of files) {
         const saved = await uploadMedia(file, { kind: 'page', id: page.id });
@@ -344,6 +359,7 @@ function PageBody({ page, env, focused, save, databases, update, onMeta, onFocus
           />
         )}
         <textarea
+          ref={titleRef}
           className="pg-title"
           rows={1}
           aria-label="Page title"
@@ -354,7 +370,10 @@ function PageBody({ page, env, focused, save, databases, update, onMeta, onFocus
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
-              editor?.commands.focus('start');
+              if (!editor) return;
+              // Focus the body now, not on the next frame, so the very next key lands in it.
+              editor.view.focus();
+              editor.commands.focus('start');
             }
           }}
         />

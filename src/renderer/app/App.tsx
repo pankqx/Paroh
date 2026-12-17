@@ -210,7 +210,16 @@ export function App() {
                     {view.name === 'calendar' && <CalendarPage today={today} entries={entries} onOpenEntry={openEntry} />}
                     {view.name === 'entries' && <AllEntriesPage key={`${view.from ?? ''}:${view.to ?? ''}`} query={view.query} initialFrom={view.from} initialTo={view.to} onQuery={(query) => setView({ ...view, query })} onOpenEntry={openEntry} />}
                     {view.name === 'editor' && (
-                      <EditorPage key={view.date} date={view.date} entries={entries} onOpenEntry={openEntry} onBack={() => navigate({ name: 'canvas' })} onSaved={refreshList} />
+                      <EditorPage
+                        key={view.date}
+                        date={view.date}
+                        entries={entries}
+                        onOpenEntry={openEntry}
+                        onOpenPage={(id) => navigate({ name: 'pages', id })}
+                        onOpenNote={(id) => navigate({ name: 'notepad', id })}
+                        onBack={() => navigate({ name: 'canvas' })}
+                        onSaved={refreshList}
+                      />
                     )}
                   </motion.div>
                 </main>

@@ -55,6 +55,23 @@ deb:
     # Voice notes and audio logs record through ALSA; the GPU path needs libgbm.
     - libasound2t64 | libasound2
     - libgbm1
+# The Snap Store build (docs/snap-store.md). Strict confinement: Paroh sees your home folder, the
+# microphone and camera only through the plugs below, and the Snap Store updates it (src/main/updates.ts).
+snapcraft:
+  base: core22
+  core22:
+    confinement: strict
+    grade: stable
+    summary: A quiet, offline journal and notebook that keeps your words as Markdown
+    plugs:
+      - default
+      # Voice notes, audio logs and dictation. Connected by hand until the store grants auto-connect.
+      - audio-record
+      # The camera button in the editor.
+      - camera
+      # A vault on a USB drive or a second disk under /media or /mnt.
+      - removable-media
+    artifactName: ${productName}-${version}-${arch}.${ext}
 win:
   target:
     - nsis

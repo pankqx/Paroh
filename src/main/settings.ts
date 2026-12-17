@@ -42,7 +42,15 @@ export async function updateSettings(patch: Partial<AppSettings>): Promise<AppSe
 /** PAROH_VAULT overrides everything (dev and tests); otherwise ~/Paroh until the user picks a folder. */
 export async function resolveVaultPath(): Promise<string> {
   if (process.env.PAROH_VAULT) return process.env.PAROH_VAULT;
-  return (await readSettings()).vaultPath ?? join(app.getPath('home'), 'Paroh');
+  return (await readSettings()).vaultPath ?? join(realHome(), 'Paroh');
+}
+
+/**
+ * The person's own home folder. Inside a Snap, HOME points at the snap's private folder
+ * (~/snap/paroh/<revision>), which is hidden and tied to one version, so the journal goes in the real one.
+ */
+export function realHome(env: NodeJS.ProcessEnv = process.env): string {
+  return env.SNAP && env.SNAP_REAL_HOME ? env.SNAP_REAL_HOME : app.getPath('home');
 }
 
 /** Someone who already picked a folder, or a dev/test run with PAROH_VAULT, skips onboarding. */

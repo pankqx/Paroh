@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrowItem, createItem, duplicate, fitCamera, History, itemBounds, restack, strokeItem, toWorld, zoomAt } from '../../../src/renderer/features/boards/boardModel';
+import { addMindChild, addMindSibling, arrowItem, createItem, duplicate, fitCamera, History, itemBounds, mindMap, restack, strokeItem, tidyMind, toWorld, zoomAt } from '../../../src/renderer/features/boards/boardModel';
 import type { BoardItem } from '../../../src/shared/types/Board';
 
 describe('board camera', () => {
@@ -54,5 +54,41 @@ describe('board items', () => {
     expect(h.undo(two)).toBe(one);
     expect(h.redo(one)).toBe(two);
     expect(h.canRedo).toBe(false);
+  });
+});
+
+describe('mind maps', () => {
+  const overlaps = (items: BoardItem[]) => {
+    const nodes = items.filter((i) => i.type === 'shape');
+    let n = 0;
+    for (let a = 0; a < nodes.length; a++)
+      for (let b = a + 1; b < nodes.length; b++) {
+        const p = nodes[a];
+        const q = nodes[b];
+        if (p.x < q.x + q.w && p.x + p.w > q.x && p.y < q.y + q.h && p.y + p.h > q.y) n++;
+      }
+    return n;
+  };
+
+  it('grows branches from any node, even deep ones, without nodes landing on each other', () => {
+    let items = mindMap({ x: 0, y: 0 }, 'Family', ['Dad', 'Mum']);
+    const dad = items.find((i) => i.type === 'shape' && i.text === 'Dad')!;
+    for (const name of ['Grandpa', 'Grandma', 'Uncle']) {
+      const r = addMindChild(items, dad.id, name)!;
+      items = tidyMind(r.items, r.id);
+    }
+    const grandpa = items.find((i) => i.type === 'shape' && i.text === 'Grandpa')!;
+    const r = addMindSibling(items, grandpa.id)!;
+    items = tidyMind(r.items, r.id);
+    expect(items.filter((i) => i.type === 'shape')).toHaveLength(7);
+    expect(overlaps(items)).toBe(0);
+  });
+
+  it('keeps the main idea where it is when tidying', () => {
+    const items = mindMap({ x: 400, y: 300 }, 'Root', ['A', 'B', 'C']);
+    const root = items.find((i) => i.type === 'shape' && i.text === 'Root')!;
+    const tidy = tidyMind(items, root.id);
+    const after = tidy.find((i) => i.id === root.id)!;
+    expect([after.x, after.y]).toEqual([root.x, root.y]);
   });
 });

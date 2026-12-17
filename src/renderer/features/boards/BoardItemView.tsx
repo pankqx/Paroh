@@ -19,6 +19,8 @@ interface Props {
   number?: number;
   /** For a chart that counts notes: the counts for the last seven days. */
   live?: { values: number[]; labels: string[] } | null;
+  /** For a mind-map node: Tab adds a branch, Enter adds a sibling, straight from typing. */
+  onMindKey?: (sibling: boolean) => void;
 }
 
 export const STICKER_PATHS: Record<StickerKind, { d: string; filled: boolean }> = {
@@ -29,7 +31,7 @@ export const STICKER_PATHS: Record<StickerKind, { d: string; filled: boolean }> 
 };
 
 /** One thing on the board. Positioned in board units; the parent scales the whole world. */
-export function BoardItemView({ item, pal, selected, editing, onChange, onStopEdit, ends, number, live }: Props) {
+export function BoardItemView({ item, pal, selected, editing, onChange, onStopEdit, ends, number, live, onMindKey }: Props) {
   const box: CSSProperties = { left: item.x, top: item.y, width: item.w, height: item.h, transform: item.rotate ? `rotate(${item.rotate}deg)` : undefined };
   const cls = `board-item item-${item.type} ${selected ? 'selected' : ''} ${editing ? 'editing' : ''} ${item.locked ? 'locked' : ''}`;
   const lock = item.locked ? (
@@ -52,6 +54,12 @@ export function BoardItemView({ item, pal, selected, editing, onChange, onStopEd
       onPointerDown={(e) => e.stopPropagation()}
       onKeyDown={(e) => {
         e.stopPropagation();
+        if (onMindKey && (e.key === 'Tab' || (e.key === 'Enter' && !e.shiftKey && !e.metaKey && !e.ctrlKey))) {
+          // In a mind map, Tab grows a branch and Enter a sibling, like an outliner. Shift+Enter still breaks a line.
+          e.preventDefault();
+          onMindKey(e.key === 'Enter');
+          return;
+        }
         if (e.key === 'Escape' || (e.key === 'Enter' && (e.metaKey || e.ctrlKey))) onStopEdit();
       }}
     />

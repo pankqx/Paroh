@@ -39,6 +39,8 @@ export interface Note {
   title: string;
   blocks: Block[];
   tags: string[];
+  /** The folder it is filed in, as a path like `Uni/Semester 3`; empty or missing means the top level. */
+  folder?: string;
   pinned: boolean;
   archived: boolean;
   createdAt: string;
@@ -59,6 +61,7 @@ export interface NoteListItem {
   /** The note's text as plain lines, for search and the preview line. */
   text: string;
   tags: string[];
+  folder?: string;
   pinned: boolean;
   archived: boolean;
   createdAt: string;
@@ -72,6 +75,7 @@ export interface NoteInput {
   title?: string;
   blocks?: Block[];
   tags?: string[];
+  folder?: string;
   spokenSeconds?: number;
   /** Dictated blocks to keep as the untouched original. */
   original?: Block[];

@@ -54,6 +54,8 @@ export function TodoPage({ today }: { today: string }) {
       setNotes('');
       setPriority(undefined);
       setDetails(false);
+      // A repeat is easy to miss when it carries over, so each task starts without one.
+      setRepeat('');
     }
   }
 

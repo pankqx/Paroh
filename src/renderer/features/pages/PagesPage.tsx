@@ -50,6 +50,8 @@ export function PagesPage({ openId, onNavigate }: Props) {
   // A stable list, so a page's effects don't run again on every render here.
   const dbNames = useMemo(() => databases.map((d) => ({ id: d.id, title: d.title })), [databases]);
   const handledOpen = useRef<string | undefined>(undefined);
+  // The page made a moment ago, so its title gets the caret instead of the button that made it.
+  const [fresh, setFresh] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     const [p, d] = await Promise.all([window.paroh.pages.list(), window.paroh.databases.list()]);
@@ -137,8 +139,21 @@ export function PagesPage({ openId, onNavigate }: Props) {
       openBoard: (id) => onNavigate({ name: 'boards', id }),
       openNote: (id) => onNavigate({ name: 'notepad', id }),
       openEntry: (date) => onNavigate({ name: 'editor', date }),
+      createSubPage: async (parent, title = '') => {
+        const r = await window.paroh.pages.create({ parent, title });
+        if (!r.ok) {
+          setError(r.error);
+          return null;
+        }
+        await reload();
+        return { id: r.value.id, title };
+      },
+      openFresh: (id) => {
+        setFresh(id);
+        openPage(id, 'here');
+      },
     }),
-    [pages, boards, notes, openPage, onNavigate],
+    [pages, boards, notes, openPage, onNavigate, reload],
   );
 
   const patchSummary = useCallback((page: Page) => {
@@ -162,6 +177,7 @@ export function PagesPage({ openId, onNavigate }: Props) {
     const r = await window.paroh.pages.create({ parent, title });
     if (!r.ok) return setError(r.error);
     await reload();
+    setFresh(r.value.id);
     openPage(r.value.id, 'here');
   }
 
@@ -210,6 +226,7 @@ export function PagesPage({ openId, onNavigate }: Props) {
       const r = await window.paroh.pages.create({ title });
       if (!r.ok) return setError(r.error);
       await reload();
+      setFresh(r.value.id);
       openPage(r.value.id, 'here');
     },
     [openPage, reload],
@@ -270,6 +287,8 @@ export function PagesPage({ openId, onNavigate }: Props) {
         onMeta={setMeta}
         onFocus={() => setPane(which)}
         onCreateLinked={(t) => void createLinked(t)}
+        fresh={id === fresh}
+        onFreshUsed={() => setFresh(null)}
       />
     );
   };

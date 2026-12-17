@@ -2,7 +2,7 @@ import Placeholder from '@tiptap/extension-placeholder';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { ArrowLeft, CheckCircle2, ListPlus, Sparkles, Undo2, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { acceptFor, type MediaKind } from '../../../shared/media';
 import type { Entry, EntrySummary } from '../../../shared/types/Entry';
 import type { Mood } from '../../../shared/types/Mood';
@@ -31,8 +31,11 @@ interface Props {
   entries: EntrySummary[];
   dirtyRef: MutableRefObject<() => boolean>;
   onOpenEntry: (date: string) => void;
+  onOpenPage?: (id: string) => void;
+  onOpenNote?: (id: string) => void;
   onBack: () => void;
   onSaved: (entry: Entry) => void;
+  tabs?: ReactNode;
 }
 
 interface Beautified {
@@ -41,7 +44,7 @@ interface Beautified {
   added?: number;
 }
 
-export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenEntry, onBack, onSaved }: Props) {
+export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenEntry, onOpenPage, onOpenNote, onBack, onSaved, tabs }: Props) {
   const [entry, setEntry] = useState<Entry>(initial);
   const [message, setMessage] = useState<string | null>(null);
   const [beautified, setBeautified] = useState<Beautified | null>(null);
@@ -56,13 +59,29 @@ export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenE
 
   // Extensions are created once, so they read the latest entries and navigation through refs.
   const candidates = useRef<SuggestionItem[]>([]);
+  // Pages and notes can be linked from the journal too, not only other days.
+  const [others, setOthers] = useState<{ pages: { id: string; title: string }[]; notes: { id: string; title: string }[] }>({ pages: [], notes: [] });
+  useEffect(() => {
+    let live = true;
+    void Promise.all([window.paroh.pages.list(), window.paroh.notes.list()]).then(([p, n]) => {
+      if (!live) return;
+      setOthers({
+        pages: p.ok ? p.value.filter((x) => !x.trashedAt && !x.template && x.title.trim()).map((x) => ({ id: x.id, title: x.title.trim() })) : [],
+        notes: n.ok ? n.value.filter((x) => !x.archived && x.title.trim()).map((x) => ({ id: x.id, title: x.title.trim() })) : [],
+      });
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
   useEffect(() => {
     const seen = new Set<string>();
-    candidates.current = entries
-      .filter((e) => e.date !== initial.date)
-      .map((e) => ({ id: e.title.trim() || e.date, label: e.title.trim() || 'Untitled', hint: e.date }))
-      .filter((c) => !seen.has(c.id.toLowerCase()) && seen.add(c.id.toLowerCase()));
-  }, [entries, initial.date]);
+    candidates.current = [
+      ...entries.filter((e) => e.date !== initial.date).map((e) => ({ id: e.title.trim() || e.date, label: e.title.trim() || 'Untitled', hint: e.date })),
+      ...others.pages.map((p) => ({ id: p.title, label: p.title, hint: 'page' })),
+      ...others.notes.map((n) => ({ id: n.title, label: n.title, hint: 'note' })),
+    ].filter((c) => !seen.has(c.id.toLowerCase()) && seen.add(c.id.toLowerCase()));
+  }, [entries, initial.date, others]);
 
   const openLink = useRef<(target: string) => void>(() => {});
   const insertFiles = useRef<(files: File[], pos?: number) => void>(() => {});
@@ -84,7 +103,7 @@ export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenE
       SlashCommand,
       // The callbacks run on user input, never during render, so reading the refs there is safe.
       // eslint-disable-next-line react-hooks/refs
-      Wikilink.configure({ candidates: () => candidates.current, onOpen: (t) => openLink.current(t) }),
+      Wikilink.configure({ candidates: () => candidates.current, onOpen: (t) => openLink.current(t), emptyText: 'Nothing matches. Type a date like 2026-10-02, or a page name' }),
     ],
     content: initial.body,
     onUpdate: ({ editor }) => update({ body: getMarkdown(editor) }),
@@ -159,11 +178,24 @@ export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenE
     openLink.current = async (target: string) => {
       const resolved = await window.paroh.entries.resolveLink(target);
       const date = resolved.ok && resolved.value ? resolved.value : isEntryDate(target) ? target : null;
-      if (!date) return setMessage(`No entry called “${target}” yet.`);
-      await flush();
-      onOpenEntry(date);
+      if (date) {
+        await flush();
+        return onOpenEntry(date);
+      }
+      const key = target.trim().toLowerCase();
+      const page = others.pages.find((p) => p.title.toLowerCase() === key);
+      const note = others.notes.find((n) => n.title.toLowerCase() === key);
+      if (page && onOpenPage) {
+        await flush();
+        return onOpenPage(page.id);
+      }
+      if (note && onOpenNote) {
+        await flush();
+        return onOpenNote(note.id);
+      }
+      setMessage(`Nothing called “${target}” yet.`);
     };
-  }, [flush, onOpenEntry]);
+  }, [flush, onOpenEntry, onOpenPage, onOpenNote, others]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -214,15 +246,18 @@ export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenE
   }
 
   const words = countWords(entry.body);
+  // The large first letter is for a real opening paragraph. On a line or two it looks like a typo.
+  const opening = entry.body.trimStart().split(/\n\s*\n/)[0] ?? '';
+  const dropCap = opening.length >= 160 && !/^[#>\-*\d!|`<]/.test(opening);
   const minutes = readMinutes(words);
 
   return (
     <div className="editor">
       <div className="editor-topbar">
-        <button className="btn btn-ghost" onClick={() => void back()}>
+        <button className="icon-btn small" aria-label="Back to Home" title="Home" onClick={() => void back()}>
           <ArrowLeft size={16} aria-hidden="true" />
-          Home
         </button>
+        {tabs}
         <div className="editor-date">
           <SaveStatusText status={status} isNew={isNew} />
           {notice && status.kind === 'idle' && <span className="muted"> · {notice}</span>}
@@ -286,7 +321,7 @@ export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenE
         </AnimatePresence>
         <div className="editor-body-wrap">
           {shimmer > 0 && <div className="beautify-shimmer" key={shimmer} aria-hidden="true" />}
-          <EditorContent editor={editor} className="editor-body" />
+          <EditorContent editor={editor} className={`editor-body ${dropCap ? 'dropcap' : ''}`} />
         </div>
         <MetadataRail
           mood={entry.mood}
@@ -318,6 +353,6 @@ function SaveStatusText({ status, isNew }: { status: SaveStatus; isNew: boolean 
     case 'error':
       return <span className="error-text">Not saved: {status.message}</span>;
     default:
-      return <span className="save-status">{isNew ? 'New page' : 'Saved'}</span>;
+      return <span className="save-status">{isNew ? 'Draft' : 'Saved'}</span>;
   }
 }

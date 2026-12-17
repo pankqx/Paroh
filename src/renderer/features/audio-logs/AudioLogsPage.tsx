@@ -1,4 +1,4 @@
-import { Mic, Square } from 'lucide-react';
+import { Mic, Square, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { formatDuration, useRecorder } from '../../app/RecorderContext';
 import { AudioPlayer } from '../../components/AudioPlayer';
@@ -8,12 +8,20 @@ import { useAudioLogs } from '../../hooks/useAudioLogs';
 import { TranscriptBlock } from './TranscriptBlock';
 
 export function AudioLogsPage({ onOpenEntry }: { onOpenEntry: (date: string) => void }) {
-  const { logs, error, rename, reload } = useAudioLogs();
+  const { logs, error, rename, remove, restore, reload } = useAudioLogs();
   const transcriptionOn = useAiFeature('transcription') === true;
   const model = useSpeechModel();
   const canTranscribe = transcriptionOn && model?.state === 'ready';
   const { recording, seconds, toggle } = useRecorder();
   const [editing, setEditing] = useState<{ id: string; title: string } | null>(null);
+  // Delete asks once on the row itself; after it, Undo stays until the next delete or leaving the page.
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const [deleted, setDeleted] = useState<{ id: string; title: string } | null>(null);
+
+  async function del(id: string, title: string) {
+    setConfirming(null);
+    if (await remove(id)) setDeleted({ id, title });
+  }
 
   return (
     <div className="page">
@@ -28,6 +36,22 @@ export function AudioLogsPage({ onOpenEntry }: { onOpenEntry: (date: string) => 
         </div>
       </div>
       {error && <div className="banner-error">{error}</div>}
+      {deleted && (
+        <div className="audio-undo" role="status">
+          <span>
+            Deleted “{deleted.title}”. It’s kept in your vault under .paroh/trash/audio until you empty it.
+          </span>
+          <button
+            className="btn btn-small"
+            onClick={() => {
+              void restore(deleted.id);
+              setDeleted(null);
+            }}
+          >
+            Undo
+          </button>
+        </div>
+      )}
       {logs.length === 0 && <p className="muted">No recordings yet. Press Record and just talk; it’s saved as you go.</p>}
       <ul className="results">
         {logs.map((log) => (
@@ -58,6 +82,20 @@ export function AudioLogsPage({ onOpenEntry }: { onOpenEntry: (date: string) => 
                   </>
                 )}
               </span>
+              {confirming === log.id ? (
+                <span className="audio-confirm">
+                  <button className="btn btn-small btn-danger" autoFocus onClick={() => void del(log.id, log.title)}>
+                    Delete
+                  </button>
+                  <button className="btn btn-small btn-ghost" onClick={() => setConfirming(null)}>
+                    Keep
+                  </button>
+                </span>
+              ) : (
+                <button className="icon-btn small audio-delete" aria-label={`Delete ${log.title}`} title="Delete recording" onClick={() => setConfirming(log.id)}>
+                  <Trash2 size={15} aria-hidden="true" />
+                </button>
+              )}
             </div>
             <AudioPlayer log={log} />
             <TranscriptBlock log={log} canTranscribe={canTranscribe} onSaved={() => void reload()} />

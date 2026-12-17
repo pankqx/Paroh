@@ -36,6 +36,9 @@ export function HabitForm({ initial, submitLabel, onSubmit, onCancel, defaultCol
         if (ok && !initial) {
           setName('');
           setColor(undefined);
+          // The next habit starts from the usual choice, not the last one picked.
+          setFrequency('daily');
+          setDays([1, 3, 5]);
         }
       }}
     >

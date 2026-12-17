@@ -100,7 +100,9 @@
 .editor-body .tiptap { min-height: 46vh; outline: none; font: 400 17.5px/1.78 var(--font-sans); color: var(--text); }
 .editor-body .tiptap > * + * { margin-top: 0.85em; }
 .editor-body .tiptap p { margin: 0; }
-.editor-body .tiptap > p:first-child:not(.is-editor-empty)::first-letter { float: left; margin: 6px 10px 0 0; font: 500 64px/0.8 var(--font-serif); color: var(--accent); font-variation-settings: 'opsz' 144, 'SOFT' 60; }
+/* flow-root keeps the drop cap inside the first paragraph, so a short first line doesn't push a list beside it. */
+.editor-body.dropcap .tiptap > p:first-child:not(.is-editor-empty) { display: flow-root; }
+.editor-body.dropcap .tiptap > p:first-child:not(.is-editor-empty)::first-letter { float: left; margin: 6px 10px 0 0; font: 500 64px/0.8 var(--font-serif); color: var(--accent); font-variation-settings: 'opsz' 144, 'SOFT' 60; }
 .editor-body .tiptap p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--text-3); float: left; height: 0; pointer-events: none; }
 .editor-body .tiptap h2 { font: 500 30px/1.22 var(--font-serif); letter-spacing: -0.022em; margin: 1.6em 0 0.4em; font-variation-settings: 'opsz' 96; }
 .editor-body .tiptap h3 { font: 600 19px/1.35 var(--font-sans); letter-spacing: -0.01em; margin: 1.3em 0 0.3em; }
@@ -127,7 +129,14 @@
 .media-block.media-full { margin-left: calc(-1 * min(18vw, 240px)); margin-right: calc(-1 * min(18vw, 240px)); }
 .media-frame { position: relative; border-radius: 16px; overflow: hidden; background: var(--surface-3); box-shadow: var(--shadow-card); }
 .media-audio .media-frame, .media-block.media-audio .media-frame { overflow: visible; box-shadow: none; background: none; }
-.media-frame img, .media-frame video { display: block; width: 100%; height: auto; max-height: 80vh; object-fit: cover; }
+/* A picture keeps its whole shape: a tall one is shown smaller rather than cut off, and the frame hugs it. */
+.media-frame img, .media-frame video { display: block; width: 100%; height: auto; max-height: 70vh; object-fit: contain; }
+.media-image .media-frame { width: fit-content; max-width: 100%; margin-inline: auto; }
+.media-image .media-frame img { width: auto; max-width: 100%; }
+.media-image.media-wide .media-frame img, .media-image.media-full .media-frame img { width: 100%; max-height: 82vh; }
+.media-image.media-wide .media-frame, .media-image.media-full .media-frame { width: auto; }
+.media-block.media-small { width: 50%; margin-inline: auto; }
+.media-block.media-small .media-frame img { max-height: 42vh; }
 .media-image .media-frame img { animation: develop 900ms var(--ease-out) both; }
 @keyframes develop { from { opacity: 0; filter: saturate(0.2) blur(6px); } }
 .media-block.selected .media-frame { outline: 3px solid var(--accent); outline-offset: 3px; }
@@ -179,3 +188,7 @@
   .metadata-rail { grid-template-columns: 1fr; }
   .editor-body .tiptap { font-size: 17px; }
 }
+
+/* The section tabs sit in the editor's own bar, so writing has one row of navigation above it. */
+.editor-topbar .section-tabs { padding: 0; margin: 0; max-width: none; }
+.editor-topbar .editor-date { margin-left: auto; }

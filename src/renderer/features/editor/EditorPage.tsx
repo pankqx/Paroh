@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { emptyEntry, type Entry, type EntrySummary } from '../../../shared/types/Entry';
 import { EntryEditor } from './EntryEditor';
 
@@ -6,15 +6,20 @@ interface Props {
   date: string;
   entries: EntrySummary[];
   onOpenEntry: (date: string) => void;
+  /** Opens a page or a note that a [[link]] in the entry points to. */
+  onOpenPage?: (id: string) => void;
+  onOpenNote?: (id: string) => void;
   onBack: () => void;
   onSaved: () => void;
+  /** The section tabs, shown in the editor's own bar so the page has one row of navigation, not two. */
+  tabs?: ReactNode;
 }
 
 type State = { entry: Entry; isNew: boolean; version: number; notice?: string } | { error: string } | null;
 
 const sameContent = (a: Entry, b: Entry) => a.title === b.title && a.body === b.body && a.mood === b.mood && a.tags.join('\n') === b.tags.join('\n');
 
-export function EditorPage({ date, entries, onOpenEntry, onBack, onSaved }: Props) {
+export function EditorPage({ date, entries, onOpenEntry, onOpenPage, onOpenNote, onBack, onSaved, tabs }: Props) {
   const [state, setState] = useState<State>(null);
   const [conflict, setConflict] = useState<Entry | null>(null);
   // What we believe is on disk: the version we loaded, or the last one we saved.
@@ -96,8 +101,11 @@ export function EditorPage({ date, entries, onOpenEntry, onBack, onSaved }: Prop
         entries={entries}
         dirtyRef={dirty}
         onOpenEntry={onOpenEntry}
+        onOpenPage={onOpenPage}
+        onOpenNote={onOpenNote}
         onBack={onBack}
         onSaved={handleSaved}
+        tabs={tabs}
       />
     </>
   );

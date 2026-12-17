@@ -1,7 +1,8 @@
 import { Mic, PenLine, Search } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { Navigate } from './App';
-import { TOOLS } from './navigation';
+import { isLab, TOOLS } from './navigation';
+import { useLabs } from './devicePrefs';
 import { PALETTES, TYPE_STYLES, setPalette, setTypeStyle } from './theme';
 import { TOOL_ICONS } from './toolIcons';
 import { openNewNote } from '../features/notepad/newNote';
@@ -34,21 +35,26 @@ export function CommandPalette({ today, onClose, onNavigate, onSearch, onVoice }
 
   useEffect(() => inputRef.current?.focus(), []);
 
+  const labs = useLabs();
   const commands = useMemo<Command[]>(() => {
     const done = (fn: () => void) => () => {
       fn();
       onClose();
     };
     return [
-      ...TOOLS.map((t) => ({ id: `go-${t.id}`, group: t.side === 'mind' ? 'Mind' : t.side === 'make' ? 'Make' : 'Go to', label: t.label, run: done(() => onNavigate(t.open(today))) })),
+      ...TOOLS.filter((t) => labs || !isLab(t.id)).map((t) => ({ id: `go-${t.id}`, group: t.side === 'mind' ? 'Mind' : t.side === 'make' ? 'Make' : 'Go to', label: t.label, run: done(() => onNavigate(t.open(today))) })),
       { id: 'new-entry', group: 'Create', label: 'Write today’s entry', run: done(() => onNavigate({ name: 'editor', date: today })) },
       { id: 'new-note', group: 'Create', label: 'New note in the Notepad', run: done(() => void openNewNote(onNavigate)) },
       { id: 'new-page', group: 'Create', label: 'New page', run: done(() => void openNewPage(onNavigate)) },
       { id: 'quick-note', group: 'Create', label: 'Quick note (Ctrl+Alt+N)', run: done(() => void window.paroh.quickNote.open()) },
       { id: 'voice', group: 'Create', label: 'Start or stop a voice note', run: done(onVoice) },
       { id: 'new-task', group: 'Create', label: 'Add a task', run: done(() => onNavigate({ name: 'todo' })) },
-      { id: 'new-board', group: 'Create', label: 'Open boards', run: done(() => onNavigate({ name: 'boards' })) },
-      { id: 'new-plan', group: 'Create', label: 'Plan the month', run: done(() => onNavigate({ name: 'planner' })) },
+      ...(labs
+        ? [
+            { id: 'new-board', group: 'Create', label: 'Open boards', run: done(() => onNavigate({ name: 'boards' })) },
+            { id: 'new-plan', group: 'Create', label: 'Plan the month', run: done(() => onNavigate({ name: 'planner' })) },
+          ]
+        : []),
       { id: 'ask', group: 'AI', label: 'Ask my notes', run: done(() => openAsk({ kind: 'ask' })) },
       { id: 'week', group: 'AI', label: 'Summarise this week', run: done(() => openAsk({ kind: 'week' })) },
       { id: 'prompt', group: 'Mind', label: 'Today’s healing prompt', run: done(() => onNavigate({ name: 'prompts' })) },
@@ -57,7 +63,7 @@ export function CommandPalette({ today, onClose, onNavigate, onSearch, onVoice }
       ...PALETTES.map((p) => ({ id: `palette-${p.id}`, group: 'Look', label: `Colour: ${p.label}`, run: done(() => setPalette(p.id)) })),
       ...TYPE_STYLES.map((t) => ({ id: `type-${t.id}`, group: 'Look', label: `Type: ${t.label}`, run: done(() => setTypeStyle(t.id)) })),
     ];
-  }, [today, onClose, onNavigate, onVoice, openAsk]);
+  }, [today, onClose, onNavigate, onVoice, openAsk, labs]);
 
   const q = query.trim().toLowerCase();
   const results: Command[] = useMemo(() => {

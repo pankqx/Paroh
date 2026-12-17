@@ -13,6 +13,7 @@ interface AudioFile {
 
 const MAX_TRANSCRIPT_CHARS = 100_000;
 const ID_RE = /^\d{4}-\d{2}-\d{2}-\d{6}(-\d+)?$/;
+const TRASH = '.paroh/trash/audio';
 
 /**
  * Recordings in `<vault>/audio/`. Chunks are appended to disk as they arrive, so a recording cut
@@ -136,6 +137,67 @@ export class AudioStore {
     } catch (e) {
       return err(`Could not rename: ${(e as Error).message}`);
     }
+  }
+
+  /**
+   * Deletes a recording: the file moves to `.paroh/trash/audio/` with its details beside it, so `restore`
+   * (the Undo after a delete) can bring it back, and so can someone looking in the vault folder.
+   * The day it was recorded on stops listing it, and its transcript leaves search.
+   */
+  async remove(id: string): Promise<Result<void>> {
+    if (!ID_RE.test(id)) return err('Unknown recording');
+    if (this.active.has(id)) return err('Stop the recording before deleting it');
+    try {
+      const meta = await this.readMeta();
+      const log = meta.logs.find((l) => l.id === id);
+      await this.entries.fs.mkdir(TRASH);
+      await this.entries.fs.rename(this.file(id), `${TRASH}/${id}.webm`);
+      await writeJsonFile(this.entries.fs, `${TRASH}/${id}.json`, log ?? { id, title: 'Interrupted recording', createdAt: this.now().toISOString(), linkedEntryDate: id.slice(0, 10) });
+      if (log) {
+        meta.logs = meta.logs.filter((l) => l.id !== id);
+        await writeJsonFile(this.entries.fs, this.metaPath, meta);
+      }
+      const date = log?.linkedEntryDate ?? id.slice(0, 10);
+      await this.relink(date, id, false);
+      this.entries.indexTranscript(id, date, '');
+      return ok(undefined);
+    } catch (e) {
+      if (isNotFound(e)) return err('That recording is no longer in the vault');
+      return err(`Could not delete the recording: ${(e as Error).message}`);
+    }
+  }
+
+  /** Brings a deleted recording back from `.paroh/trash/audio/`, with its name, transcript and day. */
+  async restore(id: string): Promise<Result<AudioLog>> {
+    if (!ID_RE.test(id)) return err('Unknown recording');
+    try {
+      const log = await readJsonFile<Omit<AudioLog, 'filePath'> | null>(this.entries.fs, `${TRASH}/${id}.json`, null);
+      await this.entries.fs.mkdir(this.dir);
+      await this.entries.fs.rename(`${TRASH}/${id}.webm`, this.file(id));
+      const kept: Omit<AudioLog, 'filePath'> = log && log.id === id ? log : { id, title: 'Recording', createdAt: this.now().toISOString(), linkedEntryDate: id.slice(0, 10) };
+      const meta = await this.readMeta();
+      if (!meta.logs.some((l) => l.id === id)) meta.logs.push(kept);
+      await writeJsonFile(this.entries.fs, this.metaPath, meta);
+      await this.entries.fs.remove(`${TRASH}/${id}.json`).catch(() => {});
+      const date = kept.linkedEntryDate ?? id.slice(0, 10);
+      await this.relink(date, id, true);
+      if (kept.transcript) this.entries.indexTranscript(id, date, kept.transcript);
+      return ok({ ...kept, filePath: `audio/${id}.webm` });
+    } catch (e) {
+      if (isNotFound(e)) return err('That recording is no longer in the trash');
+      return err(`Could not bring the recording back: ${(e as Error).message}`);
+    }
+  }
+
+  /** Adds or removes a recording from its day's `audio:` list. */
+  private async relink(date: string, id: string, on: boolean): Promise<void> {
+    const loaded = await this.entries.load(date);
+    if (!loaded.ok || (!loaded.value && !on)) return;
+    const entry = loaded.value ?? emptyEntry(date);
+    const path = `audio/${id}.webm`;
+    const has = entry.audio?.includes(path) ?? false;
+    if (on && !has) await this.entries.save({ ...entry, audio: [...(entry.audio ?? []), path] });
+    if (!on && has) await this.entries.save({ ...entry, audio: (entry.audio ?? []).filter((a) => a !== path) });
   }
 
   /** Saves text transcribed on this computer next to the recording's other details; empty text removes it. */

@@ -1,4 +1,4 @@
-import { acceptFor, mediaType, type MediaKind, type MediaOwner } from '../../../shared/media';
+import { acceptFor, isMediaOwner, mediaType, type MediaKind, type MediaOwner, type MediaOwnerKind } from '../../../shared/media';
 import type { Result } from '../../../shared/types/Result';
 
 /** What the "Photo or video" pickers offer. */
@@ -25,4 +25,13 @@ export function pickFiles(accept: string, multiple = true): Promise<File[]> {
     input.onchange = () => resolve(Array.from(input.files ?? []));
     input.click();
   });
+}
+
+const OWNER_KINDS: Record<string, MediaOwnerKind> = { pages: 'page', notes: 'note', journal: 'day', boards: 'board' };
+
+/** Whose folder a vault media path sits in (`media/pages/<id>/…` is that page's), so an edited copy lands beside it. */
+export function ownerFromPath(path: string): MediaOwner | undefined {
+  const m = /^media\/(pages|notes|journal|boards)\/([^/]+)\//.exec(path);
+  const owner = m ? { kind: OWNER_KINDS[m[1]], id: m[2] } : undefined;
+  return owner && isMediaOwner(owner) ? owner : undefined;
 }

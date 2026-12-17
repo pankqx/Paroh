@@ -12,7 +12,9 @@ import {
   Bold,
   BringToFront,
   Copy,
+  GitBranchPlus,
   Group,
+  ListPlus,
   Lock,
   LockOpen,
   SendToBack,
@@ -58,10 +60,12 @@ interface Props {
   onLock: (on: boolean) => void;
   onDuplicate: () => void;
   onDelete: () => void;
+  /** For one mind-map node: add a branch below it, or a sibling beside it. */
+  onGrow?: (sibling: boolean) => void;
 }
 
 /** The floating bar under a selection: colour, type, line style, align, lock, layer and group. */
-export function BoardSelectionBar({ selection, left, top, onPatch, onAlign, onLayer, onGroup, onLock, onDuplicate, onDelete }: Props) {
+export function BoardSelectionBar({ selection, left, top, onPatch, onAlign, onLayer, onGroup, onLock, onDuplicate, onDelete, onGrow }: Props) {
   const [aligning, setAligning] = useState(false);
   const has = (...types: BoardItem['type'][]) => selection.some((i) => types.includes(i.type));
   const all = (...types: BoardItem['type'][]) => selection.every((i) => types.includes(i.type));
@@ -96,7 +100,16 @@ export function BoardSelectionBar({ selection, left, top, onPatch, onAlign, onLa
 
   return (
     <div className="board-selbar" role="toolbar" aria-label="Selection" style={{ left, top }} onPointerDown={(e) => e.stopPropagation()}>
-      {shape?.mind && !locked && <span className="selbar-hint">Tab: branch · Shift+Enter: sibling</span>}
+      {shape?.mind && !locked && onGrow && (
+        <div className="selbar-group" role="group" aria-label="Grow the mind map">
+          <button className="selbar-btn selbar-text" title="Add a branch (Tab)" onClick={() => onGrow(false)}>
+            <GitBranchPlus size={15} aria-hidden="true" /> Branch
+          </button>
+          <button className="selbar-btn selbar-text" title="Add a sibling (Enter while typing, Shift+Enter when selected)" onClick={() => onGrow(true)}>
+            <ListPlus size={15} aria-hidden="true" /> Sibling
+          </button>
+        </div>
+      )}
       {!locked && has('sticky', 'checklist', 'frame', 'shape') && (
         <div className="selbar-swatches" role="group" aria-label="Fill colour">
           {PAPERS.map((p) => (

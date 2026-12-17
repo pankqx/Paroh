@@ -51,6 +51,8 @@ export const IPC = {
   audioRead: 'audio:read',
   audioRename: 'audio:rename',
   audioSetTranscript: 'audio:setTranscript',
+  audioRemove: 'audio:remove',
+  audioRestore: 'audio:restore',
   mediaSave: 'media:save',
   mediaRead: 'media:read',
   promptsHistory: 'prompts:history',
@@ -71,6 +73,13 @@ export const IPC = {
   notesCreate: 'notes:create',
   notesSave: 'notes:save',
   notesRemove: 'notes:remove',
+  notesFolders: 'notes:folders',
+  notesAddFolder: 'notes:addFolder',
+  notesRenameFolder: 'notes:renameFolder',
+  notesRemoveFolder: 'notes:removeFolder',
+  notesMove: 'notes:move',
+  demoStatus: 'demo:status',
+  demoSetOn: 'demo:setOn',
   /** main → renderer: a note was added or changed in another window (the quick note). */
   notesChanged: 'notes:changed',
   quickNoteOpen: 'quickNote:open',
@@ -196,6 +205,12 @@ export interface HabitInput {
   color?: HabitColor;
 }
 
+export interface DemoStatus {
+  on: boolean;
+  /** Demo notes you had edited, which switching the demo off keeps. */
+  kept?: number;
+}
+
 export interface TaskInput {
   text: string;
   dueDate?: string;
@@ -222,6 +237,11 @@ export interface ParohApi {
     query(text: string, filters?: SearchFilters): Promise<Result<SearchResult[]>>;
     tags(): Promise<Result<{ tag: string; count: number }[]>>;
     rebuildIndex(): Promise<Result<void>>;
+  };
+  /** The demo content (a page, a note, tasks, a habit and a board) that Settings can switch off. */
+  demo: {
+    status(): Promise<Result<DemoStatus>>;
+    setOn(on: boolean): Promise<Result<DemoStatus>>;
   };
   habits: {
     list(): Promise<Result<Habit[]>>;
@@ -251,6 +271,9 @@ export interface ParohApi {
     rename(id: string, title: string): Promise<Result<void>>;
     /** Stores text the renderer transcribed on-device; an empty string removes it. */
     setTranscript(id: string, text: string): Promise<Result<AudioLog>>;
+    /** Moves a recording to `.paroh/trash/audio/`; `restore` brings it back. */
+    remove(id: string): Promise<Result<void>>;
+    restore(id: string): Promise<Result<AudioLog>>;
   };
   media: {
     /**
@@ -295,6 +318,15 @@ export interface ParohApi {
     save(note: Note): Promise<Result<Note>>;
     /** Deletes the note and its history for good. */
     remove(id: string): Promise<Result<void>>;
+    /** Every folder notes can be filed in, as paths like `Uni/Semester 3`. */
+    folders(): Promise<Result<string[]>>;
+    addFolder(path: string): Promise<Result<string[]>>;
+    /** Renames or moves a folder with everything in it. */
+    renameFolder(from: string, to: string): Promise<Result<string[]>>;
+    /** Removes a folder; its notes and folders move up a level, nothing is deleted. */
+    removeFolder(path: string): Promise<Result<string[]>>;
+    /** Files a note in a folder; empty for the top level. */
+    move(id: string, folder: string): Promise<Result<NoteListItem>>;
     /** Called when a note changes in another window; returns an unsubscribe function. */
     onChanged(listener: () => void): () => void;
   };

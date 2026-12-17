@@ -10,6 +10,7 @@ import { HorizonStore } from '../main/stores/HorizonStore';
 import { MediaStore } from '../main/stores/MediaStore';
 import { NoteStore } from '../main/stores/NoteStore';
 import { PageStore } from '../main/stores/PageStore';
+import { DemoStore } from '../main/stores/DemoStore';
 import { DatabaseStore } from '../main/stores/DatabaseStore';
 import { collectBacklinks, linkKeys } from '../main/pageLinks';
 import { TaskStore } from '../main/stores/TaskStore';
@@ -49,7 +50,9 @@ export async function createMobileApi(fs: VaultFs, version: string): Promise<Par
   const notes = new NoteStore(fs);
   const pages = new PageStore(fs);
   const databases = new DatabaseStore(fs);
+  const demo = new DemoStore({ fs, pages, notes, tasks, habits, boards });
   await audio.syncTranscriptIndex();
+  await demo.seedIfNew();
 
   // A sync app may have changed files while Paroh was in the background; catch up when it returns.
   const listeners = new Set<(change: VaultChange) => void>();
@@ -78,6 +81,10 @@ export async function createMobileApi(fs: VaultFs, version: string): Promise<Par
       tags: async () => service.tags(),
       rebuildIndex: () => service.rebuildIndex(),
     },
+    demo: {
+      status: () => demo.status(),
+      setOn: (on) => demo.setOn(Boolean(on)),
+    },
     habits: {
       list: () => habits.list(),
       create: (input) => habits.create(input),
@@ -105,6 +112,8 @@ export async function createMobileApi(fs: VaultFs, version: string): Promise<Par
       rename: (id, title) => audio.rename(id, String(title ?? '')),
       // Transcribing is desktop-only, but a transcript can still be removed here.
       setTranscript: (id, text) => (String(text ?? '').trim() ? desktopOnly() : audio.setTranscript(id, '')),
+      remove: (id) => audio.remove(String(id ?? '')),
+      restore: (id) => audio.restore(String(id ?? '')),
     },
     media: {
       save: (fileName, bytes, owner) => media.save(String(fileName ?? ''), bytes, owner),
@@ -146,6 +155,11 @@ export async function createMobileApi(fs: VaultFs, version: string): Promise<Par
       create: (input) => notes.create(input ?? {}),
       save: (note) => notes.save(note),
       remove: (id) => notes.remove(String(id ?? '')),
+      folders: () => notes.folders(),
+      addFolder: (path) => notes.addFolder(String(path ?? '')),
+      renameFolder: (from, to) => notes.renameFolder(String(from ?? ''), String(to ?? '')),
+      removeFolder: (path) => notes.removeFolder(String(path ?? '')),
+      move: (id, folder) => notes.move(String(id ?? ''), String(folder ?? '')),
       onChanged: () => () => {},
     },
     pages: {

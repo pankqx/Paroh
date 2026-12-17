@@ -113,8 +113,20 @@ export function App() {
     return () => window.clearTimeout(t);
   }, []);
 
+  // Back and forward, like a browser or a file manager: Alt+Left and Alt+Right, or the mouse's side buttons.
+  const viewRef = useRef(view);
+  useEffect(() => {
+    viewRef.current = view;
+  }, [view]);
+  const back = useRef<View[]>([]);
+  const forward = useRef<View[]>([]);
   const navigate = useCallback<Navigate>(
     (next) => {
+      const cur = viewRef.current;
+      if (JSON.stringify(cur) !== JSON.stringify(next)) {
+        back.current = [...back.current.slice(-49), cur];
+        forward.current = [];
+      }
       setView(next);
       setNavOpen(false);
       setRoomSettings(null);
@@ -124,6 +136,44 @@ export function App() {
     },
     [refresh, today],
   );
+  const go = useCallback(
+    (dir: 'back' | 'forward') => {
+      const from = dir === 'back' ? back : forward;
+      const to = dir === 'back' ? forward : back;
+      const next = from.current.at(-1);
+      if (!next) return;
+      from.current = from.current.slice(0, -1);
+      to.current = [...to.current, viewRef.current];
+      setView(next);
+      setNavOpen(false);
+      setRoomSettings(null);
+      const s = sideOf(next, today);
+      if (s) setRestSide(s);
+    },
+    [today],
+  );
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        go(e.key === 'ArrowLeft' ? 'back' : 'forward');
+      }
+    };
+    // Mouse buttons 3 and 4 are the back and forward side buttons.
+    const onMouse = (e: MouseEvent) => {
+      if (e.button === 3 || e.button === 4) {
+        e.preventDefault();
+        go(e.button === 3 ? 'back' : 'forward');
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('mouseup', onMouse);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('mouseup', onMouse);
+    };
+  }, [go]);
   const side: Side = sideOf(view, today) ?? restSide;
   const room = toolOf(view, today);
   // Flipping the switch on a Mind or Make page opens the other side's first tool; on Home it only flips the rail.
@@ -175,7 +225,7 @@ export function App() {
                   <RoomSettings room={room} label={tool(room).label} focus={roomSettings.focus} anchor={gearRef} onClose={closeRoomSettings} onOpenAll={() => navigate({ name: 'settings' })} />
                 )}
                 <main className="app-main">
-                  <SectionTabs view={view} today={today} onNavigate={navigate} />
+                  {view.name !== 'editor' && <SectionTabs view={view} today={today} onNavigate={navigate} />}
                   {/* Each screen rises into place, so a change of room is felt, not just seen. */}
                   <motion.div
                     key={view.name === 'editor' ? `editor:${view.date}` : view.name}
@@ -210,7 +260,17 @@ export function App() {
                     {view.name === 'calendar' && <CalendarPage today={today} entries={entries} onOpenEntry={openEntry} />}
                     {view.name === 'entries' && <AllEntriesPage key={`${view.from ?? ''}:${view.to ?? ''}`} query={view.query} initialFrom={view.from} initialTo={view.to} onQuery={(query) => setView({ ...view, query })} onOpenEntry={openEntry} />}
                     {view.name === 'editor' && (
-                      <EditorPage key={view.date} date={view.date} entries={entries} onOpenEntry={openEntry} onBack={() => navigate({ name: 'canvas' })} onSaved={refreshList} />
+                      <EditorPage
+                        key={view.date}
+                        date={view.date}
+                        entries={entries}
+                        onOpenEntry={openEntry}
+                        onOpenPage={(id) => navigate({ name: 'pages', id })}
+                        onOpenNote={(id) => navigate({ name: 'notepad', id })}
+                        onBack={() => navigate({ name: 'canvas' })}
+                        onSaved={refreshList}
+                        tabs={<SectionTabs view={view} today={today} onNavigate={navigate} />}
+                      />
                     )}
                   </motion.div>
                 </main>

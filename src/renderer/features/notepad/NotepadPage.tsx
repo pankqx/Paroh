@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, Camera, ChevronLeft, Copy, ImagePlus, Mic, PanelRight, Pin, PinOff, Plus, Trash2, Volume2, X } from 'lucide-react';
+import { Archive, ArchiveRestore, Camera, ChevronLeft, Copy, Folder, ImagePlus, ListOrdered, Mic, PanelRight, Pin, PinOff, Plus, Trash2, Volume2, X } from 'lucide-react';
 import { CameraDialog } from '../../components/CameraDialog';
 import { PHOTO_OR_VIDEO, pickFiles, uploadMedia } from '../editor/mediaUpload';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
@@ -39,6 +39,8 @@ interface Snapshot {
 }
 
 const LANG_KEY = 'paroh.dictation.lang';
+const LINES_KEY = 'paroh.notepad.lineNumbers';
+const FOLDER_KEY = 'paroh.notepad.folder';
 const SAVE_DELAY_MS = 700;
 
 function readLang(): string {
@@ -68,6 +70,7 @@ export function NotepadPage({ openId, onOpen }: Props) {
   const { patch: patchList, drop: dropFromList } = notes;
   const [filter, setFilter] = useState<NoteFilter>('all');
   const [query, setQuery] = useState('');
+  const [folder, setFolderState] = useState<string | null>(() => localStorage.getItem(FOLDER_KEY) || null);
   const [note, setNote] = useState<Note | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [save, setSave] = useState<SaveState>({ state: 'saved' });
@@ -105,7 +108,7 @@ export function NotepadPage({ openId, onOpen }: Props) {
   const [shortcut, setShortcut] = useState<boolean | null>(null);
 
   // Without a chosen note, the newest one in the current view opens.
-  const fallbackId = notes.items ? filterNotes(notes.items, filter, query)[0]?.id : undefined;
+  const fallbackId = notes.items ? filterNotes(notes.items, filter, query, folder)[0]?.id : undefined;
   const activeId = openId ?? fallbackId;
   const shown = note && note.id === activeId ? note : null;
 
@@ -220,12 +223,81 @@ export function NotepadPage({ openId, onOpen }: Props) {
 
   const newNote = useCallback(async () => {
     await persist();
-    const r = await window.paroh.notes.create();
+    const r = await window.paroh.notes.create(folder ? { folder } : undefined);
     if (!r.ok) return setLoadError(r.error);
     setFilter((f) => (f === 'archived' ? 'all' : f));
     focusNext.current = true;
     adopt(r.value);
-  }, [persist, adopt]);
+  }, [persist, adopt, folder]);
+
+  // ---------- folders ----------
+
+  const { setFolders, reload: reloadNotes } = notes;
+  const setFolder = useCallback((f: string | null) => {
+    setFolderState(f);
+    try {
+      if (f) localStorage.setItem(FOLDER_KEY, f);
+      else localStorage.removeItem(FOLDER_KEY);
+    } catch {
+      /* the choice just isn't remembered */
+    }
+  }, []);
+  const folderResult = useCallback(
+    (r: Awaited<ReturnType<typeof window.paroh.notes.folders>>) => {
+      if (r.ok) setFolders(r.value);
+      else setLoadError(r.error);
+      return r.ok;
+    },
+    [setFolders],
+  );
+  const addFolder = useCallback(
+    async (path: string) => {
+      if (folderResult(await window.paroh.notes.addFolder(path))) setFolder(path);
+    },
+    [folderResult, setFolder],
+  );
+  /** Keeps the open note's folder in step after a folder action moved it on disk. */
+  const refileOpen = useCallback((change: (f: string) => string) => {
+    const cur = noteRef.current;
+    if (!cur) return;
+    const f = change(cur.folder ?? '');
+    if (f === (cur.folder ?? '')) return;
+    const next = { ...cur, folder: f || undefined };
+    noteRef.current = next;
+    setNote(next);
+  }, []);
+  const renameFolder = useCallback(
+    async (from: string, to: string) => {
+      await persist();
+      if (!folderResult(await window.paroh.notes.renameFolder(from, to))) return;
+      const move = (f: string) => (f === from || f.startsWith(`${from}/`) ? to + f.slice(from.length) : f);
+      refileOpen(move);
+      if (folder) setFolder(move(folder));
+      void reloadNotes();
+    },
+    [persist, folderResult, refileOpen, folder, setFolder, reloadNotes],
+  );
+  const removeFolder = useCallback(
+    async (path: string) => {
+      await persist();
+      if (!folderResult(await window.paroh.notes.removeFolder(path))) return;
+      const up = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
+      refileOpen((f) => (f === path || f.startsWith(`${path}/`) ? [up, f.slice(path.length + 1)].filter(Boolean).join('/') : f));
+      if (folder && (folder === path || folder.startsWith(`${path}/`))) setFolder(up || null);
+      void reloadNotes();
+    },
+    [persist, folderResult, refileOpen, folder, setFolder, reloadNotes],
+  );
+  const moveNote = useCallback(
+    async (id: string, to: string) => {
+      if (noteRef.current?.id === id) await persist();
+      const r = await window.paroh.notes.move(id, to);
+      if (!r.ok) return setLoadError(r.error);
+      if (noteRef.current?.id === id) refileOpen(() => to);
+      void reloadNotes();
+    },
+    [persist, refileOpen, reloadNotes],
+  );
 
   const select = useCallback(
     (id: string) => {
@@ -543,12 +615,41 @@ export function NotepadPage({ openId, onOpen }: Props) {
   };
 
   const onNewNote = useCallback(() => void newNote(), [newNote]);
+  const onAddFolder = useCallback((p: string) => void addFolder(p), [addFolder]);
+  const onRenameFolder = useCallback((a: string, b: string) => void renameFolder(a, b), [renameFolder]);
+  const onRemoveFolder = useCallback((p: string) => void removeFolder(p), [removeFolder]);
+  const onMoveNote = useCallback((id: string, to: string) => void moveNote(id, to), [moveNote]);
+  // Line numbers are a reading preference for this computer, so they live with the window, not in the note.
+  const [numbered, setNumbered] = useState(() => localStorage.getItem(LINES_KEY) === 'on');
+  const toggleNumbers = useCallback(() => {
+    setNumbered((on) => {
+      localStorage.setItem(LINES_KEY, on ? 'off' : 'on');
+      return !on;
+    });
+  }, []);
   const hasText = !!shown && wordCount(shown.blocks) > 0;
   const recording = live !== null;
 
   return (
     <div className={`notepad ${toolsOpen ? 'tools-open' : ''} ${shown || openId ? 'has-note' : ''}`}>
-      <NoteListPane items={notes.items} error={notes.error} selectedId={activeId ?? null} filter={filter} query={query} onFilter={setFilter} onQuery={setQuery} onSelect={select} onNew={onNewNote} />
+      <NoteListPane
+        items={notes.items}
+        error={notes.error}
+        selectedId={activeId ?? null}
+        filter={filter}
+        query={query}
+        onFilter={setFilter}
+        onQuery={setQuery}
+        onSelect={select}
+        onNew={onNewNote}
+        folders={notes.folders}
+        folder={folder}
+        onFolder={setFolder}
+        onAddFolder={onAddFolder}
+        onRenameFolder={onRenameFolder}
+        onRemoveFolder={onRemoveFolder}
+        onMoveNote={onMoveNote}
+      />
 
       <section className="np-main" aria-label="Note">
         {shown ? (
@@ -558,6 +659,17 @@ export function NotepadPage({ openId, onOpen }: Props) {
                 <ChevronLeft size={19} aria-hidden="true" />
               </button>
               <span className="np-meta">{noteMeta(shown.createdAt, shown.spokenSeconds)}</span>
+              <label className="np-folder-pick" title="The folder this note is in">
+                <Folder size={14} aria-hidden="true" />
+                <select aria-label="Folder" value={shown.folder ?? ''} onChange={(e) => void moveNote(shown.id, e.target.value)}>
+                  <option value="">No folder</option>
+                  {notes.folders.map((f) => (
+                    <option key={f} value={f}>
+                      {f.replace(/\//g, ' / ')}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <span className={`np-save ${save.state}`} role="status">
                 {save.state === 'saved' ? `● Saved ${save.at ? agoShort(save.at) : ''}` : save.state === 'error' ? `Not saved: ${save.message}` : '○ Saving…'}
               </span>
@@ -573,6 +685,9 @@ export function NotepadPage({ openId, onOpen }: Props) {
                 </button>
                 <button className="icon-btn" onClick={() => (playing ? stopSpeech.current?.() : play())} aria-pressed={playing} aria-label={playing ? 'Stop reading' : 'Read aloud'} title="Read aloud" disabled={!hasText && !playing}>
                   <Volume2 size={17} aria-hidden="true" />
+                </button>
+                <button className={`icon-btn ${numbered ? 'on' : ''}`} onClick={toggleNumbers} aria-pressed={numbered} aria-label="Line numbers" title={numbered ? 'Hide line numbers' : 'Show line numbers'}>
+                  <ListOrdered size={17} aria-hidden="true" />
                 </button>
                 <button className="icon-btn" onClick={() => void copyText()} aria-label="Copy the note as text" title="Copy as text" disabled={!hasText}>
                   <Copy size={17} aria-hidden="true" />
@@ -647,6 +762,7 @@ export function NotepadPage({ openId, onOpen }: Props) {
                 setFocusLine(id);
               }}
               onFiles={(files) => void addMedia(files)}
+              numbered={numbered}
             />
             {camera && (
               <CameraDialog

@@ -34,7 +34,7 @@
 .board-tones button.on { background: var(--accent); color: var(--on-accent); }
 .board-pattern { min-width: 48px; height: 30px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: var(--text-2); font: 500 12px/1 var(--font-sans); }
 .board-pattern:hover { background: var(--surface-2); color: var(--text); }
-.selbar-hint { flex: none; padding: 0 8px 0 4px; font: 500 12px/1 var(--font-sans); opacity: 0.75; white-space: nowrap; border-right: 1px solid color-mix(in srgb, var(--night-text) 22%, transparent); }
+.selbar-btn.selbar-text { display: flex; gap: 5px; padding: 0 9px; font: 500 12.5px/1 var(--font-sans); white-space: nowrap; }
 .board-lib-toggle.on { background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 1px var(--border); }
 .board-menu-wrap { position: relative; }
 .board-export { gap: 6px; }
@@ -125,14 +125,17 @@
 .bt-edit input { width: 100%; height: 30px; padding: 0 7px; border: 1px solid transparent; border-radius: 6px; background: none; color: inherit; font: inherit; outline: none; }
 .bt-edit input:focus { border-color: var(--accent); background: color-mix(in srgb, currentColor 6%, transparent); }
 .bt-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-top: 1px solid var(--line, color-mix(in srgb, currentColor 18%, transparent)); }
-.timer-box { display: flex; align-items: center; justify-content: space-between; gap: 6px; height: 100%; padding: 0 10px 0 16px; }
-.timer-face { font: var(--display-weight) 30px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+/* The timer scales with its box: drag it bigger and the clock and its buttons grow with it. */
+.item-timer { container-type: size; }
+.timer-box { display: flex; align-items: center; justify-content: space-between; gap: clamp(6px, 6cqh, 24px); height: 100%; padding: 0 clamp(10px, 8cqh, 32px) 0 clamp(16px, 14cqh, 48px); }
+.timer-face { font: var(--display-weight) clamp(26px, min(46cqh, 22cqw), 220px)/1 var(--font-display); font-variant-numeric: tabular-nums; }
 .timer-box.done .timer-face { color: var(--accent); animation: timer-flash 900ms ease-in-out 3; }
 .tone-bw .timer-box.done .timer-face, .tone-night .timer-box.done .timer-face { color: inherit; }
 @keyframes timer-flash { 50% { opacity: 0.25; } }
-.timer-buttons { display: flex; gap: 2px; }
-.timer-btn { display: grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 7px; background: none; color: inherit; opacity: 0.75; }
-.timer-btn:hover { opacity: 1; background: color-mix(in srgb, currentColor 12%, transparent); }
+.timer-buttons { display: flex; gap: clamp(4px, 4cqh, 16px); }
+.timer-btn { display: grid; place-items: center; width: clamp(32px, min(40cqh, 16cqw), 120px); height: clamp(32px, min(40cqh, 16cqw), 120px); border: 0; border-radius: 999px; background: color-mix(in srgb, currentColor 9%, transparent); color: inherit; opacity: 0.85; transition: background 120ms ease, opacity 120ms ease; }
+.timer-btn svg { width: 46%; height: 46%; }
+.timer-btn:hover { opacity: 1; background: color-mix(in srgb, currentColor 18%, transparent); }
 .timer-edit { display: flex; align-items: center; gap: 6px; font: 500 13px/1 var(--font-sans); }
 .timer-edit input { width: 64px; height: 32px; padding: 0 8px; border: 1px solid var(--accent); border-radius: 8px; background: none; color: inherit; font: 500 16px/1 var(--font-sans); }
 .comment-pin { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50% 50% 50% 0; background: var(--accent); color: var(--on-accent); font: 700 13px/1 var(--font-sans); box-shadow: 0 4px 10px -4px rgba(0, 0, 0, 0.45); }

@@ -20,6 +20,10 @@ const api: ParohApi = {
     tags: () => ipcRenderer.invoke(IPC.searchTags),
     rebuildIndex: () => ipcRenderer.invoke(IPC.searchRebuildIndex),
   },
+  demo: {
+    status: () => ipcRenderer.invoke(IPC.demoStatus),
+    setOn: (on) => ipcRenderer.invoke(IPC.demoSetOn, on),
+  },
   habits: {
     list: () => ipcRenderer.invoke(IPC.habitsList),
     create: (input) => ipcRenderer.invoke(IPC.habitsCreate, input),
@@ -46,6 +50,8 @@ const api: ParohApi = {
     read: (id) => ipcRenderer.invoke(IPC.audioRead, id),
     rename: (id, title) => ipcRenderer.invoke(IPC.audioRename, id, title),
     setTranscript: (id, text) => ipcRenderer.invoke(IPC.audioSetTranscript, id, text),
+    remove: (id) => ipcRenderer.invoke(IPC.audioRemove, id),
+    restore: (id) => ipcRenderer.invoke(IPC.audioRestore, id),
   },
   media: {
     save: (fileName, bytes, owner) => ipcRenderer.invoke(IPC.mediaSave, fileName, bytes, owner),
@@ -78,6 +84,11 @@ const api: ParohApi = {
     create: (input) => ipcRenderer.invoke(IPC.notesCreate, input),
     save: (note) => ipcRenderer.invoke(IPC.notesSave, note),
     remove: (id) => ipcRenderer.invoke(IPC.notesRemove, id),
+    folders: () => ipcRenderer.invoke(IPC.notesFolders),
+    addFolder: (path) => ipcRenderer.invoke(IPC.notesAddFolder, path),
+    renameFolder: (from, to) => ipcRenderer.invoke(IPC.notesRenameFolder, from, to),
+    removeFolder: (path) => ipcRenderer.invoke(IPC.notesRemoveFolder, path),
+    move: (id, folder) => ipcRenderer.invoke(IPC.notesMove, id, folder),
     onChanged: (listener) => {
       const handler = () => listener();
       ipcRenderer.on(IPC.notesChanged, handler);

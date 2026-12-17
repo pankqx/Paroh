@@ -127,3 +127,30 @@ export function cleanTags(tags: readonly string[]): string[] {
   }
   return out.slice(0, 20);
 }
+
+/**
+ * A folder path as Paroh keeps it: segments joined by `/`, each trimmed, without characters a file
+ * system would refuse, at most five deep. Empty means the top level.
+ */
+export function cleanFolder(path: unknown): string {
+  if (typeof path !== 'string') return '';
+  return path
+    .split(/[/\\]/)
+    // eslint-disable-next-line no-control-regex -- control characters are exactly what has to go
+    .map((seg) => seg.replace(/[<>:"|?*\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().replace(/^\.+/, '').slice(0, 60).trim())
+    .filter(Boolean)
+    .slice(0, 5)
+    .join('/');
+}
+
+/** The folder a folder sits in: `Uni` for `Uni/Semester 3`, empty for a top-level one. */
+export function parentFolder(path: string): string {
+  const i = path.lastIndexOf('/');
+  return i < 0 ? '' : path.slice(0, i);
+}
+
+/** True when `path` is `folder` itself or somewhere inside it. */
+export function inFolder(path: string | undefined, folder: string): boolean {
+  const p = path ?? '';
+  return p === folder || p.startsWith(`${folder}/`);
+}

@@ -14,12 +14,15 @@ Requires Node.js 22 or newer.
 npm install
 npm run dev            # start the app with hot reload
 npm run build:ubuntu   # build dist/*.deb and dist/*.AppImage
+npm run build:snap     # build dist/Paroh-*-amd64.snap for the Snap Store
 npm run build:windows  # on Windows: build dist/Paroh-Setup-*.exe
 npm run dev:mobile     # the phone app in a browser, at phone size
 npm run build:android  # with the Android SDK: build the debug APK
 ```
 
 Install the `.deb` with `sudo apt install ./dist/Paroh-*.deb`, or make the `.AppImage` executable and run it.
+
+**Snap.** `sudo snap install --dangerous ./dist/Paroh-*-amd64.snap` installs a local build, and `sudo snap connect paroh:audio-record` lets it record. The snap keeps your vault in the real `~/Paroh`, so notes outlive the snap. Testing, registering and uploading to the Snap Store are in `docs/snap-store.md`.
 
 ### Ubuntu 22.04, 24.04 and 26.04
 
@@ -33,7 +36,13 @@ Spellcheck works offline. Paroh ships British and American English dictionaries 
 
 ## Look and feel
 
-Paroh has two sides: **Mind** (Today, Journal, Habits, Audio logs, Look back) and **Make** (Notepad, Pages, Boards, Planner, Tasks), with one switch at the top to flip between them. Press **Ctrl K** anywhere to jump to a tool, start something, search your journal or change the look. The dock at the bottom only starts new things (Notepad, Pages and Boards fill the screen, so they hide it).
+Paroh has two sides: **Mind** (Today, Journal, Habits, Audio logs, Look back) and **Make** (Notepad, Pages, Boards, Planner, Tasks), with one switch at the top to flip between them. Press **Ctrl K** anywhere to jump to a tool, start something, search your journal or change the look. The dock at the bottom only starts new things (Notepad, Pages and Boards fill the screen, so they hide it). It steps out of the way while you type and comes back when you move the mouse.
+
+**Like a desktop app.** Alt+Left and Alt+Right (or the back and forward buttons on a mouse) go back and forward between the places you visited. Right-click any text for spelling suggestions, cut, copy, paste, **Paste as plain text** and select all. On a laptop or desktop screen the top bar, dock and buttons are compact; on a touch screen they stay finger-sized.
+
+**Labs.** Boards, Planner and the Library are still settling in, so they sit behind **Settings → Labs**, which is off at first. Switch it on and they appear in the sidebar, the dock, Ctrl K and Home.
+
+**Demo.** A new, empty vault starts with a small demo: a welcome page with a weekly-review template, a note in a folder, three tasks, a habit and a board, so you can see what each part does. **Settings → Demo → Show the demo** switches it off, which takes away only what the demo added (a demo note you edited is kept), or on again in any vault. What the demo added is listed in `<vault>/.paroh/demo.json`.
 
 **Top bar.** Search (Ctrl K), a **Notepad** button that opens the Notepad from anywhere, and a gear. The gear shows the settings for the room you are in: in the Notepad, dictation, read aloud and its AI tools (with their downloads); in Pages, code help and Ask Paroh; in Boards, AI mind maps; in Today and the Journal, the daily reminder. Every room's gear also has the look of the app and a way to **All settings**. AI features are switched on and their models downloaded only there or in Settings; a room that needs one says so and opens its gear.
 
@@ -42,6 +51,10 @@ There are six colour themes (**Forest**, the default, plus Sage for daylight, Oc
 Your vault defaults to `~/Paroh`. On first launch Paroh asks where to keep it; change it later in **Settings**, or set `PAROH_VAULT=/path/to/folder` when starting the app.
 
 Each day is one file: `<vault>/YYYY-MM/YYYY-MM-DD.md`. You can open, edit or back up these files with any editor.
+
+**Tasks and habits** are plain Markdown too: `<vault>/Tasks.md` (one task per line, `- [ ]` or `- [x]`, with its due date, priority and repeat) and `<vault>/Habits.md`. You can tick, add or edit them in any editor and Paroh picks the change up. A vault from an older Paroh is moved over once, and the old JSON is kept beside it as `*.json.migrated`.
+
+**Audio logs** can be deleted from their list. **Undo** brings one back; until then the recording waits in `<vault>/.paroh/trash/audio/`.
 
 **Photos and videos** go wherever you are writing: Pages (**Photo or video** and **Camera** above the page, `/camera`, or drop them in), the Notepad, a journal day (the toolbar's photo, video and camera buttons) and Boards (pictures and the camera). Each one's files are kept in a folder of its own: `<vault>/media/pages/<id>/`, `media/notes/<id>/`, `media/journal/<date>/` and `media/boards/<id>/`. Deleting a page, note or board for good removes its folder too, unless something left still shows those files. The camera is only switched on while its window is open, and nothing is kept until you press **Use photo** or **Use video**.
 
@@ -53,6 +66,8 @@ The Notepad (Make side) is for quick notes, typed or spoken. It merges in the ea
 - **Talk.** Press the mic and speak. Whisper turns what you say into text on this computer, phrase by phrase, so nothing you say leaves the laptop. The speech model (about 80 MB) downloads once, from the Notepad's gear or **Settings → AI features**. While it listens, the note stays yours: click anywhere, type, press Enter, and the next thing you say is written where the cursor is (in the title too, if that is where you clicked). Each phrase is one step Ctrl+Z can undo. Tap the symbol dock (`.` `,` `?` `!` `↵` `¶` `1.` `•` `☐` `H` `“` `⌫`) and the symbol lands right after the words you have said, or say “comma”, “new line”, “numbered list”, “checkbox”, “next” or “new heading”. Esc stops. When you are not dictating, the same dock formats the line you are on.
 - **AI tools, on this computer.** Turn on **Notepad AI tools with Ollama** and the tools appear: Clean up dictation, Summarise, Make a checklist, Rewrite tone, Action items, and Title and tags. Each answer is a preview you keep or discard. Kept text is marked ✦, and Undo brings the note back. Action items can go straight to Tasks. Paroh only talks to Ollama on `127.0.0.1`. Install Ollama from [ollama.com](https://ollama.com/download), then run `ollama pull qwen3.5:4b`. Paroh uses `qwen3.5:4b` when it is installed; pick another in the Notepad or under **Settings → AI features → Models on this laptop**.
 - **Read aloud** in a soft neural voice made on this laptop, or with the system's voices. Choose **Neural · soft** in the Read aloud card and press **Set up the voice**, which opens the switch in the gear: Kokoro (about 100 MB) downloads once and then works offline, with four voices, speed and warmth. The words-to-sounds rules are a TypeScript port of misaki's dictionaries, so nothing GPL ships with Paroh. The **System** voice needs `sudo apt install speech-dispatcher espeak-ng` on Ubuntu.
+- **Folders**, like vaults in Obsidian. **New folder** in the side list makes one, and the + beside a folder makes one inside it. Drag a note onto a folder, or pick it from the **Folder** box above the note. Each folder has Rename and Remove buttons; removing one moves its notes up a level, so nothing is lost. A note's folder is the `folder:` line in its frontmatter, so the files stay in `notes/` and other editors still find them.
+- **Line numbers.** The **Line numbers** button above the note numbers each line. It remembers your choice.
 - **Quick note: Ctrl Alt N** opens a small floating note from anywhere, and it saves into the Notepad. If your desktop keeps that key for itself (some Wayland sessions do), add it yourself: **Settings → Keyboard → Custom Shortcuts**, with the command `paroh --quick-note`. That command also works when Paroh is not open.
 - **Photos and videos.** The picture button adds photos or videos from your computer, the camera button takes a photo or records a video, and you can paste or drop them on the note too. Each sits on a line of its own with a caption under it; the × in its corner removes it (Ctrl Z brings it back). The AI tools work on your words and leave the photos where they are.
 - Your exact words are always kept. **Original and earlier versions**, under each note, shows what you said and every version an AI tool or a restore replaced, with a Restore button for each.
@@ -68,6 +83,8 @@ Pages (Make side) is for documents that grow: plans, class notes, wikis and smal
 - **Databases** are tables of records with Status, Due, Priority and Tags to start, and any properties you add (text, number, select, multi-select, date, checkbox, link). Each has **Board** (drag cards between columns), **Table**, **Calendar** (drag to a day) and **Gallery** views, with filter, sort and hidden properties per view. A database can sit inside any page and open on its own; the same database shown in two places stays in step.
 - **Maths** with KaTeX, offline: type `$x^2$` inline, or add a maths block. Click a formula to edit its LaTeX.
 - **Tabs and split view.** Ctrl-click (or the row menu) opens a page in a new tab; **Split view** shows two pages side by side.
+- **Pictures** can be cropped or turned (**Crop or turn** in the picture's bar, then drag the box or its handles), sized Small, Text width, Wide or Full width, and a tall picture no longer fills the screen, so you can scroll past it.
+- **Sub-pages.** `/page` (or **New page** in the `[[` menu) makes a page inside this one and opens it with its title ready to type.
 - **Templates**: Project, Meeting notes, Class notes, Reading list and Weekly review, plus any page you save as a template.
 - **Covers, favourites, properties and history.** Each page has a tinted cover (or a picture), optional properties, and earlier versions kept about every ten minutes while you write, each with Restore. Pages go to a **Trash** first and can come back.
 
@@ -79,11 +96,12 @@ Boards (Make side) are endless paper for plans, flows and messy thinking, like M
 
 - **Tools along the top:** select, pan, sticky note, shapes (square, circle, triangle, diamond, hexagon, star, pill, speech bubble), pen, connector, text, frame, mind map, picture, table, chart, comment, vote and timer. Keys: V, H, S, R, P, A, T, F, M, I and C.
 - **Connectors stick to things.** Drag from one shape or note to another and the line follows when either moves. Lines can be straight, curved or elbow, with arrowheads at one end, both or neither, dashed, and labelled (double-click the line).
-- **Mind maps:** press M and click to place the main idea, then Tab adds a branch and Shift+Enter a sibling.
+- **Double-click** empty paper to write text there. Sticky notes come only from the S key or the sticky-note tool.
+- **Mind maps:** press M and click to place the main idea. Any idea, not only the main one, can grow: while you type in it, Tab adds a branch under it and Enter adds a sibling; with it selected, Tab and Shift+Enter do the same. New ideas are placed so they never overlap.
 - **Library on the left:** elements (shapes, lines, stickers, charts, a table, a timer, a checklist, a date stamp), eight templates (Kanban, Flowchart, Mind map, Retro, SWOT, User journey, Weekly plan, Brainstorm), text styles, and uploads. Click to place in the middle, or drag onto the board.
 - **The bar under a selection:** fill and ink colours, bold and text size, shape and line style, align and space evenly, lock, front and back, group (Ctrl G) and ungroup, duplicate and delete. Locked things can't be moved, edited or deleted until you unlock them.
 - **Paper:** Theme (the app's colours), **B&W** (black ink on white) or **Night** (white ink on black), with dots, a grid or plain paper. B&W and Night draw everything in one ink.
-- **Widgets:** charts (bars, line, donut, progress) from numbers you type or from the notes you made each day this week, tables, a countdown timer, numbered comments for yourself, and dot votes on notes and shapes.
+- **Widgets:** charts (bars, line, donut, progress) from numbers you type or from the notes you made each day this week, tables, a countdown timer (big enough to read from across the room when you stretch it), numbered comments for yourself, and dot votes on notes and shapes.
 - **Present** turns frames into slides, in reading order (Arrow keys, Esc to stop). With no frames, it shows the whole board.
 - **Export** the whole board or the selection as a PNG picture or an SVG drawing. Fonts and pictures are embedded, so the file looks the same anywhere. On the phone, exports go to `exports/` in your Paroh folder.
 - A minimap in the corner, undo and zoom at the bottom left, pinch and two-finger pan on touch.

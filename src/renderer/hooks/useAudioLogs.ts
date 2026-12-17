@@ -24,5 +24,23 @@ export function useAudioLogs() {
     [load],
   );
 
-  return { logs, error, rename, reload: load };
+  const remove = useCallback(
+    async (id: string) => {
+      const r = await window.paroh.audio.remove(id);
+      if (!r.ok) setError(r.error);
+      await load();
+      return r.ok;
+    },
+    [load],
+  );
+  const restore = useCallback(
+    async (id: string) => {
+      const r = await window.paroh.audio.restore(id);
+      if (!r.ok) setError(r.error);
+      await load();
+    },
+    [load],
+  );
+
+  return { logs, error, rename, remove, restore, reload: load };
 }

@@ -17,6 +17,7 @@ import { registerDailyIpc, type DailyStores } from './ipc/daily.ipc';
 import { registerEntriesIpc } from './ipc/entries.ipc';
 import { registerVaultIpc } from './ipc/vault.ipc';
 import { appImageNeedsNoSandbox } from './linuxSandbox';
+import { attachContextMenu } from './contextMenu';
 import { installDictionaries, NO_DOWNLOADS, spellLanguage } from './spellcheck';
 import { UpdateService, type Updater } from './updates';
 import { windowIcon } from './windowIcon';
@@ -33,6 +34,7 @@ import { TaskStore } from './stores/TaskStore';
 import { NoteStore } from './stores/NoteStore';
 import { PageStore } from './stores/PageStore';
 import { DatabaseStore } from './stores/DatabaseStore';
+import { DemoStore } from './stores/DemoStore';
 import { registerPagesIpc, type PageStores } from './ipc/pages.ipc';
 import { LocalAiService } from './ai/LocalAiService';
 import { LocalAiHub } from './ai/LocalAiHub';
@@ -71,7 +73,10 @@ async function openVault(path: string): Promise<void> {
   next.watch((dates) => broadcast({ dates }));
   const previous = service;
   service = next;
-  stores = { habits: new HabitStore(next), tasks: new TaskStore(next.fs), audio: new AudioStore(next), horizons: new HorizonStore(next.fs), media: new MediaStore(next.fs), boards: new BoardStore(next.fs), planner: new PlannerStore(next.fs), notes: new NoteStore(next.fs), pages: new PageStore(next.fs), databases: new DatabaseStore(next.fs) };
+  const base = { habits: new HabitStore(next), tasks: new TaskStore(next.fs), audio: new AudioStore(next), horizons: new HorizonStore(next.fs), media: new MediaStore(next.fs), boards: new BoardStore(next.fs), planner: new PlannerStore(next.fs), notes: new NoteStore(next.fs), pages: new PageStore(next.fs), databases: new DatabaseStore(next.fs) };
+  stores = { ...base, demo: new DemoStore({ fs: next.fs, ...base }) };
+  // A new, empty vault starts with the demo, so there is something to explore. It never touches a vault with writing in it.
+  await stores.demo.seedIfNew();
   await stores.audio.syncTranscriptIndex();
   previous?.close();
   // Read the notes and pages once, shortly after the window is up, so opening the Notepad or Pages is quick.
@@ -119,6 +124,7 @@ function createWindow(): void {
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', (e) => e.preventDefault());
+  attachContextMenu(win.webContents);
 
   if (process.env.ELECTRON_RENDERER_URL) void win.loadURL(process.env.ELECTRON_RENDERER_URL);
   else void win.loadFile(RENDERER_FILE);

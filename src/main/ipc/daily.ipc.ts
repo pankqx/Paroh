@@ -18,6 +18,7 @@ import type { MediaStore } from '../stores/MediaStore';
 import type { NoteStore } from '../stores/NoteStore';
 import type { Note, NoteInput } from '../../shared/types/Note';
 import type { TaskStore } from '../stores/TaskStore';
+import type { DemoStore } from '../stores/DemoStore';
 
 export interface DailyStores {
   habits: HabitStore;
@@ -28,6 +29,7 @@ export interface DailyStores {
   boards: BoardStore;
   planner: PlannerStore;
   notes: NoteStore;
+  demo: DemoStore;
 }
 
 /** Habits, tasks, audio (feature-specifications.md §6–8) and Horizons (§10): the stores beside the entries. */
@@ -86,6 +88,14 @@ export function registerDailyIpc(stores: () => DailyStores, onNotesChanged: (sen
   ipcMain.handle(IPC.notesCreate, async (e, input?: NoteInput) => tell(e, await stores().notes.create(input ?? {})));
   ipcMain.handle(IPC.notesSave, async (e, note: Note) => tell(e, await stores().notes.save(note)));
   ipcMain.handle(IPC.notesRemove, async (e, id: string) => tell(e, await stores().notes.remove(String(id ?? ''))));
+  ipcMain.handle(IPC.notesFolders, () => stores().notes.folders());
+  ipcMain.handle(IPC.notesAddFolder, async (e, path: string) => tell(e, await stores().notes.addFolder(String(path ?? ''))));
+  ipcMain.handle(IPC.notesRenameFolder, async (e, from: string, to: string) => tell(e, await stores().notes.renameFolder(String(from ?? ''), String(to ?? ''))));
+  ipcMain.handle(IPC.notesRemoveFolder, async (e, path: string) => tell(e, await stores().notes.removeFolder(String(path ?? ''))));
+  ipcMain.handle(IPC.notesMove, async (e, id: string, folder: string) => tell(e, await stores().notes.move(String(id ?? ''), String(folder ?? ''))));
+  ipcMain.handle(IPC.demoStatus, () => stores().demo.status());
+  // Adding or removing the demo changes notes, so other windows reload their lists.
+  ipcMain.handle(IPC.demoSetOn, async (e, on: boolean) => tell(e, await stores().demo.setOn(Boolean(on))));
   ipcMain.handle(IPC.mediaSave, (_e, fileName: string, bytes: Uint8Array, owner?: unknown) => (owner == null ? stores().media.save(String(fileName ?? ''), bytes) : isMediaOwner(owner) ? stores().media.save(String(fileName ?? ''), bytes, owner) : err('That is not somewhere Paroh can keep a file.')));
   ipcMain.handle(IPC.mediaRead, (_e, path: string) => stores().media.read(String(path ?? '')));
   ipcMain.handle(IPC.audioBegin, () => stores().audio.begin());
@@ -94,6 +104,8 @@ export function registerDailyIpc(stores: () => DailyStores, onNotesChanged: (sen
   ipcMain.handle(IPC.audioList, () => stores().audio.list());
   ipcMain.handle(IPC.audioRead, (_e, id: string) => stores().audio.read(id));
   ipcMain.handle(IPC.audioRename, (_e, id: string, title: string) => stores().audio.rename(id, String(title ?? '')));
+  ipcMain.handle(IPC.audioRemove, (_e, id: string) => stores().audio.remove(String(id ?? '')));
+  ipcMain.handle(IPC.audioRestore, (_e, id: string) => stores().audio.restore(String(id ?? '')));
   ipcMain.handle(IPC.audioSetTranscript, async (_e, id: string, text: string) => {
     const clean = String(text ?? '');
     // Removing a transcript is always allowed; adding one only while transcription is switched on.

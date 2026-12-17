@@ -2,7 +2,7 @@ export type HabitFrequency = 'daily' | 'weekdays' | 'custom';
 export const HABIT_COLORS = ['ember', 'gold', 'sage', 'ocean', 'plum', 'rose'] as const;
 export type HabitColor = (typeof HABIT_COLORS)[number];
 
-/** Definitions live in `<vault>/.paroh/habits.json`; each day's completions live in that entry's `habits_snapshot`. */
+/** Definitions live in `<vault>/Habits.md` (older versions used `.paroh/habits.json`); each day's completions live in that entry's `habits_snapshot`. */
 export interface Habit {
   id: string;
   name: string;

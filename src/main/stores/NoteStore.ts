@@ -1,6 +1,6 @@
 import { Document, parse } from 'yaml';
 import { isNotFound, joinPath, type VaultFs } from '../../shared/fs/VaultFs';
-import { BLOCK_TYPES, cleanTags, newBlock, plainText, wordCount } from '../../shared/noteBlocks';
+import { BLOCK_TYPES, cleanFolder, cleanTags, inFolder, newBlock, parentFolder, plainText, wordCount } from '../../shared/noteBlocks';
 import { blocksToMarkdown, markdownToBlocks } from '../../shared/noteMarkdown';
 import { err, ok, type Result } from '../../shared/types/Result';
 import type { Block, Note, NoteAiSummary, NoteInput, NoteListItem, NoteVersion } from '../../shared/types/Note';
@@ -10,6 +10,8 @@ import { removeOwnedMedia } from './ownedMedia';
 
 const DIR = 'notes';
 const SIDE_DIR = '.paroh/notes';
+/** Folders that hold no note yet; folders with notes come from the notes themselves. */
+const FOLDERS_PATH = '.paroh/note-folders.json';
 const ID_RE = /^[a-z0-9-]{1,80}$/;
 const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/;
 
@@ -61,6 +63,7 @@ export class NoteStore {
         title: (input.title ?? '').trim(),
         blocks,
         tags: cleanTags(input.tags ?? []),
+        ...(cleanFolder(input.folder) ? { folder: cleanFolder(input.folder) } : {}),
         pinned: false,
         archived: false,
         createdAt: at,
@@ -82,10 +85,11 @@ export class NoteStore {
     if (problem) return Promise.resolve(err(problem));
     return this.queued(async () => {
       // Saving a note that was deleted elsewhere would bring it back without anyone asking.
+      let onDisk: Note;
       try {
-        await this.fs.stat(this.path(note.id));
+        onDisk = await this.readNote(note.id, false);
       } catch (e) {
-        if (isNotFound(e)) throw new Error('That note was deleted');
+        if (e instanceof Error && e.message === 'That note does not exist') throw new Error('That note was deleted');
         throw e;
       }
       const next: Note = {
@@ -93,6 +97,8 @@ export class NoteStore {
         schema_version: 1,
         title: note.title.trim(),
         tags: cleanTags(note.tags),
+        // The folder changes only through move and the folder actions, so an editor holding an older copy can't undo a move.
+        folder: onDisk.folder,
         history: note.history.slice(0, NOTE_LIMITS.history),
         updatedAt: this.now().toISOString(),
       };
@@ -109,6 +115,93 @@ export class NoteStore {
       await this.fs.remove(this.sidePath(id));
       await removeOwnedMedia(this.fs, { kind: 'note', id }, DIR, '.md');
     });
+  }
+
+  // ----- Folders -----
+
+  /** Every folder, sorted: the ones notes are filed in, their parents, and empty ones made in the app. */
+  async folders(): Promise<Result<string[]>> {
+    return attempt(async () => this.allFolders());
+  }
+
+  addFolder(path: string): Promise<Result<string[]>> {
+    const clean = cleanFolder(path);
+    if (!clean) return Promise.resolve(err('Give the folder a name'));
+    return this.queued(async () => {
+      const kept = await this.keptFolders();
+      if (!kept.includes(clean)) await this.writeFolders([...kept, clean]);
+      return this.allFolders();
+    });
+  }
+
+  /** Files a note in a folder (empty for the top level) without touching anything else in it. */
+  move(id: string, folder: string): Promise<Result<NoteListItem>> {
+    if (!ID_RE.test(id)) return Promise.resolve(err('That note does not exist'));
+    const clean = cleanFolder(folder);
+    return this.queued(async () => {
+      const note = await this.readNote(id, true);
+      const next: Note = { ...note, folder: clean || undefined };
+      await this.write(next);
+      return listItem(next);
+    });
+  }
+
+  /** Renames or moves a folder, and everything inside it, notes and folders alike. */
+  renameFolder(from: string, to: string): Promise<Result<string[]>> {
+    const a = cleanFolder(from);
+    const b = cleanFolder(to);
+    if (!a || !b) return Promise.resolve(err('Give the folder a name'));
+    if (inFolder(b, a) && a !== b) return Promise.resolve(err('A folder can’t go inside itself'));
+    return this.queued(async () => {
+      await this.refile((f) => (inFolder(f, a) ? b + f.slice(a.length) : f));
+      return this.allFolders();
+    });
+  }
+
+  /** Removes a folder. Nothing is deleted: its notes and folders move up into the folder it was in. */
+  removeFolder(path: string): Promise<Result<string[]>> {
+    const a = cleanFolder(path);
+    if (!a) return Promise.resolve(err('That folder does not exist'));
+    const up = parentFolder(a);
+    return this.queued(async () => {
+      await this.refile((f) => (inFolder(f, a) ? cleanFolder(`${up}/${f.slice(a.length + 1)}`) : f));
+      return this.allFolders();
+    });
+  }
+
+  /** Changes the folder of every note and kept folder by `change`. */
+  private async refile(change: (folder: string) => string): Promise<void> {
+    const names = (await this.fs.list(DIR).catch(() => [] as string[])).filter(isNoteFile);
+    for (const name of names) {
+      const id = name.slice(0, -3);
+      const note = await this.readNote(id, true).catch(() => null);
+      if (!note) continue;
+      const before = note.folder ?? '';
+      const after = change(before);
+      if (after !== before) await this.write({ ...note, folder: after || undefined });
+    }
+    const kept = await this.keptFolders();
+    await this.writeFolders(kept.map(change).filter(Boolean));
+  }
+
+  private async keptFolders(): Promise<string[]> {
+    const data = await readJsonFile<{ folders?: unknown }>(this.fs, FOLDERS_PATH, {});
+    return Array.isArray(data.folders) ? [...new Set(data.folders.map(cleanFolder).filter(Boolean))] : [];
+  }
+
+  private async writeFolders(folders: string[]): Promise<void> {
+    await writeJsonFile(this.fs, FOLDERS_PATH, { schema_version: 1, folders: [...new Set(folders)].sort() });
+  }
+
+  private async allFolders(): Promise<string[]> {
+    const all = new Set<string>();
+    const add = (f: string) => {
+      for (let p = f; p; p = parentFolder(p)) all.add(p);
+    };
+    (await this.keptFolders()).forEach(add);
+    const items = await this.cache.all(isNoteFile, async (name) => listItem(await this.readNote(name.slice(0, -3), false)));
+    items.forEach((n) => n.folder && add(n.folder));
+    return [...all].sort((x, y) => x.localeCompare(y, undefined, { sensitivity: 'base', numeric: true }));
   }
 
   private queue: Promise<unknown> = Promise.resolve();
@@ -180,6 +273,7 @@ export function serializeNote(note: Note): string {
     kind: 'note',
     title: note.title,
     tags: note.tags,
+    ...(note.folder ? { folder: note.folder } : {}),
     pinned: note.pinned,
     archived: note.archived,
     created: note.createdAt,
@@ -208,6 +302,7 @@ export function parseNote(id: string, text: string): Note {
     title: typeof data.title === 'string' ? data.title : '',
     blocks: blocks.length ? blocks : [newBlock('p')],
     tags: Array.isArray(data.tags) ? cleanTags(data.tags.filter((t): t is string => typeof t === 'string')) : [],
+    ...(cleanFolder(data.folder) ? { folder: cleanFolder(data.folder) } : {}),
     pinned: data.pinned === true,
     archived: data.archived === true,
     createdAt: when(data.created),
@@ -228,6 +323,7 @@ function listItem(note: Note): NoteListItem {
     title: note.title,
     text: plainText(note.blocks),
     tags: note.tags,
+    ...(note.folder ? { folder: note.folder } : {}),
     pinned: note.pinned,
     archived: note.archived,
     createdAt: note.createdAt,
@@ -262,6 +358,7 @@ function validate(note: Note): string | null {
   if (!ID_RE.test(note.id)) return 'That note does not exist';
   if (typeof note.title !== 'string' || note.title.length > NOTE_LIMITS.title) return `Keep the title under ${NOTE_LIMITS.title} characters`;
   if (!Array.isArray(note.tags) || note.tags.some((t) => typeof t !== 'string')) return 'Tags must be words';
+  if (note.folder !== undefined && (typeof note.folder !== 'string' || note.folder.length > 400)) return 'That folder name is too long';
   if (!Array.isArray(note.blocks) || !note.blocks.every(isBlock)) return 'The note has a line Paroh cannot read';
   if (note.blocks.length > NOTE_LIMITS.blocks) return 'That note is too long; split it into two';
   if (note.blocks.some((b) => b.text.length > NOTE_LIMITS.blockText)) return 'One line of that note is too long';

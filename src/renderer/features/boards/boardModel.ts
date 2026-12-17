@@ -90,7 +90,7 @@ export function createItem(type: Creatable, at: Point, opts: { today?: string; v
     case 'comment':
       return { ...centred(30, 30), type, text: '' };
     case 'timer':
-      return { ...centred(150, 64), type, seconds: 5 * 60 };
+      return { ...centred(210, 72), type, seconds: 5 * 60 };
   }
 }
 
@@ -543,6 +543,10 @@ export function addMindChild(items: BoardItem[], parentId: string, text = ''): {
   const node = mindNode({ x: 0, y: 0 }, text);
   node.x = side > 0 ? parent.x + parent.w + 90 : parent.x - 90 - node.w;
   node.y = sameSide.length ? Math.max(...sameSide.map((k) => k.y + k.h)) + 22 : Math.round(pc.y - node.h / 2);
+  // Never drop a new node on top of another one (a sub-node's branch can reach a neighbour's leaves): step down until it is clear.
+  const solid = items.filter((i) => i.type !== 'connector' && i.type !== 'frame');
+  const hits = () => solid.some((i) => node.x < i.x + i.w + 8 && node.x + node.w + 8 > i.x && node.y < i.y + i.h + 8 && node.y + node.h + 8 > i.y);
+  for (let n = 0; n < 60 && hits(); n++) node.y += 24;
   const link = createConnector({ id: parentId, x: pc.x, y: pc.y }, { id: node.id, x: node.x, y: node.y }, 'curve', 'none');
   return { items: settleConnectors([...items, node, link]), id: node.id };
 }
@@ -551,6 +555,68 @@ export function addMindChild(items: BoardItem[], parentId: string, text = ''): {
 export function addMindSibling(items: BoardItem[], id: string): { items: BoardItem[]; id: string } | null {
   const parent = mindParent(items, id);
   return addMindChild(items, parent ?? id);
+}
+
+/**
+ * Lays a whole mind map out again as a tidy tree around its main idea, which stays where it is.
+ * Each node sits centred beside its own branches, so a branch grown from any node never lands on another.
+ * Branches of the main idea keep the side they are on.
+ */
+export function tidyMind(items: BoardItem[], anyId: string): BoardItem[] {
+  const byId = new Map(items.map((i) => [i.id, i]));
+  let rootId = anyId;
+  const climbed = new Set<string>([anyId]);
+  for (let p = mindParent(items, rootId); p && !climbed.has(p); p = mindParent(items, rootId)) {
+    climbed.add(p);
+    rootId = p;
+  }
+  const root = byId.get(rootId);
+  if (!root || root.type !== 'shape' || !root.mind) return items;
+  const seen = new Set<string>([rootId]);
+  const kids = new Map<string, BoardItem[]>();
+  const kidsOf = (id: string): BoardItem[] => {
+    if (!kids.has(id)) {
+      const list = mindChildren(items, id).filter((k) => k.type === 'shape' && !seen.has(k.id));
+      list.forEach((k) => seen.add(k.id));
+      kids.set(id, list.sort((a, b) => a.y - b.y));
+    }
+    return kids.get(id)!;
+  };
+  const GAP_Y = 18;
+  const heights = new Map<string, number>();
+  const height = (id: string): number => {
+    if (!heights.has(id)) {
+      const ks = kidsOf(id);
+      const stack = ks.reduce((n, k) => n + height(k.id), 0) + GAP_Y * Math.max(0, ks.length - 1);
+      heights.set(id, Math.max(byId.get(id)!.h, stack));
+    }
+    return heights.get(id)!;
+  };
+  const moved = new Map<string, { x: number; y: number }>();
+  const place = (id: string, side: 1 | -1, edge: number, top: number) => {
+    const n = byId.get(id)!;
+    const x = side > 0 ? edge : edge - n.w;
+    moved.set(id, { x: Math.round(x), y: Math.round(top + (height(id) - n.h) / 2) });
+    const ks = kidsOf(id);
+    const stack = ks.reduce((t, k) => t + height(k.id), 0) + GAP_Y * Math.max(0, ks.length - 1);
+    let y = top + (height(id) - stack) / 2;
+    for (const k of ks) {
+      place(k.id, side, side > 0 ? x + n.w + 70 : x - 70, y);
+      y += height(k.id) + GAP_Y;
+    }
+  };
+  const rc = centre(root);
+  const first = kidsOf(rootId);
+  for (const side of [1, -1] as const) {
+    const branch = first.filter((k) => (centre(k).x >= rc.x ? 1 : -1) === side);
+    const total = branch.reduce((t, k) => t + height(k.id), 0) + GAP_Y * 1.5 * Math.max(0, branch.length - 1);
+    let y = rc.y - total / 2;
+    for (const k of branch) {
+      place(k.id, side, side > 0 ? root.x + root.w + 90 : root.x - 90, y);
+      y += height(k.id) + GAP_Y * 1.5;
+    }
+  }
+  return settleConnectors(items.map((i) => (moved.has(i.id) && !i.locked ? { ...i, ...moved.get(i.id)! } : i)));
 }
 
 /** A starter mind map around `at`: a root and four branches. */

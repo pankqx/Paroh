@@ -8,6 +8,8 @@ import type { SuggestionItem } from '../../editor/tiptap-extensions/SuggestionLi
 export interface SlashContext {
   newDatabase: () => Promise<{ id: string } | null>;
   newSubPage: () => Promise<{ id: string; title: string } | null>;
+  /** Opens a page made by newSubPage once its card is on this page. */
+  openSubPage: (id: string) => void;
   databases: () => { id: string; title: string }[];
   boards: () => { id: string; title: string }[];
   notes: () => { id: string; title: string }[];
@@ -79,7 +81,9 @@ async function newDatabase(e: Editor, r: Range, ctx: SlashContext) {
 async function newSubPage(e: Editor, r: Range, ctx: SlashContext) {
   clear(e, r).run();
   const page = await ctx.newSubPage();
-  if (page) e.chain().focus().insertPageLink(page.id, page.title).run();
+  if (!page) return;
+  e.chain().focus().insertPageLink(page.id, page.title).run();
+  ctx.openSubPage(page.id);
 }
 
 /** Things that only exist once you have them: databases to link, boards and notes to embed. */
@@ -105,7 +109,7 @@ export function slashItems(ctx: SlashContext, query: string): SlashItem[] {
 export const PageSlash = Extension.create<{ context: () => SlashContext }>({
   name: 'pageSlash',
   addOptions() {
-    return { context: () => ({ newDatabase: async () => null, newSubPage: async () => null, databases: () => [], boards: () => [], notes: () => [], pickImage: () => {}, openCamera: () => {} }) };
+    return { context: () => ({ newDatabase: async () => null, newSubPage: async () => null, openSubPage: () => {}, databases: () => [], boards: () => [], notes: () => [], pickImage: () => {}, openCamera: () => {} }) };
   },
   addProseMirrorPlugins() {
     const { context } = this.options;

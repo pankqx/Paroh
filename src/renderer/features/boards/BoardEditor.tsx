@@ -45,6 +45,7 @@ import { BoardSelectionBar } from './BoardSelectionBar';
 import {
   addMindChild,
   addMindSibling,
+  tidyMind,
   alignItems,
   connectorEnds,
   connectorPath,
@@ -385,7 +386,7 @@ export function BoardEditor({ initial, today, onBack }: Props) {
       if (e.button === 0) goSlide(present + 1);
       return;
     }
-    if (editing) setEditing(null);
+    if (editing) stopEditing(editing);
     setExportMenu(false);
     pointers.current.set(e.pointerId, screenPoint(e));
     stage.current!.setPointerCapture(e.pointerId);
@@ -585,7 +586,13 @@ export function BoardEditor({ initial, today, onBack }: Props) {
 
   function onDoubleClick(e: React.MouseEvent) {
     if (present !== null) return;
-    const target = (e.target as HTMLElement).closest<HTMLElement>('[data-id]');
+    // The stage captures the pointer while you press, so the event's own target is often the stage itself.
+    // Ask what is really under the pointer, or a double-click on a note would read as one on empty paper.
+    const under = (document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null) ?? (e.target as HTMLElement);
+    // A double-click inside something being written in, or on a bar, selects words; it never adds things.
+    if (under.closest('input, textarea, select, button, [contenteditable], [role="toolbar"], .board-text-edit, .widget-edit, .bt-edit, .comment-pop, .checklist-entries')) return;
+    if (editing) return;
+    const target = under.closest<HTMLElement>('[data-id]');
     if (target) {
       const item = items.find((i) => i.id === target.dataset.id);
       if (item && EDITABLE.has(item.type) && !item.locked) {
@@ -594,8 +601,9 @@ export function BoardEditor({ initial, today, onBack }: Props) {
       }
       return;
     }
-    // Double-click on empty paper drops a note, the quickest way to get a thought down.
-    add(createItem('sticky', worldPoint(e), { variant: paper }), true);
+    // Double-click on empty paper starts a line of text right there. Notes come from the toolbar (N).
+    const text = createItem('text', worldPoint(e));
+    add(text.type === 'text' ? { ...text, color: ink } : text, true);
   }
 
   // Wheel pans; pinch or Ctrl+wheel zooms around the pointer.
@@ -635,13 +643,36 @@ export function BoardEditor({ initial, today, onBack }: Props) {
   const patchSelected = (change: (item: BoardItem) => BoardItem) => commit(itemsRef.current.map((i) => (selected.has(i.id) ? change(i) : i)));
   const setLocked = (on: boolean) => commit(itemsRef.current.map((i) => (selected.has(i.id) ? { ...i, locked: on || undefined } : i)));
   const setGrouped = useCallback((on: boolean) => commit(on ? groupItems(itemsRef.current, selected) : ungroupItems(itemsRef.current, selected)), [selected, commit]);
+  // Leaving a text box empty takes it away again, so a stray double-click leaves nothing behind.
+  const stopEditing = useCallback(
+    (id: string) => {
+      setEditing(null);
+      const it = itemsRef.current.find((i) => i.id === id);
+      if (it && it.type === 'text' && !it.text.trim()) {
+        commit(itemsRef.current.filter((i) => i.id !== id));
+        setSelected(new Set());
+      }
+    },
+    [commit],
+  );
+  /** Grows a mind map from one node: a branch below it, or a sibling beside it. Used while typing in the node. */
+  const growMindFrom = useCallback(
+    (id: string, sibling: boolean) => {
+      const r = sibling ? addMindSibling(itemsRef.current, id) : addMindChild(itemsRef.current, id);
+      if (!r) return;
+      commit(tidyMind(r.items, r.id));
+      setSelected(new Set([r.id]));
+      setEditing(r.id);
+    },
+    [commit],
+  );
   const growMind = useCallback(
     (sibling: boolean) => {
       const one = selection.length === 1 ? selection[0] : null;
       if (!one || one.type !== 'shape' || !one.mind) return false;
       const r = sibling ? addMindSibling(itemsRef.current, one.id) : addMindChild(itemsRef.current, one.id);
       if (!r) return false;
-      commit(r.items);
+      commit(tidyMind(r.items, r.id));
       setSelected(new Set([r.id]));
       setEditing(r.id);
       return true;
@@ -916,7 +947,8 @@ export function BoardEditor({ initial, today, onBack }: Props) {
                     if (editing !== item.id) commit(items.map((i) => (i.id === item.id ? next : i)));
                     else setItems((cur) => cur.map((i) => (i.id === item.id ? next : i)));
                   }}
-                  onStopEdit={() => setEditing(null)}
+                  onStopEdit={() => stopEditing(item.id)}
+                  onMindKey={item.type === 'shape' && item.mind ? (sibling) => growMindFrom(item.id, sibling) : undefined}
                 />
               ))}
               {drag?.kind === 'pen' && (
@@ -983,7 +1015,7 @@ export function BoardEditor({ initial, today, onBack }: Props) {
                 ))}
               {tool === 'connector' && <span className="board-opt-hint">Drag from one thing to another</span>}
               {tool === 'ai-mind' && <span className="board-opt-hint">Click where the map should go, then type the idea. A local model suggests the branches.</span>}
-              {tool === 'mind' && <span className="board-opt-hint">Click to place the main idea. Then Tab adds a branch, Shift+Enter a sibling.</span>}
+              {tool === 'mind' && <span className="board-opt-hint">Click to place the main idea. While typing in a node, Tab adds a branch and Enter a sibling.</span>}
               {tool === 'vote' && <span className="board-opt-hint">Click a note or shape to vote. Shift-click or right-click takes a vote away.</span>}
             </div>
           )}
@@ -1000,6 +1032,7 @@ export function BoardEditor({ initial, today, onBack }: Props) {
               onLock={setLocked}
               onDuplicate={duplicateSelected}
               onDelete={removeSelected}
+              onGrow={(sibling) => growMind(sibling)}
             />
           )}
 

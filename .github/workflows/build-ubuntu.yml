@@ -67,3 +67,30 @@ jobs:
           timeout 15s xvfb-run -a /opt/Paroh/paroh --no-sandbox --disable-gpu || status=$?
           # 124 means timeout stopped it: it was still running, so it started fine.
           if [ "$status" != "124" ]; then echo "Paroh exited early with status $status"; exit 1; fi
+
+  # The Snap Store build. Built and then installed on a real Ubuntu with snapd, and started headless.
+  build-snap:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build:snap
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paroh-snap
+          path: dist/*.snap
+      - name: Install the snap (unsigned, so --dangerous) with its runtime snaps
+        run: |
+          sudo snap install --dangerous ./dist/*.snap
+          snap connections paroh
+      - name: Paroh starts from the snap and keeps running for 20 seconds (headless)
+        run: |
+          sudo apt-get install -y xvfb xauth
+          status=0
+          timeout 20s xvfb-run -a snap run paroh --disable-gpu || status=$?
+          if [ "$status" != "124" ]; then echo "Paroh exited early with status $status"; exit 1; fi
+

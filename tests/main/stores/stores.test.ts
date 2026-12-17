@@ -34,7 +34,9 @@ describe('HabitStore', () => {
     const a = value(await store().create({ name: 'Morning pages', frequency: 'daily' }));
     const b = value(await store().create({ name: 'Morning pages', frequency: 'weekdays' }));
     expect([a.id, b.id]).toEqual(['morning-pages', 'morning-pages-2']);
-    expect(JSON.parse(await readFile(join(root, '.paroh', 'habits.json'), 'utf8')).habits).toHaveLength(2);
+    const md = await readFile(join(root, 'Habits.md'), 'utf8');
+    expect(md).toContain('- Morning pages 🆔 morning-pages\n    - repeats: every day');
+    expect(md).toContain('- Morning pages 🆔 morning-pages-2\n    - repeats: weekdays');
   });
 
   it('records today’s completion in today’s entry frontmatter, and toggles back off', async () => {
@@ -68,7 +70,17 @@ describe('HabitStore', () => {
     expect((await store().create({ name: 'X', frequency: 'custom', customDays: [] })).ok).toBe(false);
   });
 
-  it('refuses to overwrite a habits file it cannot read', async () => {
+  it('moves habits out of the old hidden JSON file once, keeping a copy', async () => {
+    const { mkdir } = await import('node:fs/promises');
+    await mkdir(join(root, '.paroh'), { recursive: true });
+    await writeFile(join(root, '.paroh', 'habits.json'), JSON.stringify({ schema_version: 1, habits: [{ id: 'read', name: 'Read', frequency: 'custom', customDays: [1, 3], createdAt: '2026-09-01', archived: false, color: 'sage' }] }));
+    expect(value(await store().list())).toEqual([{ id: 'read', name: 'Read', frequency: 'custom', customDays: [1, 3], createdAt: '2026-09-01', archived: false, color: 'sage' }]);
+    expect(await readFile(join(root, 'Habits.md'), 'utf8')).toContain('    - repeats: on Mon, Wed');
+    expect(await readFile(join(root, '.paroh', 'habits.json.migrated'), 'utf8')).toContain('"read"');
+    expect(value(await store().list())).toHaveLength(1);
+  });
+
+  it('refuses to overwrite an old habits file it cannot read', async () => {
     await service.save({ schema_version: 1, date: today, title: '', tags: [], visibility: 'private', body: '' });
     await writeFile(join(root, '.paroh', 'habits.json'), '{ not json');
     expect((await store().create({ name: 'Y', frequency: 'daily' })).ok).toBe(false);
@@ -78,6 +90,22 @@ describe('HabitStore', () => {
 
 describe('TaskStore', () => {
   const store = () => new TaskStore(service.fs, () => today);
+
+  it('keeps tasks as a readable checklist and moves the old JSON file over once', async () => {
+    const { mkdir } = await import('node:fs/promises');
+    await mkdir(join(root, '.paroh'), { recursive: true });
+    const old = { id: 'a1', text: 'Call the bank', createdDate: '2026-09-28', dueDate: '2026-10-03', done: false, recurring: 'weekly', priority: 'high', notes: 'Ask about the fee\nand the card', comments: [{ id: 'c1', text: 'Called', at: '2026-10-01T09:00:00.000Z' }] };
+    await writeFile(join(root, '.paroh', 'tasks.json'), JSON.stringify({ schema_version: 1, tasks: [old] }));
+    expect(value(await store().list())).toEqual([old]);
+    const md = await readFile(join(root, 'Tasks.md'), 'utf8');
+    expect(md).toContain('- [ ] Call the bank ⏫ 🔁 every week ➕ 2026-09-28 📅 2026-10-03 🆔 a1');
+    // A task typed by hand in another editor shows up, and gets an id when Paroh next saves.
+    await writeFile(join(root, 'Tasks.md'), `${md}- [ ] Buy milk 📅 2026-10-02\n`);
+    const list = value(await store().list());
+    expect(list[1]).toMatchObject({ text: 'Buy milk', dueDate: '2026-10-02', done: false });
+    value(await store().toggle(list[1].id));
+    expect(await readFile(join(root, 'Tasks.md'), 'utf8')).toMatch(/- \[x\] Buy milk ➕ 2026-10-02 📅 2026-10-02 ✅ 2026-10-02 🆔 md-/);
+  });
 
   it('creates, completes and reopens a task', async () => {
     const t = value(await store().create({ text: 'Call mom', dueDate: today }));
@@ -194,6 +222,25 @@ describe('AudioStore', () => {
     value(await s.setTranscript(id, ''));
     expect(value(await s.list())[0].transcript).toBeUndefined();
     expect(value(await service.search('lighthouse'))).toEqual([]);
+  });
+
+  it('deletes a recording to the trash, off its day and out of search, and brings it back', async () => {
+    const s = store();
+    const { id } = value(await s.begin());
+    await s.append(id, new Uint8Array([4, 5]));
+    await s.finish(id, 2);
+    value(await s.rename(id, 'Harbour walk'));
+    value(await s.setTranscript(id, 'boats in the harbour'));
+    value(await s.remove(id));
+    expect(value(await s.list())).toEqual([]);
+    expect(value(await service.load('2026-10-02'))?.audio ?? []).toEqual([]);
+    expect(value(await service.search('harbour'))).toEqual([]);
+    const back = value(await s.restore(id));
+    expect(back).toMatchObject({ title: 'Harbour walk', transcript: 'boats in the harbour' });
+    expect([...value(await s.read(id))]).toEqual([4, 5]);
+    expect(value(await service.load('2026-10-02'))?.audio).toEqual([`audio/${id}.webm`]);
+    expect(value(await service.search('harbour')).map((h) => h.date)).toEqual(['2026-10-02']);
+    expect((await s.remove('../../etc/passwd')).ok).toBe(false);
   });
 
   it('re-indexes transcripts from audio.json when a vault opens', async () => {

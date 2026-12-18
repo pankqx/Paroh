@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { Entry } from '../../../shared/types/Entry';
 import { markdownToPlainText } from '../../../shared/plainText';
 import { MOOD_EMOJI } from '../../components/MoodSelector';
@@ -13,10 +13,12 @@ interface Props {
   today: string;
   onOpenEntry: (date: string) => void;
   onOpenRange: (from: string, to: string) => void;
+  /** The Month / Life stories switch, shown in the page head when the page sits inside Look back. */
+  switcher?: ReactNode;
 }
 
 /** A month of entries reflected back, computed entirely from what was already written (feature-specifications.md §11). */
-export function ChaptersPage({ today, onOpenEntry, onOpenRange }: Props) {
+export function ChaptersPage({ today, onOpenEntry, onOpenRange, switcher }: Props) {
   const [month, setMonth] = useState(today.slice(0, 7));
   const [loaded, setLoaded] = useState<{ month: string; entries: Entry[]; error: string | null } | null>(null);
   const [version, setVersion] = useState(0);
@@ -53,10 +55,11 @@ export function ChaptersPage({ today, onOpenEntry, onOpenRange }: Props) {
     <div className="page chapters">
       <div className="page-head">
         <div>
-          <div className="page-kicker">Chapter</div>
+          <div className="page-kicker">{switcher ? 'Look back · this month' : 'Chapter'}</div>
           <h1 className="page-title chapter-title">{formatMonth(month)}</h1>
         </div>
         <div className="page-head-actions">
+          {switcher}
           <button className="btn" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Previous month" title="←">
             <ChevronLeft size={16} aria-hidden="true" /> {formatMonth(shiftMonth(month, -1))}
           </button>

@@ -2,12 +2,14 @@ import { Mic, Square, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { formatDuration, useRecorder } from '../../app/RecorderContext';
 import { AudioPlayer } from '../../components/AudioPlayer';
+import { groupByDay } from '../../domain/audioDays';
 import { formatLongDate } from '../../domain/dates';
 import { useAiFeature, useSpeechModel } from '../../hooks/useAiStatus';
 import { useAudioLogs } from '../../hooks/useAudioLogs';
 import { TranscriptBlock } from './TranscriptBlock';
 
-export function AudioLogsPage({ onOpenEntry }: { onOpenEntry: (date: string) => void }) {
+/** Voice recordings, grouped by the day they were made, with one Record button at the top. */
+export function AudioLogsPage({ today, onOpenEntry }: { today: string; onOpenEntry: (date: string) => void }) {
   const { logs, error, rename, remove, restore, reload } = useAudioLogs();
   const transcriptionOn = useAiFeature('transcription') === true;
   const model = useSpeechModel();
@@ -24,11 +26,17 @@ export function AudioLogsPage({ onOpenEntry }: { onOpenEntry: (date: string) => 
   }
 
   return (
-    <div className="page">
+    <div className="page audio-page">
       <div className="page-head">
-        <h1 className="page-title">Audio Logs</h1>
+        <div>
+          <h1 className="page-title">Audio logs</h1>
+          {logs.length > 0 && (
+            <span className="micro muted">
+              {logs.length} {logs.length === 1 ? 'recording' : 'recordings'}
+            </span>
+          )}
+        </div>
         <div className="page-head-actions">
-          {window.paroh.platform === 'desktop' && <span className="micro muted">Ctrl/Cmd+Shift+R records from anywhere</span>}
           <button className={`btn ${recording ? 'btn-accent' : 'btn-record'}`} onClick={toggle}>
             {recording ? <Square size={13} fill="currentColor" aria-hidden="true" /> : <Mic size={15} aria-hidden="true" />}
             {recording ? `Stop (${formatDuration(seconds)})` : 'Record'}
@@ -38,9 +46,7 @@ export function AudioLogsPage({ onOpenEntry }: { onOpenEntry: (date: string) => 
       {error && <div className="banner-error">{error}</div>}
       {deleted && (
         <div className="audio-undo" role="status">
-          <span>
-            Deleted “{deleted.title}”. It’s kept in your vault under .paroh/trash/audio until you empty it.
-          </span>
+          <span>Deleted “{deleted.title}”. It’s kept in your vault under .paroh/trash/audio until you empty it.</span>
           <button
             className="btn btn-small"
             onClick={() => {
@@ -52,56 +58,68 @@ export function AudioLogsPage({ onOpenEntry }: { onOpenEntry: (date: string) => 
           </button>
         </div>
       )}
-      {logs.length === 0 && <p className="muted">No recordings yet. Press Record and just talk; it’s saved as you go.</p>}
-      <ul className="results">
-        {logs.map((log) => (
-          <li key={log.id} className="card audio-page-row">
-            <div className="audio-page-head">
-              {editing?.id === log.id ? (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void rename(log.id, editing.title).then(() => setEditing(null));
-                  }}
-                >
-                  <input className="filter-input" autoFocus aria-label="Recording name" value={editing.title} onChange={(e) => setEditing({ id: log.id, title: e.target.value })} onBlur={() => setEditing(null)} />
-                </form>
-              ) : (
-                <button className="audio-title link-plain" title="Rename" onClick={() => setEditing({ id: log.id, title: log.title })}>
-                  {log.title}
-                </button>
-              )}
-              <span className="micro muted">
-                {formatDuration(log.durationSeconds)}
-                {log.linkedEntryDate && (
-                  <>
-                    {' · '}
-                    <button className="link-btn" onClick={() => onOpenEntry(log.linkedEntryDate!)}>
-                      {formatLongDate(log.linkedEntryDate)}
+      {logs.length === 0 && (
+        <div className="audio-empty">
+          <p>No recordings yet. Press Record and just talk; it’s saved as you go.</p>
+          {window.paroh.platform === 'desktop' && <p className="micro muted">Ctrl/Cmd+Shift+R records from anywhere in Paroh.</p>}
+        </div>
+      )}
+      {groupByDay(logs, today).map((day) => (
+        <section key={day.date} className="audio-day" aria-labelledby={`audio-day-${day.date}`}>
+          <h2 className="audio-day-title" id={`audio-day-${day.date}`}>
+            {day.label}
+          </h2>
+          <ul className="results">
+            {day.logs.map((log) => (
+              <li key={log.id} className="card audio-page-row">
+                <div className="audio-page-head">
+                  {editing?.id === log.id ? (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void rename(log.id, editing.title).then(() => setEditing(null));
+                      }}
+                    >
+                      <input className="filter-input" autoFocus aria-label="Recording name" value={editing.title} onChange={(e) => setEditing({ id: log.id, title: e.target.value })} onBlur={() => setEditing(null)} />
+                    </form>
+                  ) : (
+                    <button className="audio-title link-plain" title="Rename" onClick={() => setEditing({ id: log.id, title: log.title })}>
+                      {log.title}
                     </button>
-                  </>
-                )}
-              </span>
-              {confirming === log.id ? (
-                <span className="audio-confirm">
-                  <button className="btn btn-small btn-danger" autoFocus onClick={() => void del(log.id, log.title)}>
-                    Delete
-                  </button>
-                  <button className="btn btn-small btn-ghost" onClick={() => setConfirming(null)}>
-                    Keep
-                  </button>
-                </span>
-              ) : (
-                <button className="icon-btn small audio-delete" aria-label={`Delete ${log.title}`} title="Delete recording" onClick={() => setConfirming(log.id)}>
-                  <Trash2 size={15} aria-hidden="true" />
-                </button>
-              )}
-            </div>
-            <AudioPlayer log={log} />
-            <TranscriptBlock log={log} canTranscribe={canTranscribe} onSaved={() => void reload()} />
-          </li>
-        ))}
-      </ul>
+                  )}
+                  <span className="micro muted">
+                    {formatDuration(log.durationSeconds)}
+                    {log.linkedEntryDate && (
+                      <>
+                        {' · '}
+                        <button className="link-btn" onClick={() => onOpenEntry(log.linkedEntryDate!)}>
+                          {formatLongDate(log.linkedEntryDate)}
+                        </button>
+                      </>
+                    )}
+                  </span>
+                  {confirming === log.id ? (
+                    <span className="audio-confirm">
+                      <button className="btn btn-small btn-danger" autoFocus onClick={() => void del(log.id, log.title)}>
+                        Delete
+                      </button>
+                      <button className="btn btn-small btn-ghost" onClick={() => setConfirming(null)}>
+                        Keep
+                      </button>
+                    </span>
+                  ) : (
+                    <button className="icon-btn small audio-delete" aria-label={`Delete ${log.title}`} title="Delete recording" onClick={() => setConfirming(log.id)}>
+                      <Trash2 size={15} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+                <AudioPlayer log={log} />
+                <TranscriptBlock log={log} canTranscribe={canTranscribe} onSaved={() => void reload()} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }

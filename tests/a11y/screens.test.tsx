@@ -27,6 +27,7 @@ import { TodoPage } from '../../src/renderer/features/todo/TodoPage';
 import { AudioLogsPage } from '../../src/renderer/features/audio-logs/AudioLogsPage';
 import { ChaptersPage } from '../../src/renderer/features/chapters/ChaptersPage';
 import { HorizonsPage } from '../../src/renderer/features/horizons/HorizonsPage';
+import { LookBackSwitch } from '../../src/renderer/features/lookback/LookBackSwitch';
 import { LifeStoryEditor } from '../../src/renderer/features/horizons/LifeStoryEditor';
 import type { LifeStory } from '../../src/shared/types/LifeStory';
 import { SettingsPage } from '../../src/renderer/features/settings/SettingsPage';
@@ -425,8 +426,11 @@ describe('accessibility (axe-core)', () => {
   it('Habits, To-Do and Audio Logs pages have no violations', async () => {
     const noop = () => {};
     expect(await violations(<HabitsPage today="2026-10-02" />)).toEqual([]);
+    // A habit opened for its details, and the form for a new habit.
+    expect(await violations(<HabitsPage today="2026-10-02" />, 'main', (host) => host.querySelector<HTMLButtonElement>('.habit-more')!.click(), '.habit-details')).toEqual([]);
+    expect(await violations(<HabitsPage today="2026-10-02" />, 'main', (host) => [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('New habit'))!.click(), '.habit-form')).toEqual([]);
     expect(await violations(<TodoPage today="2026-10-02" />)).toEqual([]);
-    expect(await violations(<AudioLogsPage onOpenEntry={noop} />)).toEqual([]);
+    expect(await violations(<AudioLogsPage today="2026-10-02" onOpenEntry={noop} />)).toEqual([]);
   });
 
   it('Healing Prompts page has no violations', async () => {
@@ -437,6 +441,12 @@ describe('accessibility (axe-core)', () => {
   it('Chapters page has no violations', async () => {
     const noop = () => {};
     expect(await violations(<ChaptersPage today="2026-10-02" onOpenEntry={noop} onOpenRange={noop} />)).toEqual([]);
+  });
+
+  it('Look back, with its Month and Life stories switch, has no violations', async () => {
+    const noop = () => {};
+    expect(await violations(<ChaptersPage today="2026-10-02" onOpenEntry={noop} onOpenRange={noop} switcher={<LookBackSwitch value="chapters" onChange={noop} />} />)).toEqual([]);
+    expect(await violations(<HorizonsPage today="2026-10-02" entries={entries} onOpenEntry={noop} switcher={<LookBackSwitch value="horizons" onChange={noop} />} />)).toEqual([]);
   });
 
   it('Horizons timeline, list and story editor have no violations', async () => {
@@ -458,7 +468,7 @@ describe('accessibility (axe-core)', () => {
     aiFeatures = { 'editors-note': true, transcription: true };
     expect(await violations(<SettingsPage onVaultChanged={noop} />)).toEqual([]);
     expect(await violations(<ChaptersPage today="2026-10-02" onOpenEntry={noop} onOpenRange={noop} />)).toEqual([]);
-    expect(await violations(<AudioLogsPage onOpenEntry={noop} />)).toEqual([]);
+    expect(await violations(<AudioLogsPage today="2026-10-02" onOpenEntry={noop} />)).toEqual([]);
   });
 
   it('the gear panel has no violations in each kind of room, with its features off and on', async () => {
@@ -484,7 +494,7 @@ describe('accessibility (axe-core)', () => {
     try {
       expect(await violations(<SettingsPage onVaultChanged={noop} />)).toEqual([]);
       expect(await violations(<OnboardingPage onDone={noop} />, 'div')).toEqual([]);
-      expect(await violations(<AudioLogsPage onOpenEntry={noop} />)).toEqual([]);
+      expect(await violations(<AudioLogsPage today="2026-10-02" onOpenEntry={noop} />)).toEqual([]);
       expect(await violations(<Sidebar view={{ name: 'canvas' }} today="2026-10-02" vaultPath="Documents/Paroh" onNavigate={noop} onChooseVault={noop} />)).toEqual([]);
     } finally {
       api.platform = 'desktop';

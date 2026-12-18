@@ -10,6 +10,7 @@ import { EditorPage } from '../features/editor/EditorPage';
 import { ChaptersPage } from '../features/chapters/ChaptersPage';
 import { HabitsPage } from '../features/habits/HabitsPage';
 import { HorizonsPage } from '../features/horizons/HorizonsPage';
+import { LookBackSwitch } from '../features/lookback/LookBackSwitch';
 import { OnboardingPage } from '../features/onboarding/OnboardingPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { HealingPromptsPage } from '../features/healing/HealingPromptsPage';
@@ -227,8 +228,8 @@ export function App() {
                       </>
                     )}
                     {view.name === 'prompts' && <HealingPromptsPage today={today} entryDates={entries.map((e) => e.date)} onOpenEntry={openEntry} onChanged={refreshList} />}
-                    {view.name === 'chapters' && <ChaptersPage today={today} onOpenEntry={openEntry} onOpenRange={(from, to) => navigate({ name: 'entries', query: '', from, to })} />}
-                    {view.name === 'horizons' && <HorizonsPage today={today} entries={entries} onOpenEntry={openEntry} />}
+                    {view.name === 'chapters' && <ChaptersPage today={today} onOpenEntry={openEntry} onOpenRange={(from, to) => navigate({ name: 'entries', query: '', from, to })} switcher={<LookBackSwitch value="chapters" onChange={(name) => navigate({ name })} />} />}
+                    {view.name === 'horizons' && <HorizonsPage today={today} entries={entries} onOpenEntry={openEntry} switcher={<LookBackSwitch value="horizons" onChange={(name) => navigate({ name })} />} />}
                     {view.name === 'settings' && (
                       <>
                         <SettingsPage onVaultChanged={refreshList} />
@@ -249,7 +250,7 @@ export function App() {
                       />
                     )}
                     {view.name === 'planner' && <PlannerPage today={today} entries={entries} onOpenEntry={openEntry} />}
-                    {view.name === 'audio' && <AudioLogsPage onOpenEntry={openEntry} />}
+                    {view.name === 'audio' && <AudioLogsPage today={today} onOpenEntry={openEntry} />}
                     {view.name === 'timeline' && <TimelinePage today={today} entries={entries} onOpenEntry={openEntry} />}
                     {view.name === 'calendar' && <CalendarPage today={today} entries={entries} onOpenEntry={openEntry} />}
                     {view.name === 'entries' && <AllEntriesPage key={`${view.from ?? ''}:${view.to ?? ''}`} query={view.query} initialFrom={view.from} initialTo={view.to} onQuery={(query) => setView({ ...view, query })} onOpenEntry={openEntry} />}

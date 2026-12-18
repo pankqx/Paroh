@@ -66,3 +66,17 @@ export function keptRate(habit: Habit, done: Set<string>, today: string, days = 
   }
   return scheduled ? kept / scheduled : 0;
 }
+
+export type DayState = 'done' | 'missed' | 'off' | 'open';
+
+/**
+ * The last `days` days, oldest first, for the small row of dots on each habit.
+ * Today is `open` until it is ticked, because the day isn't over yet.
+ */
+export function recentDays(habit: Habit, done: Set<string>, today: string, days = 14): { date: string; state: DayState }[] {
+  return Array.from({ length: days }, (_, i) => {
+    const date = addDays(today, i - days + 1);
+    const state: DayState = done.has(date) ? 'done' : date === today ? 'open' : isScheduled(habit, date) && date >= habit.createdAt ? 'missed' : 'off';
+    return { date, state };
+  });
+}

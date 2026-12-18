@@ -9,7 +9,7 @@ const TILES: { id: ToolId; note: string }[] = [
   { id: 'journal', note: 'Calendar and every entry' },
   { id: 'habits', note: 'Small things, every day' },
   { id: 'audio', note: 'Voice notes, transcribed here' },
-  { id: 'lookback', note: 'Chapters and horizons' },
+  { id: 'lookback', note: 'Your month and life stories' },
   { id: 'notepad', note: 'Quick notes and pages, in folders and tags' },
   { id: 'boards', note: 'Map ideas out' },
   { id: 'planner', note: 'Months and years' },

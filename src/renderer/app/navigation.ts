@@ -24,7 +24,7 @@ export interface Tool {
   open: (today: string) => View;
 }
 
-/** A tab inside a tool that groups more than one page (Today, Journal, Look back). */
+/** A tab inside a tool that groups more than one page (Today, Journal). Look back switches inside its own page head. */
 export interface Section {
   label: string;
   open: (today: string) => View;
@@ -57,10 +57,6 @@ export const SECTIONS: Partial<Record<ToolId, Section[]>> = {
     { label: 'Timeline', open: () => ({ name: 'timeline' }), matches: (v) => v.name === 'timeline' },
     { label: 'Calendar', open: () => ({ name: 'calendar' }), matches: (v) => v.name === 'calendar' },
     { label: 'All entries', open: () => ({ name: 'entries', query: '' }), matches: (v) => v.name === 'entries' },
-  ],
-  lookback: [
-    { label: 'Chapters', open: () => ({ name: 'chapters' }), matches: (v) => v.name === 'chapters' },
-    { label: 'Horizons', open: () => ({ name: 'horizons' }), matches: (v) => v.name === 'horizons' },
   ],
 };
 

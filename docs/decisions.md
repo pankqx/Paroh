@@ -225,3 +225,7 @@ The Notepad and Pages are one section, Notes, with one list on the left. Quick n
 ## The journal reads as a story (December 2026)
 
 After StoryPad, which the owner used and liked, the Journal opens on a Timeline instead of the calendar: entries newest first, grouped by month, with an "On this day" row for the same date in earlier years. On 28 February in a year without a 29th, entries from 29 February show too, so they never go missing. The calendar stays one tab away. Blank entries offer a handful of templates; each is plain Markdown headings, so an entry made from one is an ordinary file, and nothing about the template is stored.
+
+## Habits, audio logs and Look back, simpler (December 2026)
+
+The owner asked for a simple habit tracker, audio logs and look-back. Habits became a list of quiet rows: tick, name, two weeks of dots and the streak. The rings, the per-habit stat grid and the half-year heatmap were too much on one screen, so the numbers and squares moved behind a **Details** button on each habit, and the add form behind **New habit** (it shows straight away when there are no habits). Audio logs are grouped by the day they were recorded, and the shortcut hint moved to the empty state. Chapters and Horizons were two tabs that read like two features; they are now one **Look back** with a Month / Life stories switch in the page head. The views keep their names (`chapters`, `horizons`) so links, Ctrl K and old shortcuts still work, and nothing in the vault changed.

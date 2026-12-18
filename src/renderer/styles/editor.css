@@ -232,8 +232,8 @@
 .speak-btn { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; margin-right: 4px; border: 0; border-radius: 11px; background: var(--accent); color: var(--on-accent); font: 600 13px/1 var(--font-sans); flex-shrink: 0; transition: background-color var(--dur-fast), transform var(--dur-fast) var(--ease-out); }
 .speak-btn:hover { background: var(--accent-hover); }
 .speak-btn:active { transform: scale(0.96); }
-.speak-btn.listening { background: #c8452f; color: #fff; }
-.speak-btn.listening.hearing { box-shadow: 0 0 0 4px color-mix(in srgb, #c8452f 25%, transparent); }
+.speak-btn.listening { background: var(--danger); color: var(--surface); }
+.speak-btn.listening.hearing { box-shadow: 0 0 0 4px var(--danger-soft); }
 .listening-bar { display: flex; align-items: center; gap: var(--space-3); margin: calc(var(--space-6) * -0.5) 0 var(--space-5); padding: 8px 10px 8px 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); }
 .listening-dots { display: inline-flex; align-items: center; gap: 2px; height: 20px; }
 .listening-dots span { width: 3px; height: 100%; border-radius: 2px; background: var(--accent); transform-origin: center; transition: transform 80ms linear; }

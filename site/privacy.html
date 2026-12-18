@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; font-src 'self'; style-src 'self'; script-src 'self'; connect-src https://api.github.com; base-uri 'self'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Privacy: Paroh</title>
+<meta name="description" content="What Paroh keeps, where it keeps it, and every time it uses the internet. Paroh has no account, no analytics and no ads.">
+<link rel="canonical" href="https://pankqx.github.io/Paroh/privacy.html">
+<meta name="theme-color" content="#f6f4ee">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Paroh">
+<meta property="og:title" content="Privacy: Paroh">
+<meta property="og:description" content="What Paroh keeps, where it keeps it, and every time it uses the internet.">
+<meta property="og:url" content="https://pankqx.github.io/Paroh/privacy.html">
+<meta property="og:image" content="https://pankqx.github.io/Paroh/img/social.png">
+<link rel="preload" href="fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+<noscript><link rel="stylesheet" href="noscript.css"></noscript>
+<script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<header class="site-head">
+  <div class="wrap head-row">
+    <a class="brand" href="./">
+      <svg class="mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="1" y="1" width="46" height="46" rx="13" fill="#eaf4ec"/><circle cx="26" cy="19.5" r="10.5" fill="#1b5a44"/><rect x="15.5" y="19.5" width="7" height="18" rx="3.5" fill="#1b5a44"/></svg>
+      <span>Paroh</span>
+    </a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav">
+      <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 6.5h14M3 13.5h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      Menu
+    </button>
+    <nav class="site-nav" id="site-nav" aria-label="Main">
+      <ul>
+        <li><a href="./#write">Features</a></li>
+        <li><a href="./#ai">Local AI</a></li>
+        <li><a href="./#files">Your files</a></li>
+        <li><a href="./#faq">Questions</a></li>
+        <li><a href="https://github.com/pankqx/Paroh">Source</a></li>
+        <li class="nav-cta"><a class="btn btn-primary btn-small" href="./#download">Get Paroh</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+<article class="doc">
+  <h1>Privacy</h1>
+  <p class="section-lead">Paroh keeps your writing on your own computer or phone. It has no account, no analytics, no ads and no tracking. This page lists every time it uses the internet, and why.</p>
+  <p class="updated">Last changed on 18 December 2026.</p>
+
+  <h2>What Paroh keeps, and where</h2>
+  <ul>
+    <li>Your journal, notes, pages, tasks, habits, boards, recordings, photos and videos are files in the folder you choose: <code>~/Paroh</code> unless you pick another, or <code>Documents/Paroh</code> on Android.</li>
+    <li>Paroh’s own settings, and the search index for Ask Paroh if you use it, are kept in Paroh’s settings folder on your device, never in your vault. <strong>Forget the index</strong> in Settings deletes the index.</li>
+    <li>Nothing is copied anywhere else. There is no Paroh server.</li>
+  </ul>
+
+  <h2>When Paroh uses the internet</h2>
+  <p>Paroh works offline. It goes online only in the cases below, and each one starts with you.</p>
+
+  <h3>Downloading the speech model or the reading voice</h3>
+  <p>When you press download in a room’s gear or in <strong>Settings → AI features</strong>, the Whisper speech model (about 80 MB) and the Kokoro voice (about 100 MB) come from Hugging Face, and the voice’s pronunciation dictionaries come from GitHub. Like any download, these requests show your IP address to those sites. Nothing you wrote or said is sent. After that, both work offline.</p>
+
+  <h3>Checking for updates</h3>
+  <p>Only if you switch on <strong>Settings → Updates → Check for new versions</strong>. Paroh then asks this project’s GitHub Releases for a newer version when it starts and every six hours. Nothing about you or your notes is sent. A download is checked against its SHA-512 before it installs. Copies from the Snap Store or the Microsoft Store are updated by the store instead.</p>
+
+  <h3>Editor’s Note</h3>
+  <p>Only when you ask for a note, that month’s entry text, moods and tags are sent to Anthropic’s Claude API with your own API key, and the note comes back. Audio, other months and everything else stay on your device. What Anthropic does with a request is covered by its own privacy policy and the terms of your API account.</p>
+  <p>Your API key is encrypted with your system’s keyring and kept in Paroh’s settings folder, not in your vault. If your computer has no keyring, the key is kept there encoded but not encrypted.</p>
+
+  <h3>Links you open</h3>
+  <p>A web link in one of your pages opens in your usual browser, which then works as it always does.</p>
+
+  <h2>Local AI</h2>
+  <p>Ask Paroh, search by meaning, the writing tools, code help and AI mind maps all use Ollama on your own computer, at <code>127.0.0.1</code>. Paroh never sends them to any other AI service. Every AI feature is off until you switch it on.</p>
+
+  <h2>Microphone and camera</h2>
+  <p>Paroh uses the microphone only while you record, dictate or use Speak, and the camera only while its window is open. Nothing is kept until you press <strong>Use photo</strong> or <strong>Use video</strong>.</p>
+
+  <h2>Spell check</h2>
+  <p>The British and American English dictionaries ship with Paroh, so Chromium never downloads one from Google.</p>
+
+  <h2>What Paroh never does</h2>
+  <ul>
+    <li>Ask you to make an account or sign in.</li>
+    <li>Send analytics, telemetry or crash reports.</li>
+    <li>Show ads.</li>
+    <li>Sell or share anything about you. It collects nothing to share.</li>
+  </ul>
+
+  <h2>Your data is yours to keep or delete</h2>
+  <p>Because everything is a file on your device, you can read, copy or delete it at any time, or export the whole vault with <strong>Settings → Export vault as .zip</strong>. Uninstalling Paroh does not remove your folder; delete it yourself if you want it gone.</p>
+
+  <h2>The Android app</h2>
+  <p>The phone app follows the same rules. Its folder is <code>Documents/Paroh</code> on your phone, and it has no account, analytics or ads.</p>
+
+  <h2>This website</h2>
+  <p>This site is a set of static pages hosted by GitHub Pages. It sets no cookies, has no analytics and serves its own fonts. When you open the home page, the download section asks GitHub’s API for Paroh’s newest release, without cookies or a referrer, so it can link straight to the files. As the host, GitHub may log requests, including your IP address; see the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub General Privacy Statement</a>.</p>
+
+  <h2>Changes and questions</h2>
+  <p>When a new version of Paroh changes what it sends, this page changes in the same release. For questions, open an issue on <a href="https://github.com/pankqx/Paroh/issues">GitHub</a>.</p>
+</article>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap foot-row">
+    <div class="foot-brand">
+      <svg class="mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="1" y="1" width="46" height="46" rx="13" fill="#eaf4ec"/><circle cx="26" cy="19.5" r="10.5" fill="#1b5a44"/><rect x="15.5" y="19.5" width="7" height="18" rx="3.5" fill="#1b5a44"/></svg>
+      <p>Built by <a href="https://github.com/pankqx">K S Pankaj</a>.</p>
+    </div>
+    <ul class="foot-links">
+      <li><a href="https://github.com/pankqx/Paroh">Source on GitHub</a></li>
+      <li><a href="https://github.com/pankqx/Paroh/releases">Releases</a></li>
+      <li><a href="./">Home</a></li>
+      <li><a href="#main">Back to the top</a></li>
+    </ul>
+  </div>
+  <p class="wrap foot-note">This site has no cookies and no analytics, like the app.</p>
+</footer>
+</body>
+</html>

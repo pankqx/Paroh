@@ -2,6 +2,8 @@
 
 Paroh is an offline-first, privacy-first, open-source Personal Operating System where journaling is at the center of the experience.
 
+**Website:** [pankqx.github.io/Paroh](https://pankqx.github.io/Paroh/), with every feature, downloads once there is a release, and the [privacy page](https://pankqx.github.io/Paroh/privacy.html) that store listings link to.
+
 ## Current status
 
 All nine roadmap phases are implemented, including Ubuntu and Windows packages (`npm run build:ubuntu`, `npm run build:windows`), an Android app (see `docs/mobile.md`) and opt-in AI features, each off until you switch it on (a Claude-written Editor's Note in Chapters with your own API key, on-device transcription, and local AI with Ollama: Notepad tools, Ask Paroh, search by meaning, code help, AI mind maps and a neural read-aloud voice): an Electron desktop app with a Canvas dashboard, an Editor, search, a calendar, habits, to-dos, audio logs, a 24-week healing prompt programme, monthly Chapters and a Horizons life timeline. Entries are saved as plain Markdown files with YAML frontmatter in a folder you own, through the atomic save pipeline in `docs/architecture.md`. See `docs/tasks.md` for what is done and what comes next.
@@ -156,6 +158,16 @@ ollama pull qwen2.5-coder:7b    # explain and fix code blocks
 - **AI mind map** on Boards, above.
 
 The search index for Ask and By meaning is kept in Paroh's app folder (`~/.config/paroh/meaning/`), never in your vault, and is rebuilt from your files whenever something changes. Delete it with **Forget the index** under Ask my notes in Settings; it is read again the next time you ask. Ollama's own files are never touched.
+
+## Website
+
+The public website lives in `site/`: plain HTML, CSS and one small script, with no build step, no cookies and no analytics. It uses the app's Paper theme with Newsreader and Inter (copied into `site/fonts/` with their licences) and screenshots of the real app in `site/img/`. The download section asks GitHub for the newest published release and links straight to its `.deb`, AppImage and installer; until the first release it shows the build steps. `site/privacy.html` is the privacy policy for the Snap Store and Microsoft Store listings.
+
+The **Website** workflow (`.github/workflows/pages.yml`) runs `node tools/check-site.mjs` (links, pictures and the feature counts) on every pull request that touches the site, and publishes `site/` to GitHub Pages on every push to `main`. It needs one setting, once: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+
+To look at it on your computer, run `python3 -m http.server -d site 8000` and open http://localhost:8000. The 404 page links from `/Paroh/`, the site's path on GitHub Pages, so it only looks right there.
+
+When the app changes, change the site with it: the feature list in `site/index.html`, and `site/privacy.html` if Paroh starts sending anything new anywhere.
 
 ## Checks
 

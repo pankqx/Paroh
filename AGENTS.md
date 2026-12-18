@@ -20,7 +20,7 @@ npm run build:ubuntu
 ```
 
 ## Deploy
-Desktop builds through electron-builder; CI in `.github/workflows`.
+Desktop builds through electron-builder; CI in `.github/workflows`. The website in `site/` is published to GitHub Pages by `.github/workflows/pages.yml`.
 
 ## Layout
 - `.github/`: GitHub Actions (build / deploy)
@@ -29,6 +29,7 @@ Desktop builds through electron-builder; CI in `.github/workflows`.
 - `build/`: build helpers
 - `docs/`: documentation and notes
 - `references/`
+- `site/`: the public website on GitHub Pages (plain HTML, CSS and JS, no build step)
 - `src/`: application source
 - `tests/`: automated tests
 - `tools/`: developer tools

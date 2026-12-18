@@ -213,3 +213,7 @@ What was decided. Why. What alternative(s) were considered and rejected, briefly
 - **Make it beautiful runs only on Ollama on this computer**, under the existing `notepad-ai` switch (now called Writing AI) rather than a new one, because it sends the same thing to the same place as the Notepad tools. The entry is split around photos, videos, dividers and code blocks, so those never reach the model and never move. The prompt forbids new facts, people or feelings and keeps the first person. The result replaces the text in the editor, so Ctrl+Z and Undo both bring the original back.
 - **Voice typing in the journal reuses the Notepad's on-device speech model** (`transcription`), so there is one download and one switch.
 - **The page style is per computer, not per entry** (localStorage `paroh.page`), so it never changes the Markdown files.
+
+## The calendar stays white (December 2026)
+
+The calendar follows the white calendar from Planzer: endless months, a quiet colour per month, a black badge for today and a side panel for the picked day. It always uses the Snow palette, whatever theme is on, because a planner reads best on white paper and a dark grid of dates is hard to scan. The calendar is out of Labs and sits under Plan, next to Tasks and Habits. What each day shows is a choice saved on the device, and it starts with plans and the journal only, so the grid stays calm.

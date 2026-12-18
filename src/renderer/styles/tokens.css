@@ -288,7 +288,9 @@
 }
 
 /* Snow: clean white and black, after the Planzer planner's Minimal look. */
-:root[data-palette='snow'] {
+:root[data-palette='snow'],
+/* The calendar is always on white paper, so it borrows Snow's tokens in every theme. */
+.pz {
   color-scheme: light;
   --bg: #ffffff;
   --bg-glow-1: transparent;

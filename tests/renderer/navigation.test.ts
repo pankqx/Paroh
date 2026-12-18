@@ -39,7 +39,8 @@ describe('navigation: Write, Plan and Remember', () => {
   it('lists every tool once, under one group, with Home and Settings outside them', () => {
     expect(GROUPS.map((g) => g.label)).toEqual(['Write', 'Plan', 'Remember']);
     expect(toolsIn('write').map((t) => t.id)).toEqual(['today', 'journal', 'notepad', 'pages', 'boards']);
-    expect(toolsIn('plan').map((t) => t.id)).toEqual(['tasks', 'habits', 'planner']);
+    expect(toolsIn('plan').map((t) => t.id)).toEqual(['planner', 'tasks', 'habits']);
+    expect(toolsIn('plan', false).map((t) => t.label)).toEqual(['Calendar', 'Tasks', 'Habits']);
     expect(toolsIn('remember').map((t) => t.id)).toEqual(['audio', 'lookback', 'library']);
     const all = GROUPS.flatMap((g) => toolsIn(g.id).map((t) => t.id));
     expect(new Set(all).size).toBe(all.length);

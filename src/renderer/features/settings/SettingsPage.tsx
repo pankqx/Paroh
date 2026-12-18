@@ -83,7 +83,7 @@ export function SettingsPage({ onVaultChanged }: Props) {
           <li className="ai-row">
             <label className="switch-label">
               <input type="checkbox" role="switch" checked={labs} onChange={(e) => setFlag(LABS_KEY, e.target.checked)} aria-describedby="labs-desc" />
-              <span className="ai-name">Boards, Planner and Library</span>
+              <span className="ai-name">Boards and Library</span>
             </label>
             <p className="small muted" id="labs-desc">
               These work, but they are still being finished. Switch them on to see them in the side bar, on Home and in Ctrl+K. Anything you made in them stays in your vault either way.

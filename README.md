@@ -36,11 +36,13 @@ Spellcheck works offline. Paroh ships British and American English dictionaries 
 
 ## Look and feel
 
-Paroh is laid out like a calm desktop app. A labelled sidebar on the left has three groups: **Write** (Today, Journal, Notepad, Pages, Boards), **Plan** (Tasks, Habits, Planner) and **Remember** (Audio logs, Look back, Library), with **Search** (Ctrl K) and **Speak** at the top. The fold button shrinks it to icons. If you prefer the floating menu from earlier versions, **Settings → Layout** switches to it: a menu at the bottom of the window with every room, Speak, Search and Settings, which steps out of the way while you type. Press **Ctrl K** anywhere to jump to a tool, start something, search your journal or change the look.
+Paroh is laid out like a calm desktop app. A labelled sidebar on the left has three groups: **Write** (Today, Journal, Notepad, Pages, Boards), **Plan** (Calendar, Tasks, Habits) and **Remember** (Audio logs, Look back, Library), with **Search** (Ctrl K) and **Speak** at the top. The fold button shrinks it to icons. If you prefer the floating menu from earlier versions, **Settings → Layout** switches to it: a menu at the bottom of the window with every room, Speak, Search and Settings, which steps out of the way while you type. Press **Ctrl K** anywhere to jump to a tool, start something, search your journal or change the look.
 
 **Like a desktop app.** Alt+Left and Alt+Right (or the back and forward buttons on a mouse) go back and forward between the places you visited. Right-click any text for spelling suggestions, cut, copy, paste, **Paste as plain text** and select all. On a laptop or desktop screen the top bar, dock and buttons are compact; on a touch screen they stay finger-sized.
 
-**Labs.** Boards, Planner and the Library are still settling in, so they sit behind **Settings → Labs**, which is off at first. Switch it on and they appear in the sidebar, the dock, Ctrl K and Home.
+**Calendar.** The calendar always sits on white paper, whatever theme the rest of Paroh uses. Month shows the months one under another and keeps going as you scroll, each with its own quiet colour; Agenda lists each day's plans and tasks as lines; Year shows the whole year with its goals. Click a day to open its panel: write in that day's journal, add a plan, add or tick a task, and tick today's habits. **Show** picks what appears on the days (plans, tasks, journal, habits), from everything down to dates only.
+
+**Labs.** Boards and the Library are still settling in, so they sit behind **Settings → Labs**, which is off at first. Switch it on and they appear in the sidebar, the dock, Ctrl K and Home.
 
 **Demo.** A new, empty vault starts with a small demo: a welcome page with a weekly-review template, a note in a folder, three tasks, a habit and a board, so you can see what each part does. **Settings → Demo → Show the demo** switches it off, which takes away only what the demo added (a demo note you edited is kept), or on again in any vault. What the demo added is listed in `<vault>/.paroh/demo.json`.
 

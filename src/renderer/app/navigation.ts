@@ -2,7 +2,7 @@ import type { View } from './App';
 
 /**
  * Where everything lives. The sidebar and the floating menu list the tools in three groups:
- * Write (the journal and notes), Plan (tasks, habits, the planner) and Remember (voice, look back).
+ * Write (the journal and notes), Plan (the calendar, tasks, habits) and Remember (voice, look back).
  * Home and Settings belong to none. `side` is the older Mind / Make split, kept for Home's tiles.
  */
 export type Side = 'mind' | 'make';
@@ -41,7 +41,7 @@ export const TOOLS: Tool[] = [
   { id: 'notepad', label: 'Notepad', side: 'make', group: 'write', open: () => ({ name: 'notepad' }) },
   { id: 'pages', label: 'Pages', side: 'make', group: 'write', open: () => ({ name: 'pages' }) },
   { id: 'boards', label: 'Boards', side: 'make', group: 'write', open: () => ({ name: 'boards' }) },
-  { id: 'planner', label: 'Planner', side: 'make', group: 'plan', open: () => ({ name: 'planner' }) },
+  { id: 'planner', label: 'Calendar', side: 'make', group: 'plan', open: () => ({ name: 'planner' }) },
   { id: 'tasks', label: 'Tasks', side: 'make', group: 'plan', open: () => ({ name: 'todo' }) },
   { id: 'library', label: 'Library', side: 'make', group: 'remember', open: () => ({ name: 'library' }) },
   { id: 'settings', label: 'Settings', side: null, group: null, open: () => ({ name: 'settings' }) },
@@ -67,12 +67,12 @@ export function tool(id: ToolId): Tool {
 }
 
 /** Tools still in Labs: hidden from the rail, Home, the dock and Ctrl+K until Labs is switched on in Settings. */
-export const LAB_TOOLS: readonly ToolId[] = ['boards', 'planner', 'library'];
+export const LAB_TOOLS: readonly ToolId[] = ['boards', 'library'];
 export const isLab = (id: ToolId) => LAB_TOOLS.includes(id);
 
 /** The tools in one group, in the order the sidebar shows them. */
 export function toolsIn(group: Group, labs = true): Tool[] {
-  const order: ToolId[] = ['today', 'journal', 'notepad', 'pages', 'boards', 'tasks', 'habits', 'planner', 'audio', 'lookback', 'library'];
+  const order: ToolId[] = ['today', 'journal', 'notepad', 'pages', 'boards', 'planner', 'tasks', 'habits', 'audio', 'lookback', 'library'];
   return TOOLS.filter((t) => t.group === group && (labs || !isLab(t.id))).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
 }
 

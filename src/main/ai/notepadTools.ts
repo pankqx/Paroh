@@ -1,5 +1,5 @@
 import { plainText, sanitizeBlocks } from '../../shared/noteBlocks';
-import type { NoteTone, NoteToolId, NoteToolInput, NoteToolResult } from '../../shared/noteTools';
+import type { NoteTone, NoteToolId, NoteToolInput, NoteToolResult, PolishStyle, ToolStyle } from '../../shared/noteTools';
 import { err, ok, type Result } from '../../shared/types/Result';
 import type { OllamaClient } from './OllamaClient';
 
@@ -15,6 +15,17 @@ const TONES: Record<NoteTone, string> = {
   concise: 'as short as possible while keeping every important point',
   detailed: 'fuller and more explanatory, expanding only on points that are already there, with no new facts',
 };
+
+/** "Make it beautiful": how each style should read. The rules after it hold for every style. */
+const POLISH: Record<PolishStyle, string> = {
+  story: 'like a well told story: a natural opening, events in a clear order, smooth links between moments, varied sentence length and a gentle close',
+  clear: 'clear and easy: plain, smooth sentences, one idea at a time, nothing fancy',
+  warm: 'warm and heartfelt, like a kind letter to yourself, honest about feelings without becoming dramatic',
+  poetic: 'a little more vivid and lyrical, with fresh images and rhythm, still plainly true to what happened',
+  tidy: 'almost unchanged: fix grammar, spelling, punctuation and sentence breaks, smooth only the clumsiest phrases, and keep nearly every word',
+};
+
+const POLISH_RULES = `Rules: this is a personal journal, so keep the first person and the writer's own voice. Keep every fact, person, place, time and feeling that is there, and never add new events, people, details, quotes or feelings. Do not give advice, do not add a moral and do not address the reader. Keep it about the same length (shorter only by dropping filler words and repeats). Keep headings, lists and checkboxes as they are, and keep checked states. Write in the same language as the note.`;
 
 const blocksSchema = {
   type: 'object',
@@ -48,9 +59,18 @@ export interface ToolPrompt {
   temperature: number;
 }
 
-export function buildPrompt(tool: NoteToolId, input: NoteToolInput, tone: NoteTone = 'calm'): ToolPrompt {
+export function buildPrompt(tool: NoteToolId, input: NoteToolInput, style?: ToolStyle): ToolPrompt {
   const title = input.title.trim() || '(no title)';
+  const tone: NoteTone = style && style in TONES ? (style as NoteTone) : 'calm';
   switch (tool) {
+    case 'polish': {
+      const how: PolishStyle = style && style in POLISH ? (style as PolishStyle) : 'story';
+      return {
+        temperature: how === 'tidy' ? 0.2 : how === 'poetic' ? 0.7 : 0.55,
+        schema: blocksSchema,
+        prompt: `Make this journal entry beautiful. Rewrite it so it reads ${POLISH[how]}. It is often typed fast or dictated, so expect rough sentences, missing punctuation and filler words.\n${POLISH_RULES}\n${BLOCK_SPEC}\nReturn {"blocks": [...]}.\nTitle: ${title}\nEntry blocks: ${asJsonBlocks(input)}`,
+      };
+    }
     case 'cleanup':
       return {
         temperature: 0.2,
@@ -103,6 +123,7 @@ const strings = (v: unknown, max: number): string[] =>
 export function readReply(tool: NoteToolId, reply: unknown, model: string): Result<NoteToolResult> {
   const r = (reply ?? {}) as Record<string, unknown>;
   switch (tool) {
+    case 'polish':
     case 'cleanup':
     case 'tone': {
       const blocks = sanitizeBlocks(r.blocks);
@@ -128,7 +149,7 @@ export interface RunToolOptions {
   model: string;
   tool: NoteToolId;
   input: NoteToolInput;
-  tone?: NoteTone;
+  tone?: ToolStyle;
   signal?: AbortSignal;
 }
 

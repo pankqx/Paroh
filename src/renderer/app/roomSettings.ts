@@ -14,8 +14,8 @@ export interface RoomSettingsSpec {
 /** The look (theme and type) is shown in every room's panel; it applies everywhere. */
 export const ROOM_SETTINGS: Record<Exclude<ToolId, 'settings'>, RoomSettingsSpec> = {
   home: { features: [], reminder: true },
-  today: { features: [], reminder: true },
-  journal: { features: [], reminder: true },
+  today: { features: ['transcription', 'notepad-ai'], reminder: true },
+  journal: { features: ['transcription', 'notepad-ai'], reminder: true },
   habits: { features: [], note: 'Habits have nothing else to set. Each habit’s own colour and days are on its card.' },
   audio: { features: ['transcription'] },
   lookback: { features: ['editors-note', 'ask-notes'] },

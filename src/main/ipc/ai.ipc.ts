@@ -6,7 +6,7 @@ import { looksLikeAnthropicKey, type ApiKeyStore } from '../ai/apiKeyStore';
 import type { EditorsNoteService } from '../ai/EditorsNoteService';
 import type { SpeechModelStore } from '../ai/SpeechModelStore';
 import type { LocalAiService } from '../ai/LocalAiService';
-import type { NoteTone, NoteToolId, NoteToolInput } from '../../shared/noteTools';
+import type { ToolStyle, NoteToolId, NoteToolInput } from '../../shared/noteTools';
 
 export function registerAiIpc(keys: ApiKeyStore, notes: () => EditorsNoteService, model: SpeechModelStore, localAi: LocalAiService, voice: SpeechModelStore): void {
   ipcMain.handle(IPC.aiSetApiKey, async (_e, key: string | null): Promise<Result<void>> => {
@@ -39,7 +39,7 @@ export function registerAiIpc(keys: ApiKeyStore, notes: () => EditorsNoteService
   ipcMain.handle(IPC.aiVoiceRemove, () => voice.remove());
 
   ipcMain.handle(IPC.localAiStatus, (_e, wanted?: string | null) => localAi.status(typeof wanted === 'string' ? wanted : null));
-  ipcMain.handle(IPC.localAiRun, (_e, tool: NoteToolId, input: NoteToolInput, tone?: NoteTone, wanted?: string | null) =>
+  ipcMain.handle(IPC.localAiRun, (_e, tool: NoteToolId, input: NoteToolInput, tone?: ToolStyle, wanted?: string | null) =>
     localAi.run(tool, input, tone ?? undefined, typeof wanted === 'string' ? wanted : null),
   );
   ipcMain.handle(IPC.localAiCancel, () => localAi.cancel());

@@ -14,7 +14,7 @@ import type { BoardExportKind } from './boardExport';
 import type { Note, NoteInput, NoteListItem } from './types/Note';
 import type { Page, PageBacklink, PageInput, PageSummary } from './types/Page';
 import type { Database, DatabaseSummary } from './types/Database';
-import type { LocalAiStatus, NoteTone, NoteToolId, NoteToolInput, NoteToolResult } from './noteTools';
+import type { LocalAiStatus, ToolStyle, NoteToolId, NoteToolInput, NoteToolResult } from './noteTools';
 import type { AskEvent, AskTurn, CodeFix, IndexStatus, MeaningHit, MindTree, ModelRole, ModelsView } from './localAi';
 import type { PlanEvent, PlanEventInput, PlanGoal, PlanGoalInput, PlannerData } from './types/Planner';
 import type { NudgeAction, Priority, Recurrence, Task } from './types/Task';
@@ -423,7 +423,7 @@ export interface ParohApi {
     /** Whether Ollama runs here and which models it has. `model` asks for that model if it is installed. */
     status(model?: string | null): Promise<LocalAiStatus>;
     /** Refused unless the Notepad AI switch is on. Sends only the note's title and lines to Ollama on 127.0.0.1. */
-    run(tool: NoteToolId, input: NoteToolInput, tone?: NoteTone, model?: string | null): Promise<Result<NoteToolResult>>;
+    run(tool: NoteToolId, input: NoteToolInput, tone?: ToolStyle, model?: string | null): Promise<Result<NoteToolResult>>;
     cancel(): Promise<void>;
     /** Which model does which job (chat, embeddings, quick suggestions, code), and what Ollama has. */
     models(): Promise<ModelsView>;

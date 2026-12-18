@@ -35,7 +35,10 @@ describe('navigation: Mind and Make', () => {
     expect(tool('journal').open(today)).toEqual({ name: 'timeline' });
     expect(toolOf({ name: 'timeline' }, today)).toBe('journal');
     expect(SECTIONS.today!.find((s) => s.matches({ name: 'editor', date: today }, today))?.label).toBe('Write');
-    expect(SECTIONS.lookback!.map((s) => s.open(today).name)).toEqual(['chapters', 'horizons']);
+    // Look back is one page now: it switches between the month and life stories in its own head, not in tabs.
+    expect(SECTIONS.lookback).toBeUndefined();
+    expect(tool('lookback').open(today)).toEqual({ name: 'chapters' });
+    expect(toolOf({ name: 'chapters' }, today)).toBe('lookback');
   });
 });
 

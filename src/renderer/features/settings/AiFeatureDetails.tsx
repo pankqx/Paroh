@@ -159,7 +159,7 @@ export function LocalAiPanel() {
       {status === null && <span className="small muted">Looking for Ollama…</span>}
       {status && status.reachable && status.model && (
         <span className="small">
-          Ollama is running. The Notepad writes with <b>{status.model}</b>; change it under “Models on this laptop” below.
+          Ollama is running. Notes and the journal write with <b>{status.model}</b>; change it under “Models on this laptop” below.
         </span>
       )}
       {status && (!status.reachable || !status.model) && (

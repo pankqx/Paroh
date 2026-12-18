@@ -23,7 +23,7 @@ export function QuickNote() {
   const pending = useRef<Block[] | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const chain = useRef<Promise<void>>(Promise.resolve());
-  const [status, setStatus] = useState('Saves into your Notepad as you type');
+  const [status, setStatus] = useState('Saves into your Notes as you type');
   const [live, setLive] = useState<DictationState | null>(null);
   const dict = useRef<LiveDictation | null>(null);
   const spoken = useRef(0);
@@ -42,12 +42,12 @@ export function QuickNote() {
         if (!wordCount(blocks)) return;
         const r = await window.paroh.notes.create({ blocks, spokenSeconds: spoken.current });
         if (r.ok) note.current = r.value;
-        setStatus(r.ok ? 'Saved to your Notepad' : `Not saved: ${r.error}`);
+        setStatus(r.ok ? 'Saved to your Notes' : `Not saved: ${r.error}`);
         return;
       }
       const r = await window.paroh.notes.save({ ...note.current, blocks, spokenSeconds: spoken.current });
       if (r.ok) note.current = r.value;
-      setStatus(r.ok ? 'Saved to your Notepad' : `Not saved: ${r.error}`);
+      setStatus(r.ok ? 'Saved to your Notes' : `Not saved: ${r.error}`);
     });
     return chain.current;
   }, []);
@@ -155,7 +155,7 @@ export function QuickNote() {
           onClick={() => void toggleDictation()}
           disabled={!canDictate && !live}
           aria-label={live ? 'Stop dictating' : 'Dictate'}
-          title={canDictate ? 'Dictate' : 'Turn on dictation in the Notepad first'}
+          title={canDictate ? 'Dictate' : 'Turn on dictation in Notes first'}
         >
           {live ? <Square size={14} fill="currentColor" aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
         </button>

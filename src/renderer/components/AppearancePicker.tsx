@@ -1,6 +1,6 @@
 import { PALETTES, TYPE_STYLES, useAppearance } from '../app/theme';
 
-/** The full appearance chooser in Settings: six colour palettes and three type styles, each with a preview. */
+/** The full appearance chooser in Settings: every colour palette and type style, each with a preview. */
 export function AppearancePicker() {
   const { palette, type, setPalette, setTypeStyle } = useAppearance();
   return (

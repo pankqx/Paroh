@@ -1,7 +1,7 @@
 import type { Navigate, View } from './App';
 import { SECTIONS, tool, toolOf } from './navigation';
 
-/** Tabs for tools that hold more than one page: Today (write, prompt), Journal (calendar, entries), Look back. */
+/** Tabs for tools that hold more than one page: Today (write, prompt), Journal (timeline, calendar, entries), Look back. */
 export function SectionTabs({ view, today, onNavigate }: { view: View; today: string; onNavigate: Navigate }) {
   const id = toolOf(view, today);
   const sections = SECTIONS[id];

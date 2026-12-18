@@ -102,6 +102,7 @@ const api: ParohApi = {
     save: (page) => ipcRenderer.invoke(IPC.pagesSave, page),
     move: (id, parent, index) => ipcRenderer.invoke(IPC.pagesMove, id, parent, index),
     setFavourite: (id, favourite) => ipcRenderer.invoke(IPC.pagesFavourite, id, favourite),
+    setFolder: (id, folder) => ipcRenderer.invoke(IPC.pagesSetFolder, id, folder),
     trash: (id) => ipcRenderer.invoke(IPC.pagesTrash, id),
     restore: (id) => ipcRenderer.invoke(IPC.pagesRestore, id),
     remove: (id) => ipcRenderer.invoke(IPC.pagesRemove, id),

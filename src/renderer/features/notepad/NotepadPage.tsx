@@ -20,13 +20,21 @@ import pcmTapUrl from './pcm.worklet.ts?worker&url';
 import { speak } from './readAloud';
 import { speakNeural } from '../voice/neuralVoice';
 import { QuickNoteHint, ReadAloudCard, readVoiceSettings, useReadAloudEngine, VersionsPanel } from './SideCards';
-import { filterNotes, useNotes, type NoteFilter } from './useNotes';
+import { filterNotes, useNotes } from './useNotes';
+import { hasTag, type LibraryFilter } from './library';
+import type { PageSummary } from '../../../shared/types/Page';
+import type { Navigate } from '../../app/App';
+import { PagesPage } from '../pages/PagesPage';
 import { useLocalAi } from './useLocalAi';
 
 interface Props {
   /** The note to show; without one the newest note opens. */
   openId?: string;
   onOpen: (id: string | undefined) => void;
+  /** Set when a page is open instead of a note: the page shows beside the same list. */
+  page?: { id?: string };
+  onOpenPage: (id: string) => void;
+  onNavigate: Navigate;
 }
 
 type SaveState = { state: 'saved'; at?: string } | { state: 'pending' } | { state: 'saving' } | { state: 'error'; message: string };
@@ -65,10 +73,39 @@ function caretAfterRender(ref: { current: HTMLTextAreaElement | null }, at: numb
   });
 }
 
-export function NotepadPage({ openId, onOpen }: Props) {
+export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Props) {
   const notes = useNotes();
   const { patch: patchList, drop: dropFromList } = notes;
-  const [filter, setFilter] = useState<NoteFilter>('all');
+  const [filter, setFilter] = useState<LibraryFilter>('all');
+  const [tag, setTag] = useState<string | null>(null);
+  const [pages, setPages] = useState<PageSummary[] | null>(null);
+  const reloadPages = useCallback(async () => {
+    const r = await window.paroh.pages.list();
+    if (r.ok) setPages(r.value);
+  }, []);
+  useEffect(() => {
+    let live = true;
+    void window.paroh.pages.list().then((r) => {
+      if (live && r.ok) setPages(r.value);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  // The page editor keeps its own copy of the list. Folders are filed from here, so ours wins for them.
+  const adoptPages = useCallback(
+    (list: PageSummary[]) =>
+      setPages((prev) =>
+        list.map((p) => {
+          const mine = prev?.find((x) => x.id === p.id);
+          if (!mine || mine.folder === p.folder) return p;
+          const next = { ...p, folder: mine.folder };
+          if (!next.folder) delete next.folder;
+          return next;
+        }),
+      ),
+    [],
+  );
   const [query, setQuery] = useState('');
   const [folder, setFolderState] = useState<string | null>(() => localStorage.getItem(FOLDER_KEY) || null);
   const [note, setNote] = useState<Note | null>(null);
@@ -108,8 +145,9 @@ export function NotepadPage({ openId, onOpen }: Props) {
   const [shortcut, setShortcut] = useState<boolean | null>(null);
 
   // Without a chosen note, the newest one in the current view opens.
-  const fallbackId = notes.items ? filterNotes(notes.items, filter, query, folder)[0]?.id : undefined;
-  const activeId = openId ?? fallbackId;
+  // A page beside the list, or the Pages filter, leaves the note editor closed.
+  const fallbackId = notes.items && filter !== 'pages' ? filterNotes(notes.items, filter, query, folder).find((n) => !tag || hasTag(n.tags, tag))?.id : undefined;
+  const activeId = page ? undefined : (openId ?? fallbackId);
   const shown = note && note.id === activeId ? note : null;
 
   // ---------- saving ----------
@@ -225,10 +263,19 @@ export function NotepadPage({ openId, onOpen }: Props) {
     await persist();
     const r = await window.paroh.notes.create(folder ? { folder } : undefined);
     if (!r.ok) return setLoadError(r.error);
-    setFilter((f) => (f === 'archived' ? 'all' : f));
+    setFilter((f) => (f === 'archived' || f === 'pages' ? 'all' : f));
     focusNext.current = true;
     adopt(r.value);
   }, [persist, adopt, folder]);
+
+  const newPage = useCallback(async () => {
+    await persist();
+    // A new page goes into the open folder, as a new note does.
+    const r = await window.paroh.pages.create(folder ? { folder } : {});
+    if (!r.ok) return setLoadError(r.error);
+    setPages((list) => [...(list ?? []), { ...r.value, links: [], databases: [], text: '' }]);
+    onOpenPage(r.value.id);
+  }, [persist, onOpenPage, folder]);
 
   // ---------- folders ----------
 
@@ -274,8 +321,9 @@ export function NotepadPage({ openId, onOpen }: Props) {
       refileOpen(move);
       if (folder) setFolder(move(folder));
       void reloadNotes();
+      void reloadPages();
     },
-    [persist, folderResult, refileOpen, folder, setFolder, reloadNotes],
+    [persist, folderResult, refileOpen, folder, setFolder, reloadNotes, reloadPages],
   );
   const removeFolder = useCallback(
     async (path: string) => {
@@ -285,8 +333,9 @@ export function NotepadPage({ openId, onOpen }: Props) {
       refileOpen((f) => (f === path || f.startsWith(`${path}/`) ? [up, f.slice(path.length + 1)].filter(Boolean).join('/') : f));
       if (folder && (folder === path || folder.startsWith(`${path}/`))) setFolder(up || null);
       void reloadNotes();
+      void reloadPages();
     },
-    [persist, folderResult, refileOpen, folder, setFolder, reloadNotes],
+    [persist, folderResult, refileOpen, folder, setFolder, reloadNotes, reloadPages],
   );
   const moveNote = useCallback(
     async (id: string, to: string) => {
@@ -297,6 +346,17 @@ export function NotepadPage({ openId, onOpen }: Props) {
       void reloadNotes();
     },
     [persist, refileOpen, reloadNotes],
+  );
+
+  const movePage = useCallback(
+    async (id: string, to: string) => {
+      const r = await window.paroh.pages.setFolder(id, to);
+      if (!r.ok) return setLoadError(r.error);
+      setPages((list) => (list ?? []).map((p) => (p.id === id ? r.value : p)));
+      // A folder that holds only pages comes from the pages, so the folder list is read again.
+      void reloadNotes();
+    },
+    [reloadNotes],
   );
 
   const select = useCallback(
@@ -615,10 +675,32 @@ export function NotepadPage({ openId, onOpen }: Props) {
   };
 
   const onNewNote = useCallback(() => void newNote(), [newNote]);
+  const onNewPageClick = useCallback(() => void newPage(), [newPage]);
   const onAddFolder = useCallback((p: string) => void addFolder(p), [addFolder]);
   const onRenameFolder = useCallback((a: string, b: string) => void renameFolder(a, b), [renameFolder]);
   const onRemoveFolder = useCallback((p: string) => void removeFolder(p), [removeFolder]);
   const onMoveNote = useCallback((id: string, to: string) => void moveNote(id, to), [moveNote]);
+  const onMovePage = useCallback((id: string, to: string) => void movePage(id, to), [movePage]);
+  const pageFolderPick = useCallback(
+    (id: string | null) => {
+      const p = id ? pages?.find((x) => x.id === id) : undefined;
+      if (!p) return null;
+      return (
+        <label className="np-folder-pick pg-folder-pick" title="The Notes folder this page is in">
+          <Folder size={14} aria-hidden="true" />
+          <select aria-label="Folder" value={p.folder ?? ''} onChange={(e) => onMovePage(p.id, e.target.value)}>
+            <option value="">No folder</option>
+            {notes.folders.map((f) => (
+              <option key={f} value={f}>
+                {f.replace(/\//g, ' / ')}
+              </option>
+            ))}
+          </select>
+        </label>
+      );
+    },
+    [pages, notes.folders, onMovePage],
+  );
   // Line numbers are a reading preference for this computer, so they live with the window, not in the note.
   const [numbered, setNumbered] = useState(() => localStorage.getItem(LINES_KEY) === 'on');
   const toggleNumbers = useCallback(() => {
@@ -631,17 +713,23 @@ export function NotepadPage({ openId, onOpen }: Props) {
   const recording = live !== null;
 
   return (
-    <div className={`notepad ${toolsOpen ? 'tools-open' : ''} ${shown || openId ? 'has-note' : ''}`}>
+    <div className={`notepad ${toolsOpen && !page ? 'tools-open' : ''} ${shown || openId || page ? 'has-note' : ''}`}>
       <NoteListPane
         items={notes.items}
+        pages={pages}
         error={notes.error}
         selectedId={activeId ?? null}
+        selectedPageId={page?.id ?? null}
         filter={filter}
         query={query}
+        tag={tag}
         onFilter={setFilter}
         onQuery={setQuery}
+        onTag={setTag}
         onSelect={select}
+        onOpenPage={onOpenPage}
         onNew={onNewNote}
+        onNewPage={onNewPageClick}
         folders={notes.folders}
         folder={folder}
         onFolder={setFolder}
@@ -649,8 +737,15 @@ export function NotepadPage({ openId, onOpen }: Props) {
         onRenameFolder={onRenameFolder}
         onRemoveFolder={onRemoveFolder}
         onMoveNote={onMoveNote}
+        onMovePage={onMovePage}
       />
 
+      {page ? (
+        <div className="np-pages">
+          <PagesPage embedded openId={page.id} onNavigate={onNavigate} onPagesChange={adoptPages} tabsExtra={pageFolderPick} />
+        </div>
+      ) : (
+      <>
       <section className="np-main" aria-label="Note">
         {shown ? (
           <div className="np-page">
@@ -885,6 +980,8 @@ export function NotepadPage({ openId, onOpen }: Props) {
         />
         <QuickNoteHint shortcut={shortcut} />
       </aside>
+      </>
+      )}
     </div>
   );
 }

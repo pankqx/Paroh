@@ -2,7 +2,7 @@ import type { View } from './App';
 
 /**
  * Where everything lives. The sidebar and the floating menu list the tools in three groups:
- * Write (the journal and notes), Plan (tasks, habits, the planner) and Remember (voice, look back).
+ * Write (the journal, notes and pages), Plan (the calendar, tasks, habits) and Remember (voice, look back).
  * Home and Settings belong to none. `side` is the older Mind / Make split, kept for Home's tiles.
  */
 export type Side = 'mind' | 'make';
@@ -34,14 +34,15 @@ export interface Section {
 export const TOOLS: Tool[] = [
   { id: 'home', label: 'Home', side: null, group: null, open: () => ({ name: 'canvas' }) },
   { id: 'today', label: 'Today', side: 'mind', group: 'write', open: (today) => ({ name: 'editor', date: today }) },
-  { id: 'journal', label: 'Journal', side: 'mind', group: 'write', open: () => ({ name: 'calendar' }) },
+  { id: 'journal', label: 'Journal', side: 'mind', group: 'write', open: () => ({ name: 'timeline' }) },
   { id: 'habits', label: 'Habits', side: 'mind', group: 'plan', open: () => ({ name: 'habits' }) },
   { id: 'audio', label: 'Audio logs', side: 'mind', group: 'remember', open: () => ({ name: 'audio' }) },
   { id: 'lookback', label: 'Look back', side: 'mind', group: 'remember', open: () => ({ name: 'chapters' }) },
-  { id: 'notepad', label: 'Notepad', side: 'make', group: 'write', open: () => ({ name: 'notepad' }) },
-  { id: 'pages', label: 'Pages', side: 'make', group: 'write', open: () => ({ name: 'pages' }) },
+  { id: 'notepad', label: 'Notes', side: 'make', group: 'write', open: () => ({ name: 'notepad' }) },
+  // Pages live inside Notes now; this stays so Ctrl+K and links can still open them directly.
+  { id: 'pages', label: 'Pages', side: 'make', group: null, open: () => ({ name: 'pages' }) },
   { id: 'boards', label: 'Boards', side: 'make', group: 'write', open: () => ({ name: 'boards' }) },
-  { id: 'planner', label: 'Planner', side: 'make', group: 'plan', open: () => ({ name: 'planner' }) },
+  { id: 'planner', label: 'Calendar', side: 'make', group: 'plan', open: () => ({ name: 'planner' }) },
   { id: 'tasks', label: 'Tasks', side: 'make', group: 'plan', open: () => ({ name: 'todo' }) },
   { id: 'library', label: 'Library', side: 'make', group: 'remember', open: () => ({ name: 'library' }) },
   { id: 'settings', label: 'Settings', side: null, group: null, open: () => ({ name: 'settings' }) },
@@ -53,6 +54,7 @@ export const SECTIONS: Partial<Record<ToolId, Section[]>> = {
     { label: 'Healing prompt', open: () => ({ name: 'prompts' }), matches: (v) => v.name === 'prompts' },
   ],
   journal: [
+    { label: 'Timeline', open: () => ({ name: 'timeline' }), matches: (v) => v.name === 'timeline' },
     { label: 'Calendar', open: () => ({ name: 'calendar' }), matches: (v) => v.name === 'calendar' },
     { label: 'All entries', open: () => ({ name: 'entries', query: '' }), matches: (v) => v.name === 'entries' },
   ],
@@ -67,12 +69,12 @@ export function tool(id: ToolId): Tool {
 }
 
 /** Tools still in Labs: hidden from the rail, Home, the dock and Ctrl+K until Labs is switched on in Settings. */
-export const LAB_TOOLS: readonly ToolId[] = ['boards', 'planner', 'library'];
+export const LAB_TOOLS: readonly ToolId[] = ['boards', 'library'];
 export const isLab = (id: ToolId) => LAB_TOOLS.includes(id);
 
 /** The tools in one group, in the order the sidebar shows them. */
 export function toolsIn(group: Group, labs = true): Tool[] {
-  const order: ToolId[] = ['today', 'journal', 'notepad', 'pages', 'boards', 'tasks', 'habits', 'planner', 'audio', 'lookback', 'library'];
+  const order: ToolId[] = ['today', 'journal', 'notepad', 'pages', 'boards', 'planner', 'tasks', 'habits', 'audio', 'lookback', 'library'];
   return TOOLS.filter((t) => t.group === group && (labs || !isLab(t.id))).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
 }
 
@@ -90,6 +92,7 @@ export function toolOf(view: View, today: string): ToolId {
       return view.date === today ? 'today' : 'journal';
     case 'prompts':
       return 'today';
+    case 'timeline':
     case 'calendar':
     case 'entries':
       return 'journal';
@@ -101,9 +104,8 @@ export function toolOf(view: View, today: string): ToolId {
     case 'horizons':
       return 'lookback';
     case 'notepad':
-      return 'notepad';
     case 'pages':
-      return 'pages';
+      return 'notepad';
     case 'boards':
       return 'boards';
     case 'planner':

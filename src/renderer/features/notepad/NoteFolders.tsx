@@ -2,13 +2,17 @@ import { ChevronRight, Folder, FolderOpen, FolderPlus, Inbox, Pencil, Trash2 } f
 import { memo, useMemo, useState, type DragEvent, type KeyboardEvent } from 'react';
 import { inFolder, parentFolder } from '../../../shared/noteBlocks';
 import type { NoteListItem } from '../../../shared/types/Note';
+import type { PageSummary } from '../../../shared/types/Page';
 
-/** The drag type a note card carries, so a folder only lights up for a note. */
+/** The drag types a note card and a page card carry, so a folder only lights up for one of them. */
 export const NOTE_DRAG = 'application/x-paroh-note';
+export const PAGE_DRAG = 'application/x-paroh-page';
 
 interface Props {
   folders: string[];
   items: NoteListItem[] | null;
+  /** Pages filed in the same folders, counted with the notes. */
+  pages?: PageSummary[] | null;
   /** The open folder; null shows every note. */
   selected: string | null;
   onSelect: (folder: string | null) => void;
@@ -16,13 +20,14 @@ interface Props {
   onRename: (from: string, to: string) => void;
   onRemove: (path: string) => void;
   onMoveNote: (id: string, folder: string) => void;
+  onMovePage?: (id: string, folder: string) => void;
 }
 
 const leaf = (path: string) => path.slice(path.lastIndexOf('/') + 1);
 const depth = (path: string) => path.split('/').length - 1;
 
 /** Folders for notes, like the folders of a vault: a tree with counts, new, rename, remove, and notes dropped in. */
-export const NoteFolders = memo(function NoteFolders({ folders, items, selected, onSelect, onAdd, onRename, onRemove, onMoveNote }: Props) {
+export const NoteFolders = memo(function NoteFolders({ folders, items, pages, selected, onSelect, onAdd, onRename, onRemove, onMoveNote, onMovePage }: Props) {
   const [closed, setClosed] = useState<Set<string>>(() => new Set());
   const [adding, setAdding] = useState(false);
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -30,11 +35,11 @@ export const NoteFolders = memo(function NoteFolders({ folders, items, selected,
   const [over, setOver] = useState<string | null>(null);
 
   const counts = useMemo(() => {
-    const live = (items ?? []).filter((n) => !n.archived);
+    const live: { folder?: string }[] = [...(items ?? []).filter((n) => !n.archived), ...(pages ?? []).filter((p) => !p.trashedAt && !p.template)];
     const map = new Map<string, number>();
     for (const f of folders) map.set(f, live.filter((n) => inFolder(n.folder, f)).length);
     return { all: live.length, map };
-  }, [folders, items]);
+  }, [folders, items, pages]);
 
   const hasKids = (f: string) => folders.some((x) => x !== f && inFolder(x, f));
   const hidden = (f: string) => [...closed].some((c) => c !== f && inFolder(f, c));
@@ -48,7 +53,7 @@ export const NoteFolders = memo(function NoteFolders({ folders, items, selected,
 
   const drop = (folder: string) => ({
     onDragOver: (e: DragEvent) => {
-      if (!e.dataTransfer.types.includes(NOTE_DRAG)) return;
+      if (!e.dataTransfer.types.includes(NOTE_DRAG) && !(onMovePage && e.dataTransfer.types.includes(PAGE_DRAG))) return;
       e.preventDefault();
       e.dataTransfer.dropEffect = 'move';
       setOver(folder);
@@ -56,10 +61,12 @@ export const NoteFolders = memo(function NoteFolders({ folders, items, selected,
     onDragLeave: () => setOver((o) => (o === folder ? null : o)),
     onDrop: (e: DragEvent) => {
       const id = e.dataTransfer.getData(NOTE_DRAG);
+      const pageId = onMovePage ? e.dataTransfer.getData(PAGE_DRAG) : '';
       setOver(null);
-      if (!id) return;
+      if (!id && !pageId) return;
       e.preventDefault();
-      onMoveNote(id, folder);
+      if (id) onMoveNote(id, folder);
+      else onMovePage?.(pageId, folder);
     },
   });
 
@@ -85,7 +92,7 @@ export const NoteFolders = memo(function NoteFolders({ folders, items, selected,
       </div>
       <ul className="np-folder-list">
         <li>
-          <button className={`np-folder ${selected === null ? 'on' : ''} ${over === '' ? 'drop' : ''}`} aria-current={selected === null ? 'true' : undefined} onClick={() => onSelect(null)} title="Every note. Drop a note here to take it out of its folder." {...drop('')}>
+          <button className={`np-folder ${selected === null ? 'on' : ''} ${over === '' ? 'drop' : ''}`} aria-current={selected === null ? 'true' : undefined} onClick={() => onSelect(null)} title="Every note and page. Drop one here to take it out of its folder." {...drop('')}>
             <Inbox size={15} aria-hidden="true" />
             <span className="np-folder-name">All notes</span>
             <span className="np-folder-count">{counts.all}</span>
@@ -124,7 +131,7 @@ export const NoteFolders = memo(function NoteFolders({ folders, items, selected,
               )}
               {confirm === f && (
                 <div className="np-folder-confirm" role="alertdialog" aria-label={`Remove ${leaf(f)}`}>
-                  <span className="small">Remove this folder? Its notes move up a level. No note is deleted.</span>
+                  <span className="small">Remove this folder? Its notes and pages move up a level. Nothing is deleted.</span>
                   <span>
                     <button
                       className="btn btn-small btn-danger"

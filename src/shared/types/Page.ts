@@ -37,6 +37,8 @@ export interface Page {
   order: number;
   favourite: boolean;
   tint: PageTint;
+  /** The Notes folder it is filed in, as a path like `Uni/Semester 3`; missing means the top level. */
+  folder?: string;
   /** A picture from `media/` for the cover, or null for the soft tint gradient. */
   cover: string | null;
   /** Big words on the cover, like "Semester 3". */
@@ -62,6 +64,7 @@ export interface PageSummary {
   order: number;
   favourite: boolean;
   tint: PageTint;
+  folder?: string;
   template: boolean;
   trashedAt: string | null;
   createdAt: string;
@@ -82,6 +85,8 @@ export interface PageInput {
   properties?: PageProperty[];
   coverLabel?: string;
   template?: boolean;
+  /** The Notes folder to file it in. */
+  folder?: string;
 }
 
 /** Something that links to a page with `[[its title]]`. */

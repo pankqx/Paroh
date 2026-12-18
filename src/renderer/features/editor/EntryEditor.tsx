@@ -1,6 +1,7 @@
 import Placeholder from '@tiptap/extension-placeholder';
 import { Focus } from '@tiptap/extensions';
 import { EditorContent, useEditor } from '@tiptap/react';
+import { canOfferTemplates, ENTRY_TEMPLATES, entryTemplate } from './entryTemplates';
 import { ArrowLeft, Check, CheckCircle2, ListPlus, Loader2, Settings2, Sparkles, Undo2, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
@@ -258,6 +259,15 @@ export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenE
     return () => window.removeEventListener('keydown', onKey);
   }, [flush, back]);
 
+  const [templatesHidden, setTemplatesHidden] = useState(false);
+  function applyTemplate(id: string) {
+    const t = entryTemplate(id);
+    if (!editor || !t) return;
+    editor.commands.setContent(t.body, { emitUpdate: false });
+    update({ body: getMarkdown(editor), ...(entryRef.current.title.trim() ? {} : { title: t.title }) });
+    editor.commands.focus('start');
+  }
+
   function makeBeautiful() {
     if (!editor) return;
     setPolish(null);
@@ -484,6 +494,19 @@ export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenE
             </motion.div>
           )}
         </AnimatePresence>
+        {!templatesHidden && canOfferTemplates(entry.body) && (
+          <div className="entry-templates" role="group" aria-label="Start from a template">
+            <span className="entry-templates-label">Start from</span>
+            {ENTRY_TEMPLATES.map((t) => (
+              <button key={t.id} className="chip-btn" onClick={() => applyTemplate(t.id)}>
+                {t.label}
+              </button>
+            ))}
+            <button className="link-btn" onClick={() => setTemplatesHidden(true)}>
+              Free write
+            </button>
+          </div>
+        )}
         <div className="editor-body-wrap">
           {shimmer > 0 && <div className="beautify-shimmer" key={shimmer} aria-hidden="true" />}
           <EditorContent editor={editor} className={`editor-body ${dropCap ? 'dropcap' : ''}`} />

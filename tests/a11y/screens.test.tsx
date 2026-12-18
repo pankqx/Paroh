@@ -9,6 +9,7 @@ import { MetadataRail } from '../../src/renderer/features/editor/MetadataRail';
 import { Sidebar } from '../../src/renderer/app/Sidebar';
 import { AllEntriesPage } from '../../src/renderer/features/all-entries/AllEntriesPage';
 import { CalendarPage } from '../../src/renderer/features/calendar/CalendarPage';
+import { TimelinePage } from '../../src/renderer/features/timeline/TimelinePage';
 import type { EntrySummary } from '../../src/shared/types/Entry';
 import type { Habit } from '../../src/shared/types/Habit';
 import type { Task } from '../../src/shared/types/Task';
@@ -289,6 +290,7 @@ window.paroh = {
     save: async (p) => ({ ok: true, value: p }),
     move: async () => ({ ok: true, value: undefined }),
     setFavourite: async () => ({ ok: true, value: undefined }),
+    setFolder: async (id: string) => ({ ok: true, value: { ...pageList[0], id } }),
     trash: async () => ({ ok: true, value: undefined }),
     restore: async () => ({ ok: true, value: undefined }),
     remove: async () => ({ ok: true, value: undefined }),
@@ -410,6 +412,16 @@ describe('accessibility (axe-core)', () => {
     expect(await violations(<AllEntriesPage query="morning" onQuery={noop} onOpenEntry={noop} />)).toEqual([]);
   });
 
+  it('Timeline has no violations: entries by month, on this day, year chips, and no entries yet', async () => {
+    const noop = () => {};
+    const story: EntrySummary[] = [
+      ...entries,
+      { date: '2025-10-02', title: 'A year back', mood: 'good', tags: ['travel'], excerpt: 'The hills.', cover: 'gradient:dawn' },
+    ];
+    expect(await violations(<TimelinePage today="2026-10-02" entries={story} onOpenEntry={noop} />)).toEqual([]);
+    expect(await violations(<TimelinePage today="2026-10-02" entries={[]} onOpenEntry={noop} />)).toEqual([]);
+  });
+
   it('Habits, To-Do and Audio Logs pages have no violations', async () => {
     const noop = () => {};
     expect(await violations(<HabitsPage today="2026-10-02" />)).toEqual([]);
@@ -479,15 +491,18 @@ describe('accessibility (axe-core)', () => {
     }
   });
 
-  it('Notepad has no violations: a note, AI tools on and off, and no notes at all', async () => {
+  it('Notes has no violations: a note, AI tools on and off, no notes at all, and a page beside the list', async () => {
     const noop = () => {};
-    expect(await violations(<NotepadPage openId="2026-12-09-214100-abcd" onOpen={noop} />)).toEqual([]);
+    expect(await violations(<NotepadPage openId="2026-12-09-214100-abcd" onOpen={noop} onOpenPage={noop} onNavigate={noop} />)).toEqual([]);
     aiFeatures = { 'notepad-ai': true, transcription: true };
-    expect(await violations(<NotepadPage onOpen={noop} />)).toEqual([]);
+    expect(await violations(<NotepadPage onOpen={noop} onOpenPage={noop} onNavigate={noop} />)).toEqual([]);
     aiFeatures = {};
     noNotes = true;
-    expect(await violations(<NotepadPage onOpen={noop} />)).toEqual([]);
+    expect(await violations(<NotepadPage onOpen={noop} onOpenPage={noop} onNavigate={noop} />)).toEqual([]);
     noNotes = false;
+    localStorage.setItem('paroh.pages.tabs', JSON.stringify({ tabs: ['p1'], active: 'p1' }));
+    expect(await violations(<NotepadPage page={{ id: 'p1' }} onOpen={noop} onOpenPage={noop} onNavigate={noop} />)).toEqual([]);
+    localStorage.removeItem('paroh.pages.tabs');
   });
 
   it('Pages has no violations: the tree, a page with blocks, the right column, and every database view', async () => {

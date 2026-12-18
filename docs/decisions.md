@@ -213,3 +213,15 @@ What was decided. Why. What alternative(s) were considered and rejected, briefly
 - **Make it beautiful runs only on Ollama on this computer**, under the existing `notepad-ai` switch (now called Writing AI) rather than a new one, because it sends the same thing to the same place as the Notepad tools. The entry is split around photos, videos, dividers and code blocks, so those never reach the model and never move. The prompt forbids new facts, people or feelings and keeps the first person. The result replaces the text in the editor, so Ctrl+Z and Undo both bring the original back.
 - **Voice typing in the journal reuses the Notepad's on-device speech model** (`transcription`), so there is one download and one switch.
 - **The page style is per computer, not per entry** (localStorage `paroh.page`), so it never changes the Markdown files.
+
+## The calendar stays white (December 2026)
+
+The calendar follows the white calendar from Planzer: endless months, a quiet colour per month, a black badge for today and a side panel for the picked day. It always uses the Snow palette, whatever theme is on, because a planner reads best on white paper and a dark grid of dates is hard to scan. The calendar is out of Labs and sits under Plan, next to Tasks and Habits. What each day shows is a choice saved on the device, and it starts with plans and the journal only, so the grid stays calm.
+
+## Notes and Pages in one section (December 2026)
+
+The Notepad and Pages are one section, Notes, with one list on the left. Quick notes and pages keep their own file formats and editors, so nothing in the vault changes and no data moves. A page opens beside the Notes list, and the page tree folds into a drawer there. Notes keep folders and tags, as the owner chose over tags only; tags nest with a slash, like Bear. Pages share the notes' folders, as the owner asked: a page keeps a `folder` line in its frontmatter, and folder renames and removals refile pages along with notes. A page's folder is separate from its place in the page tree, so a sub-page can sit in another folder than its parent. Pages have no tags, so a tag shows notes only.
+
+## The journal reads as a story (December 2026)
+
+After StoryPad, which the owner used and liked, the Journal opens on a Timeline instead of the calendar: entries newest first, grouped by month, with an "On this day" row for the same date in earlier years. On 28 February in a year without a 29th, entries from 29 February show too, so they never go missing. The calendar stays one tab away. Blank entries offer a handful of templates; each is plain Markdown headings, so an entry made from one is an ordinary file, and nothing about the template is stored.

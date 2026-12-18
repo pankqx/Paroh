@@ -49,6 +49,7 @@ export async function createMobileApi(fs: VaultFs, version: string): Promise<Par
   const media = new MediaStore(fs);
   const notes = new NoteStore(fs);
   const pages = new PageStore(fs);
+  notes.linkFolders(pages);
   const databases = new DatabaseStore(fs);
   const demo = new DemoStore({ fs, pages, notes, tasks, habits, boards });
   await audio.syncTranscriptIndex();
@@ -169,6 +170,7 @@ export async function createMobileApi(fs: VaultFs, version: string): Promise<Par
       save: (page) => pages.save(page),
       move: (id, parent, index) => pages.move(String(id ?? ''), typeof parent === 'string' ? parent : null, Number.isFinite(index) ? Math.trunc(index) : 0),
       setFavourite: (id, favourite) => pages.setFavourite(String(id ?? ''), favourite === true),
+      setFolder: (id, folder) => pages.setFolder(String(id ?? ''), String(folder ?? '')),
       trash: (id) => pages.trash(String(id ?? '')),
       restore: (id) => pages.restore(String(id ?? '')),
       remove: (id) => pages.remove(String(id ?? '')),

@@ -36,15 +36,17 @@ Spellcheck works offline. Paroh ships British and American English dictionaries 
 
 ## Look and feel
 
-Paroh is laid out like a calm desktop app. A labelled sidebar on the left has three groups: **Write** (Today, Journal, Notepad, Pages, Boards), **Plan** (Tasks, Habits, Planner) and **Remember** (Audio logs, Look back, Library), with **Search** (Ctrl K) and **Speak** at the top. The fold button shrinks it to icons. If you prefer the floating menu from earlier versions, **Settings → Layout** switches to it: a menu at the bottom of the window with every room, Speak, Search and Settings, which steps out of the way while you type. Press **Ctrl K** anywhere to jump to a tool, start something, search your journal or change the look.
+Paroh is laid out like a calm desktop app. A labelled sidebar on the left has three groups: **Write** (Today, Journal, Notes, Boards), **Plan** (Calendar, Tasks, Habits) and **Remember** (Audio logs, Look back, Library), with **Search** (Ctrl K) and **Speak** at the top. The fold button shrinks it to icons. If you prefer the floating menu from earlier versions, **Settings → Layout** switches to it: a menu at the bottom of the window with every room, Speak, Search and Settings, which steps out of the way while you type. Press **Ctrl K** anywhere to jump to a tool, start something, search your journal or change the look.
 
 **Like a desktop app.** Alt+Left and Alt+Right (or the back and forward buttons on a mouse) go back and forward between the places you visited. Right-click any text for spelling suggestions, cut, copy, paste, **Paste as plain text** and select all. On a laptop or desktop screen the top bar, dock and buttons are compact; on a touch screen they stay finger-sized.
 
-**Labs.** Boards, Planner and the Library are still settling in, so they sit behind **Settings → Labs**, which is off at first. Switch it on and they appear in the sidebar, the dock, Ctrl K and Home.
+**Calendar.** The calendar always sits on white paper, whatever theme the rest of Paroh uses. Month shows the months one under another and keeps going as you scroll, each with its own quiet colour; Agenda lists each day's plans and tasks as lines; Year shows the whole year with its goals. Click a day to open its panel: write in that day's journal, add a plan, add or tick a task, and tick today's habits. **Show** picks what appears on the days (plans, tasks, journal, habits), from everything down to dates only.
+
+**Labs.** Boards and the Library are still settling in, so they sit behind **Settings → Labs**, which is off at first. Switch it on and they appear in the sidebar, the dock, Ctrl K and Home.
 
 **Demo.** A new, empty vault starts with a small demo: a welcome page with a weekly-review template, a note in a folder, three tasks, a habit and a board, so you can see what each part does. **Settings → Demo → Show the demo** switches it off, which takes away only what the demo added (a demo note you edited is kept), or on again in any vault. What the demo added is listed in `<vault>/.paroh/demo.json`.
 
-**Top bar.** Where you are (for example *Write / Journal*), search when the floating menu is on, and a gear. The gear shows the settings for the room you are in: in Today and the Journal, voice typing, Writing AI and the daily reminder; in the Notepad, dictation, read aloud and its AI tools (with their downloads); in Pages, code help and Ask Paroh; in Boards, AI mind maps. Every room's gear also has the look of the app and a way to **All settings**. AI features are switched on and their models downloaded only there or in Settings; a room that needs one says so and opens its gear.
+**Top bar.** Where you are (for example *Write / Journal*), search when the floating menu is on, and a gear. The gear shows the settings for the room you are in: in Today and the Journal, voice typing, Writing AI and the daily reminder; in Notes, dictation, read aloud and its AI tools (with their downloads), and on a page, code help and Ask Paroh; in Boards, AI mind maps. Every room's gear also has the look of the app and a way to **All settings**. AI features are switched on and their models downloaded only there or in Settings; a room that needs one says so and opens its gear.
 
 There are nine colour themes: **Paper**, the default (warm off-white, easy on the eyes), **Snow** (clean white) and **Night** (soft dark), plus Forest, Sage, Ocean, Dusk, Filament and Pixels. There are four type styles: **Book**, the default (Newsreader for writing, Inter for the app), plus Calm, Modern and Warm. Both are in **Settings → Appearance** and under **Look** in any room's gear. Surfaces are always solid: no glass, no blur. The first time this version opens, it switches to Paper and Book once; pick any other look afterwards and it stays.
 
@@ -52,6 +54,8 @@ There are nine colour themes: **Paper**, the default (warm off-white, easy on th
 
 A journal day is a wide page made for writing. **Page** in the top right of the entry sets, on this computer: the width (Column, Wide or Full), the paper (plain, lined, dots or grid), the writing font (Serif, Sans, Mono or Hand), the size and line spacing, **Focus** (everything but the paragraph you are in fades back) and **Typewriter** (the line you are writing stays in the middle of the window).
 
+- **Timeline.** The Journal opens on your story: every entry, newest first, month by month, each with its date, mood, title, first lines, tags and cover. **On this day** at the top shows what you wrote on this date in earlier years. Year chips jump to one year, and **Show earlier** loads older months. **Calendar** and **All entries** sit beside it.
+- **Templates.** A blank entry offers a few starts: Gratitude, Morning pages, Evening review, A day out and How I feel. Each one fills in a few headings to get you going, and **Free write** hides them. They go away once you start typing.
 - **Speak.** The first button on the toolbar, or **Speak** in the sidebar, writes what you say into today's entry where the cursor is, phrase by phrase, on this computer. Say "new paragraph" or "new line" to start one. It uses the same speech model as the Notepad, which downloads once from the journal's gear.
 - **Make it beautiful.** With **Writing AI** on, the sparkle button sends the entry (or just the part you selected) to Ollama on this computer and rewrites it so it reads well, in one of five styles: Story, Clear, Warm, Poetic or Light touch. It keeps the first person and every fact, person and feeling, and adds nothing new. Photos, videos and code stay exactly where they were. You see the result in place, then **Keep**, **Undo** or try another style. **Quick tidy** in the same menu fixes capitals and spacing without AI.
 
@@ -65,9 +69,20 @@ Each day is one file: `<vault>/YYYY-MM/YYYY-MM-DD.md`. You can open, edit or bac
 
 **Photos and videos** go wherever you are writing: Pages (**Photo or video** and **Camera** above the page, `/camera`, or drop them in), the Notepad, a journal day (the toolbar's photo, video and camera buttons) and Boards (pictures and the camera). Each one's files are kept in a folder of its own: `<vault>/media/pages/<id>/`, `media/notes/<id>/`, `media/journal/<date>/` and `media/boards/<id>/`. Deleting a page, note or board for good removes its folder too, unless something left still shows those files. The camera is only switched on while its window is open, and nothing is kept until you press **Use photo** or **Use video**.
 
-## Notepad
+## Notes
 
-The Notepad (Make side) is for quick notes, typed or spoken. It merges in the earlier Noting AI app.
+Notes holds two kinds of writing in one list: **quick notes**, typed or spoken, and **pages** for longer documents. **New** asks which one you want. The list on the left has:
+
+- **Search** through notes and pages at once.
+- **Folders** for notes, as before: a tree with counts, drag a note onto a folder to file it.
+- **Tags**, nested like Bear: a tag with a slash, such as `#uni/semester 3`, sits under `#uni`, and picking `#uni` shows every note tagged with it or a tag under it.
+- **All, Pinned, Voice, Pages and Archived**, to narrow the list. Starred pages show with pinned notes.
+
+A page opens beside the same list. The page tree, databases, templates and the trash are one click away, from the button at the left of the page's tab bar. Pages keep their own nesting: a page can sit inside another page. Folders and tags are for notes.
+
+### Quick notes
+
+Quick notes merge in the earlier Noting AI app.
 
 - **Type** in a plain, typewriter-style page. `1. `, `- `, `[] `, `# ` and `> ` start lists, checkboxes, headings and quotes; Enter continues a list; Ctrl Z and Ctrl Shift Z undo and redo. Notes save as you type.
 - **Talk.** Press the mic and speak. Whisper turns what you say into text on this computer, phrase by phrase, so nothing you say leaves the laptop. The speech model (about 80 MB) downloads once, from the Notepad's gear or **Settings → AI features**. While it listens, the note stays yours: click anywhere, type, press Enter, and the next thing you say is written where the cursor is (in the title too, if that is where you clicked). Each phrase is one step Ctrl+Z can undo. Tap the symbol dock (`.` `,` `?` `!` `↵` `¶` `1.` `•` `☐` `H` `“` `⌫`) and the symbol lands right after the words you have said, or say “comma”, “new line”, “numbered list”, “checkbox”, “next” or “new heading”. Esc stops. When you are not dictating, the same dock formats the line you are on.
@@ -81,9 +96,9 @@ The Notepad (Make side) is for quick notes, typed or spoken. It merges in the ea
 
 Each note is `<vault>/notes/<id>.md`, plain Markdown that opens in any editor. Lines the AI wrote start with `✦ `. A photo is the line `![caption](media/notes/<id>/photo.jpg)`. The original dictation and earlier versions live beside it in `<vault>/.paroh/notes/<id>.json`.
 
-## Pages
+### Pages
 
-Pages (Make side) is for documents that grow: plans, class notes, wikis and small databases, in a nested tree you can drag to reorder.
+Pages are for documents that grow: plans, class notes, wikis and small databases, in a nested tree you can drag to reorder.
 
 - **Type `/`** for any block: headings, to-do, bullet and numbered lists, toggle, callout, quote, divider, code, table, database, maths, 2 or 3 columns, image, a sub-page, a link to another page, or a web link. Names can have spaces (`/2 col`, `/math block`).
 - **Link pages** with `[[Page name]]`. A link to a page that does not exist yet makes it. Each page shows its **backlinks** (from pages, notes and your journal), a small **graph** of what it links to and what links to it, and an outline.
@@ -91,6 +106,7 @@ Pages (Make side) is for documents that grow: plans, class notes, wikis and smal
 - **Maths** with KaTeX, offline: type `$x^2$` inline, or add a maths block. Click a formula to edit its LaTeX.
 - **Tabs and split view.** Ctrl-click (or the row menu) opens a page in a new tab; **Split view** shows two pages side by side.
 - **Pictures** can be cropped or turned (**Crop or turn** in the picture's bar, then drag the box or its handles), sized Small, Text width, Wide or Full width, and a tall picture no longer fills the screen, so you can scroll past it.
+- **Folders.** Pages go in the same folders as quick notes: drag a page onto a folder, or pick one from the folder menu at the end of the page tabs. A new page goes into the folder you have open. Renaming or removing a folder takes its pages along, and nothing is deleted.
 - **Sub-pages.** `/page` (or **New page** in the `[[` menu) makes a page inside this one and opens it with its title ready to type.
 - **Templates**: Project, Meeting notes, Class notes, Reading list and Weekly review, plus any page you save as a template.
 - **Covers, favourites, properties and history.** Each page has a tinted cover (or a picture), optional properties, and earlier versions kept about every ten minutes while you write, each with Restore. Pages go to a **Trash** first and can come back.

@@ -2,6 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { PageStore } from '../../../src/main/stores/PageStore';
 import { NoteStore, parseNote, serializeNote } from '../../../src/main/stores/NoteStore';
 import { NodeVaultFs } from '../../../src/main/vault/NodeVaultFs';
 import { newBlock } from '../../../src/shared/noteBlocks';
@@ -160,6 +161,19 @@ describe('NoteStore', () => {
       expect(value(await store.load(a.id)).folder).toBeUndefined();
       expect(value(await store.load(b.id)).folder).toBe('Sem 3');
       expect(value(await store.list())).toHaveLength(2);
+    });
+
+    it('carries pages along: a folder of pages shows, and renaming or removing it refiles them', async () => {
+      const fs = new NodeVaultFs(root);
+      const pages = new PageStore(fs, () => clock);
+      store.linkFolders(pages);
+      const page = value(await pages.create({ title: 'Plan' }));
+      value(await pages.setFolder(page.id, 'Projects/Paroh'));
+      expect(value(await store.folders())).toEqual(['Projects', 'Projects/Paroh']);
+      value(await store.renameFolder('Projects', 'Work'));
+      expect(value(await pages.load(page.id)).folder).toBe('Work/Paroh');
+      value(await store.removeFolder('Work/Paroh'));
+      expect(value(await pages.load(page.id)).folder).toBe('Work');
     });
   });
 

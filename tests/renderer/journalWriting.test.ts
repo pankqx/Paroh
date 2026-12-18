@@ -56,7 +56,7 @@ describe('Make it beautiful', () => {
     const seen: string[] = [];
     const polish: Polisher = async (input) => {
       seen.push(input.blocks.map((b) => b.text).join(' '));
-      return { ok: true, value: { model: 'qwen3.5:4b', blocks: input.blocks.map((b) => ({ ...b, text: b.text.toUpperCase() })) } };
+      return { ok: true, value: { model: 'qwen3.5:4b', blocks: input.blocks.map((b, i) => ({ ...b, id: `b${i}`, text: b.text.toUpperCase() })) } };
     };
     const r = await polishMarkdown(entry, '', 'story', polish);
     expect(r.ok).toBe(true);

@@ -214,7 +214,7 @@ export function App() {
                   {/* Each screen rises into place, so a change of room is felt, not just seen. */}
                   <motion.div
                     key={view.name === 'editor' ? `editor:${view.date}` : view.name}
-                    className={view.name === 'notepad' || view.name === 'pages' ? 'view view-fill' : 'view'}
+                    className={view.name === 'notepad' || view.name === 'pages' || view.name === 'planner' ? 'view view-fill' : 'view'}
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}

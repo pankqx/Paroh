@@ -371,6 +371,7 @@ function MonthGrid({ month, today, picked, show, itemsOn, habits, onPick }: Mont
               onClick={() => onPick(date)}
               aria-label={`${long}${entry ? ', journal written' : ''}${chips.length ? `, ${chips.length} planned` : ''}`}
               aria-pressed={date === picked}
+              aria-current={date === today ? 'date' : undefined}
             >
               <span className="pz-n">{Number(date.slice(8))}</span>
               {entry && <span className="pz-entry">{entry.mood ? MOOD_EMOJI[entry.mood] : <NotebookPen size={12} aria-hidden="true" />}</span>}
@@ -408,7 +409,7 @@ function AgendaMonth({ month, today, picked, show, itemsOn, habits, onPick }: Mo
         const d = fromEntryDate(date);
         const kept = show.habits ? habits.filter((h) => it.habits.includes(h.id)) : [];
         return (
-          <button key={date} className={`pz-row ${date === today ? 'today' : ''} ${date === picked ? 'picked' : ''} ${date < today ? 'past' : ''}`} onClick={() => onPick(date)} aria-pressed={date === picked}>
+          <button key={date} className={`pz-row ${date === today ? 'today' : ''} ${date === picked ? 'picked' : ''} ${date < today ? 'past' : ''}`} onClick={() => onPick(date)} aria-pressed={date === picked} aria-current={date === today ? 'date' : undefined}>
             <span className="pz-row-date">
               <b>{d.getDate()}</b>
               <small>{d.toLocaleDateString(undefined, { weekday: 'short' })}</small>

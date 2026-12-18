@@ -221,3 +221,7 @@ The calendar follows the white calendar from Planzer: endless months, a quiet co
 ## Notes and Pages in one section (December 2026)
 
 The Notepad and Pages are one section, Notes, with one list on the left. Quick notes and pages keep their own file formats and editors, so nothing in the vault changes and no data moves. A page opens beside the Notes list, and the page tree folds into a drawer there. Notes keep folders and tags, as the owner chose over tags only; tags nest with a slash, like Bear. Pages share the notes' folders, as the owner asked: a page keeps a `folder` line in its frontmatter, and folder renames and removals refile pages along with notes. A page's folder is separate from its place in the page tree, so a sub-page can sit in another folder than its parent. Pages have no tags, so a tag shows notes only.
+
+## The journal reads as a story (December 2026)
+
+After StoryPad, which the owner used and liked, the Journal opens on a Timeline instead of the calendar: entries newest first, grouped by month, with an "On this day" row for the same date in earlier years. On 28 February in a year without a 29th, entries from 29 February show too, so they never go missing. The calendar stays one tab away. Blank entries offer a handful of templates; each is plain Markdown headings, so an entry made from one is an ordinary file, and nothing about the template is stored.

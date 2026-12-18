@@ -65,7 +65,11 @@ Each day is one file: `<vault>/YYYY-MM/YYYY-MM-DD.md`. You can open, edit or bac
 
 **Tasks and habits** are plain Markdown too: `<vault>/Tasks.md` (one task per line, `- [ ]` or `- [x]`, with its due date, priority and repeat) and `<vault>/Habits.md`. You can tick, add or edit them in any editor and Paroh picks the change up. A vault from an older Paroh is moved over once, and the old JSON is kept beside it as `*.json.migrated`.
 
-**Audio logs** can be deleted from their list. **Undo** brings one back; until then the recording waits in `<vault>/.paroh/trash/audio/`.
+**Habits** are one quiet row each: tick today, see the streak and two weeks of dots. **Details** opens the best run, the last 30 days and half a year of squares, with Edit and Archive. **New habit** sits at the top; archived habits fold away at the bottom.
+
+**Audio logs** are grouped by day (Today, Yesterday, then dates), with one **Record** button at the top. They can be deleted from their list. **Undo** brings one back; until then the recording waits in `<vault>/.paroh/trash/audio/`.
+
+**Look back** is one place with a **Month / Life stories** switch at the top. Month is the chapter for a month you lived (moods, stats, week by week, its entries); Life stories is the Horizons timeline of the longer stories in your life.
 
 **Photos and videos** go wherever you are writing: Pages (**Photo or video** and **Camera** above the page, `/camera`, or drop them in), the Notepad, a journal day (the toolbar's photo, video and camera buttons) and Boards (pictures and the camera). Each one's files are kept in a folder of its own: `<vault>/media/pages/<id>/`, `media/notes/<id>/`, `media/journal/<date>/` and `media/boards/<id>/`. Deleting a page, note or board for good removes its folder too, unless something left still shows those files. The camera is only switched on while its window is open, and nothing is kept until you press **Use photo** or **Use video**.
 

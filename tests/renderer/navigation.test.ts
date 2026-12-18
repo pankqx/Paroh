@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SECTIONS, sideOf, toolOf, toolsOn } from '../../src/renderer/app/navigation';
+import { GROUPS, SECTIONS, sideOf, toolOf, toolsIn, toolsOn } from '../../src/renderer/app/navigation';
 
 const today = '2026-12-12';
 
@@ -32,5 +32,18 @@ describe('navigation: Mind and Make', () => {
     expect(journal.filter((s) => s.matches({ name: 'calendar' }, today))).toHaveLength(1);
     expect(SECTIONS.today!.find((s) => s.matches({ name: 'editor', date: today }, today))?.label).toBe('Write');
     expect(SECTIONS.lookback!.map((s) => s.open(today).name)).toEqual(['chapters', 'horizons']);
+  });
+});
+
+describe('navigation: Write, Plan and Remember', () => {
+  it('lists every tool once, under one group, with Home and Settings outside them', () => {
+    expect(GROUPS.map((g) => g.label)).toEqual(['Write', 'Plan', 'Remember']);
+    expect(toolsIn('write').map((t) => t.id)).toEqual(['today', 'journal', 'notepad', 'pages', 'boards']);
+    expect(toolsIn('plan').map((t) => t.id)).toEqual(['tasks', 'habits', 'planner']);
+    expect(toolsIn('remember').map((t) => t.id)).toEqual(['audio', 'lookback', 'library']);
+    const all = GROUPS.flatMap((g) => toolsIn(g.id).map((t) => t.id));
+    expect(new Set(all).size).toBe(all.length);
+    expect(all).not.toContain('home');
+    expect(all).not.toContain('settings');
   });
 });

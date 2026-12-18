@@ -25,7 +25,8 @@ import { AskContext, type AskStart } from '../features/ask/askContext';
 import { AskPanel } from '../features/ask/AskPanel';
 import { LibraryPage } from '../features/library/LibraryPage';
 import { Dock } from './Dock';
-import { sideOf, tool, toolOf, toolsOn, type Side } from './navigation';
+import { GROUPS, tool, toolOf } from './navigation';
+import { useNavStyle } from './devicePrefs';
 import { RecorderProvider, useRecorder } from './RecorderContext';
 import { SectionTabs } from './SectionTabs';
 import { Sidebar } from './Sidebar';
@@ -67,8 +68,8 @@ export function App() {
   const [onboarded, setOnboarded] = useState<boolean | null>(null);
   // On narrow screens the rail is a drawer behind the menu button.
   const [navOpen, setNavOpen] = useState(false);
-  // Which side the rail shows while Home or Settings (which belong to neither) is open.
-  const [restSide, setRestSide] = useState<Side>('mind');
+  // The sidebar, or the floating menu along the bottom (Settings → Layout).
+  const navStyle = useNavStyle();
   const [paletteOpen, setPaletteOpen] = useState(false);
   // The gear's panel: this room's settings. Opened from the top bar, or by a room ("Set up dictation").
   const [roomSettings, setRoomSettings] = useState<OpenRoomSettingsDetail | null>(null);
@@ -130,11 +131,9 @@ export function App() {
       setView(next);
       setNavOpen(false);
       setRoomSettings(null);
-      const s = sideOf(next, today);
-      if (s) setRestSide(s);
       if (next.name !== 'editor') void refresh();
     },
-    [refresh, today],
+    [refresh],
   );
   const go = useCallback(
     (dir: 'back' | 'forward') => {
@@ -147,10 +146,8 @@ export function App() {
       setView(next);
       setNavOpen(false);
       setRoomSettings(null);
-      const s = sideOf(next, today);
-      if (s) setRestSide(s);
     },
-    [today],
+    [],
   );
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -174,16 +171,7 @@ export function App() {
       window.removeEventListener('mouseup', onMouse);
     };
   }, [go]);
-  const side: Side = sideOf(view, today) ?? restSide;
   const room = toolOf(view, today);
-  // Flipping the switch on a Mind or Make page opens the other side's first tool; on Home it only flips the rail.
-  const switchSide = useCallback(
-    (next: Side) => {
-      setRestSide(next);
-      if (sideOf(view, today) && sideOf(view, today) !== next) navigate(toolsOn(next)[0].open(today));
-    },
-    [view, today, navigate],
-  );
   const openEntry = useCallback((date: string) => setView({ name: 'editor', date }), []);
   const refreshList = useCallback(() => void refresh(), [refresh]);
 
@@ -202,20 +190,17 @@ export function App() {
       {ready && onboarded && (
         <RecorderProvider>
           <AskContext.Provider value={openAsk}>
-            <div className={`app ${navOpen ? 'nav-open' : ''} ${ask ? 'ask-open' : ''}`}>
+            <div className={`app nav-${navStyle} ${navOpen ? 'nav-open' : ''} ${ask ? 'ask-open' : ''}`}>
               {navOpen && <div className="nav-backdrop" aria-hidden="true" onClick={() => setNavOpen(false)} />}
-              <Sidebar view={view} today={today} vaultPath={vault.path} onNavigate={navigate} onChooseVault={vault.choose} side={side} />
+              <Sidebar view={view} today={today} vaultPath={vault.path} onNavigate={navigate} onChooseVault={vault.choose} onOpenPalette={() => setPaletteOpen(true)} />
               <div className="app-body">
                 <TopBar
-                  side={side}
                   crumb={crumbFor(view, today)}
                   navOpen={navOpen}
                   onMenu={() => setNavOpen((o) => !o)}
-                  onSide={switchSide}
                   onOpenPalette={() => setPaletteOpen(true)}
                   onOpenSettings={() => navigate({ name: 'settings' })}
-                  onOpenNotepad={() => navigate({ name: 'notepad' })}
-                  notepadOpen={view.name === 'notepad'}
+                  showSearch={navStyle === 'dock'}
                   onRoomSettings={room === 'settings' ? undefined : () => setRoomSettings((o) => (o ? null : {}))}
                   roomSettingsOpen={roomSettings !== null}
                   roomLabel={tool(room).label}
@@ -275,9 +260,8 @@ export function App() {
                   </motion.div>
                 </main>
               </div>
-              {/* The Notepad has its own dock (the symbol dock) along its bottom edge. */}
-              {/* Notepad, Pages and Boards are full-screen workspaces with their own ways to start things. */}
-              {view.name !== 'notepad' && view.name !== 'pages' && view.name !== 'boards' && <Dock today={today} onNavigate={navigate} />}
+              {/* The floating menu. Notes and Boards keep their own bar along the bottom; there the menu button opens the sidebar instead. */}
+              {navStyle === 'dock' && view.name !== 'notepad' && view.name !== 'pages' && view.name !== 'boards' && <Dock today={today} view={view} onNavigate={navigate} onOpenPalette={() => setPaletteOpen(true)} />}
               {paletteOpen && <PaletteWithRecorder today={today} onClose={() => setPaletteOpen(false)} onNavigate={navigate} onSearch={(query) => navigate({ name: 'entries', query })} />}
               {/* Keyed by how it was opened, so asking again from Ctrl K starts a fresh panel. */}
               {ask && <AskPanel key={ask.key} start={ask.start} onClose={() => setAsk(null)} onNavigate={navigate} />}
@@ -291,11 +275,11 @@ export function App() {
 
 const SPLASH_MIN_MS = 650;
 
-/** "Mind / Today", "Make / Boards", or just "Home". */
+/** "Write  /  Journal", "Plan  /  Tasks", or just "Home". */
 function crumbFor(view: View, today: string): string {
   const t = tool(toolOf(view, today));
-  if (!t.side) return t.label;
-  return `${t.side === 'mind' ? 'Mind' : 'Make'}  /  ${t.label}`;
+  const group = GROUPS.find((g) => g.id === t.group);
+  return group ? `${group.label}  /  ${t.label}` : t.label;
 }
 
 /** Home, with the voice button wired to the recorder (which only exists inside RecorderProvider). */

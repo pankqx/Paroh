@@ -386,7 +386,7 @@ describe('accessibility (axe-core)', () => {
 
   it('Sidebar has no violations', async () => {
     const noop = () => {};
-    expect(await violations(<Sidebar view={{ name: 'canvas' }} today="2026-10-02" vaultPath="/home/me/Paroh" onNavigate={noop} onChooseVault={noop} />)).toEqual([]);
+    expect(await violations(<Sidebar view={{ name: 'canvas' }} today="2026-10-02" vaultPath="/home/me/Paroh" onNavigate={noop} onChooseVault={noop} onOpenPalette={noop} />)).toEqual([]);
   });
 
   it('Paroh 2 shell has no violations: top bar, section tabs, dock, command palette, footer', async () => {
@@ -394,12 +394,12 @@ describe('accessibility (axe-core)', () => {
     const gear = { current: null };
     expect(
       await violations(
-        <TopBar side="mind" crumb="Mind  /  Today" navOpen={false} onMenu={noop} onSide={noop} onOpenPalette={noop} onOpenSettings={noop} onOpenNotepad={noop} notepadOpen={false} onRoomSettings={noop} roomSettingsOpen={false} roomLabel="Today" gearRef={gear} />,
+        <TopBar crumb="Write  /  Today" navOpen={false} onMenu={noop} onOpenPalette={noop} onOpenSettings={noop} showSearch onRoomSettings={noop} roomSettingsOpen={false} roomLabel="Today" gearRef={gear} />,
         'div',
       ),
     ).toEqual([]);
     expect(await violations(<SectionTabs view={{ name: 'calendar' }} today="2026-10-02" onNavigate={noop} />)).toEqual([]);
-    expect(await violations(<Dock today="2026-10-02" onNavigate={noop} />)).toEqual([]);
+    expect(await violations(<Dock today="2026-10-02" view={{ name: 'canvas' }} onNavigate={noop} onOpenPalette={noop} />)).toEqual([]);
     expect(await violations(<CommandPalette today="2026-10-02" onClose={noop} onNavigate={noop} onSearch={noop} onVoice={noop} />)).toEqual([]);
     expect(await violations(<AppFooter today="2026-10-02" vaultPath="/home/me/Paroh" onNavigate={noop} />, 'div')).toEqual([]);
   });

@@ -1,10 +1,12 @@
 import { motion } from 'motion/react';
+import { Mic, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { BrandMark } from '../components/BrandMark';
 import type { Navigate, View } from './App';
-import { isLab, sideOf, tool, toolOf, toolsOn, type Side, type Tool, type ToolId } from './navigation';
-import { useLabs } from './devicePrefs';
+import { GROUPS, isLab, tool, toolOf, toolsIn, type Side, type Tool, type ToolId } from './navigation';
+import { SIDEBAR_SLIM_KEY, setFlag, useLabs, useSidebarSlim } from './devicePrefs';
 import { TOOL_ICONS, tintVar } from './toolIcons';
+import { requestVoiceTyping } from './voiceTyping';
 
 interface Props {
   view: View;
@@ -12,54 +14,86 @@ interface Props {
   vaultPath: string;
   onNavigate: Navigate;
   onChooseVault: () => void;
-  /** The side the rail shows. Defaults to the open view's side, or Mind on Home. */
+  /** Opens Ctrl+K. Left out where there is no search to open (tests). */
+  onOpenPalette?: () => void;
+  /** Kept for older callers; the sidebar now lists every group at once. */
   side?: Side;
 }
 
+const isMac = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform);
+
 /**
- * The rail: Home, then the tools of one side (Mind or Make), then Settings.
- * On a wide window it is a slim column of tinted icons with names on hover; on a phone or narrow
- * window it becomes the drawer behind the menu button and lists both sides with their names.
+ * The sidebar: Search and Speak on top, then every tool by group (Write, Plan, Remember) with its name,
+ * then Settings and the vault. It can fold down to icons only. On a phone or narrow window it is the
+ * drawer behind the menu button.
  */
-export function Sidebar({ view, today, vaultPath, onNavigate, onChooseVault, side }: Props) {
+export function Sidebar({ view, today, vaultPath, onNavigate, onChooseVault, onOpenPalette }: Props) {
   const open = toolOf(view, today);
-  const shown: Side = side ?? sideOf(view, today) ?? 'mind';
   const labs = useLabs();
+  const slim = useSidebarSlim();
+  const speak = () => {
+    onNavigate({ name: 'editor', date: today });
+    requestVoiceTyping();
+  };
   return (
-    <nav className="rail" aria-label="Main" data-side={shown}>
-      <button className="rail-brand" onClick={() => onNavigate({ name: 'canvas' })} aria-label="Paroh, home">
-        <BrandMark size={40} />
-        <span className="rail-brand-name">Paroh</span>
-      </button>
-      <ul className="rail-list">
-        <li>
-          <RailButton tool={tool('home')} active={open === 'home'} today={today} onNavigate={onNavigate} />
-        </li>
-      </ul>
-      {(['mind', 'make'] as Side[]).map((s) => (
-        <div key={s} className={`rail-group rail-group-${s}`}>
-          <h2 className="rail-group-title" id={`rail-${s}`}>
-            {s === 'mind' ? 'Mind' : 'Make'}
-          </h2>
-          <ul className="rail-list" aria-labelledby={`rail-${s}`}>
-            {/* A Labs tool opened from a link still shows while it is open, so the rail never hides where you are. */}
-            {toolsOn(s).filter((t) => labs || !isLab(t.id) || t.id === open).map((t) => (
-              <li key={t.id}>
-                <RailButton tool={t} active={open === t.id} today={today} onNavigate={onNavigate} />
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-      <div className="rail-foot">
-        <ul className="rail-list">
+    <nav className={`side ${slim ? 'slim' : ''}`} aria-label="Main">
+      <div className="side-head">
+        <button className="side-brand" onClick={() => onNavigate({ name: 'canvas' })} aria-label="Paroh, home">
+          <BrandMark size={26} />
+          <span className="side-brand-name">Paroh</span>
+        </button>
+        <button className="side-fold icon-btn small" onClick={() => setFlag(SIDEBAR_SLIM_KEY, !slim)} aria-label={slim ? 'Show the sidebar names' : 'Fold the sidebar to icons'} title={slim ? 'Show names' : 'Fold to icons'}>
+          {slim ? <PanelLeftOpen size={16} aria-hidden="true" /> : <PanelLeftClose size={16} aria-hidden="true" />}
+        </button>
+      </div>
+      <div className="side-actions">
+        {onOpenPalette && (
+          <button className="side-search" onClick={onOpenPalette} aria-label="Search or jump to anything" aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}>
+            <Search size={15} strokeWidth={1.8} aria-hidden="true" />
+            <span className="side-label">Search</span>
+            <kbd className="kbd side-kbd" aria-hidden="true">
+              {isMac ? '⌘' : 'Ctrl'} K
+            </kbd>
+          </button>
+        )}
+        <button className="side-speak" onClick={speak} title="Speak, and it is written into today’s page">
+          <Mic size={16} strokeWidth={1.9} aria-hidden="true" />
+          <span className="side-label">Speak</span>
+        </button>
+      </div>
+      <div className="side-scroll">
+        <ul className="side-list">
           <li>
-            <RailButton tool={tool('settings')} active={open === 'settings'} today={today} onNavigate={onNavigate} />
+            <SideItem tool={tool('home')} active={open === 'home'} today={today} onNavigate={onNavigate} />
           </li>
         </ul>
-        <div className="rail-vault">
-          <span className="rail-vault-label">Vault</span>
-          <span className="rail-vault-path" title={vaultPath}>
+        {GROUPS.map((g) => {
+          // A Labs tool opened from a link still shows while it is open, so the sidebar never hides where you are.
+          const tools = toolsIn(g.id).filter((t) => labs || !isLab(t.id) || t.id === open);
+          return (
+            <div key={g.id} className="side-group">
+              <h2 className="side-group-title" id={`side-${g.id}`}>
+                {g.label}
+              </h2>
+              <ul className="side-list" aria-labelledby={`side-${g.id}`}>
+                {tools.map((t) => (
+                  <li key={t.id}>
+                    <SideItem tool={t} active={open === t.id} today={today} onNavigate={onNavigate} lab={isLab(t.id)} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })}
+      </div>
+      <div className="side-foot">
+        <ul className="side-list">
+          <li>
+            <SideItem tool={tool('settings')} active={open === 'settings'} today={today} onNavigate={onNavigate} />
+          </li>
+        </ul>
+        <div className="side-vault">
+          <span className="side-vault-path" title={vaultPath}>
             {vaultPath || '…'}
           </span>
           {window.paroh.platform === 'desktop' && (
@@ -73,13 +107,14 @@ export function Sidebar({ view, today, vaultPath, onNavigate, onChooseVault, sid
   );
 }
 
-function RailButton({ tool: t, active, today, onNavigate }: { tool: Tool; active: boolean; today: string; onNavigate: Navigate }) {
+function SideItem({ tool: t, active, today, onNavigate, lab }: { tool: Tool; active: boolean; today: string; onNavigate: Navigate; lab?: boolean }) {
   const Icon = TOOL_ICONS[t.id as ToolId];
   return (
-    <button className={`rail-item ${active ? 'active' : ''}`} style={{ '--tint': tintVar(t.id) } as CSSProperties} aria-current={active ? 'page' : undefined} onClick={() => onNavigate(t.open(today))}>
-      {active && <motion.span layoutId="rail-pill" className="rail-pill" transition={{ type: 'spring', stiffness: 480, damping: 38 }} />}
-      <Icon className="rail-icon" size={20} strokeWidth={1.75} aria-hidden="true" />
-      <span className="rail-tip">{t.label}</span>
+    <button className={`side-item ${active ? 'active' : ''}`} style={{ '--tint': tintVar(t.id) } as CSSProperties} aria-current={active ? 'page' : undefined} onClick={() => onNavigate(t.open(today))} title={t.label}>
+      {active && <motion.span layoutId="side-pill" className="side-pill" transition={{ type: 'spring', stiffness: 520, damping: 42 }} />}
+      <Icon className="side-icon" size={17} strokeWidth={1.8} aria-hidden="true" />
+      <span className="side-label">{t.label}</span>
+      {lab && <span className="side-lab">Labs</span>}
     </button>
   );
 }

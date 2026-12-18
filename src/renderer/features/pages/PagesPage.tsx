@@ -1,5 +1,5 @@
 import { Columns2, Database as DbIcon, FileText, PanelLeft, Plus, RotateCcw, Trash2, X } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { DatabaseSummary } from '../../../shared/types/Database';
 import type { Page, PageSummary } from '../../../shared/types/Page';
 import type { Navigate } from '../../app/App';
@@ -18,6 +18,8 @@ interface Props {
   embedded?: boolean;
   /** Told whenever the list of pages changes, so the Notes list keeps titles in step. */
   onPagesChange?: (pages: PageSummary[]) => void;
+  /** Drawn at the end of the tab bar for the page in front (Notes puts its folder picker here). */
+  tabsExtra?: (pageId: string | null) => ReactNode;
 }
 
 /** A tab holds a page id, `db:<id>` for a database on its own, or `trash`. */
@@ -39,7 +41,7 @@ function readTabs(): { tabs: TabId[]; active: TabId | null } {
  * Pages (Make side): a Notion-like workspace. The tree on the left, tabs and an optional second page
  * beside the first, and the page's outline, backlinks, graph and history on the right.
  */
-export function PagesPage({ openId, onNavigate, embedded = false, onPagesChange }: Props) {
+export function PagesPage({ openId, onNavigate, embedded = false, onPagesChange, tabsExtra }: Props) {
   const [pages, setPages] = useState<PageSummary[] | null>(null);
   const [databases, setDatabases] = useState<DatabaseSummary[]>([]);
   const [boards, setBoards] = useState<{ id: string; title: string }[]>([]);
@@ -376,6 +378,7 @@ export function PagesPage({ openId, onNavigate, embedded = false, onPagesChange 
             >
               <Columns2 size={14} aria-hidden="true" /> Split view
             </button>
+            {tabsExtra?.(active && !active.startsWith('db:') && active !== 'trash' ? active : null)}
           </nav>
           {error && (
             <p className="error-text small pg-error" role="alert">

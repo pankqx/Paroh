@@ -4,7 +4,7 @@ import type { NoteListItem } from '../../../shared/types/Note';
 import type { PageSummary } from '../../../shared/types/Page';
 import { libraryList, tagTree, type LibraryFilter, type TagNode } from './library';
 import { listTime, noteLabel, snippet } from './format';
-import { NOTE_DRAG, NoteFolders } from './NoteFolders';
+import { NOTE_DRAG, NoteFolders, PAGE_DRAG } from './NoteFolders';
 
 interface Props {
   items: NoteListItem[] | null;
@@ -29,6 +29,7 @@ interface Props {
   onRenameFolder: (from: string, to: string) => void;
   onRemoveFolder: (path: string) => void;
   onMoveNote: (id: string, folder: string) => void;
+  onMovePage?: (id: string, folder: string) => void;
 }
 
 const FILTERS: { id: LibraryFilter; label: string }[] = [
@@ -42,7 +43,7 @@ const FILTERS: { id: LibraryFilter; label: string }[] = [
 function emptyText(query: string, filter: LibraryFilter, folder: string | null, tag: string | null): string {
   if (query) return 'Nothing matches that search.';
   if (tag) return `Nothing is tagged #${tag} here.`;
-  if (folder && filter === 'all') return 'This folder is empty. Drag a note here, or start a new one.';
+  if (folder && filter === 'all') return 'This folder is empty. Drag a note or page here, or start a new one.';
   switch (filter) {
     case 'archived':
       return 'Nothing archived.';
@@ -62,7 +63,7 @@ function emptyText(query: string, filter: LibraryFilter, folder: string | null, 
  * search that looks through both.
  */
 export const NoteListPane = memo(function NoteListPane(props: Props) {
-  const { items, pages, error, selectedId, selectedPageId, filter, query, tag, onFilter, onQuery, onTag, onSelect, onOpenPage, onNew, onNewPage, folders, folder, onFolder, onAddFolder, onRenameFolder, onRemoveFolder, onMoveNote } = props;
+  const { items, pages, error, selectedId, selectedPageId, filter, query, tag, onFilter, onQuery, onTag, onSelect, onOpenPage, onNew, onNewPage, folders, folder, onFolder, onAddFolder, onRenameFolder, onRemoveFolder, onMoveNote, onMovePage } = props;
   const shown = useMemo(() => (items ? libraryList(items, pages ?? [], filter, query, folder, tag) : []), [items, pages, filter, query, folder, tag]);
   const tags = useMemo(() => tagTree(items ?? []), [items]);
   const [menu, setMenu] = useState(false);
@@ -107,7 +108,7 @@ export const NoteListPane = memo(function NoteListPane(props: Props) {
         <Search size={16} aria-hidden="true" />
         <input type="search" placeholder="Search notes and pages…" aria-label="Search notes and pages" value={query} onChange={(e) => onQuery(e.target.value)} />
       </label>
-      <NoteFolders folders={folders} items={items} selected={folder} onSelect={onFolder} onAdd={onAddFolder} onRename={onRenameFolder} onRemove={onRemoveFolder} onMoveNote={onMoveNote} />
+      <NoteFolders folders={folders} items={items} pages={pages} selected={folder} onSelect={onFolder} onAdd={onAddFolder} onRename={onRenameFolder} onRemove={onRemoveFolder} onMoveNote={onMoveNote} onMovePage={onMovePage} />
       {tags.length > 0 && <TagList tags={tags} selected={tag} onSelect={onTag} />}
       <div className="np-filters" role="group" aria-label="Show">
         {FILTERS.map((f) => (
@@ -131,7 +132,16 @@ export const NoteListPane = memo(function NoteListPane(props: Props) {
             </li>
           ) : (
             <li key={`p-${it.id}`}>
-              <button className={`np-card page ${it.id === selectedPageId ? 'on' : ''}`} aria-current={it.id === selectedPageId ? 'true' : undefined} onClick={() => onOpenPage(it.id)}>
+              <button
+                className={`np-card page ${it.id === selectedPageId ? 'on' : ''}`}
+                aria-current={it.id === selectedPageId ? 'true' : undefined}
+                onClick={() => onOpenPage(it.id)}
+                draggable={!!onMovePage}
+                onDragStart={(e) => {
+                  e.dataTransfer.setData(PAGE_DRAG, it.id);
+                  e.dataTransfer.effectAllowed = 'move';
+                }}
+              >
                 <span className="np-card-top">
                   <span className="np-card-title">{it.page.title.trim() || 'Untitled page'}</span>
                   <span className="np-card-time">{listTime(it.page.updatedAt)}</span>
@@ -141,6 +151,11 @@ export const NoteListPane = memo(function NoteListPane(props: Props) {
                   <span className="np-chip tint-page">
                     <FileText size={11} aria-hidden="true" /> Page
                   </span>
+                  {it.page.folder && it.page.folder !== folder && (
+                    <span className="np-chip" title={it.page.folder}>
+                      <Folder size={11} aria-hidden="true" /> {it.page.folder.slice(it.page.folder.lastIndexOf('/') + 1)}
+                    </span>
+                  )}
                   {it.page.favourite && (
                     <span className="np-chip tint-pin">
                       <Star size={11} aria-hidden="true" /> Starred

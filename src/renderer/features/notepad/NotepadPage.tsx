@@ -79,6 +79,10 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
   const [filter, setFilter] = useState<LibraryFilter>('all');
   const [tag, setTag] = useState<string | null>(null);
   const [pages, setPages] = useState<PageSummary[] | null>(null);
+  const reloadPages = useCallback(async () => {
+    const r = await window.paroh.pages.list();
+    if (r.ok) setPages(r.value);
+  }, []);
   useEffect(() => {
     let live = true;
     void window.paroh.pages.list().then((r) => {
@@ -88,6 +92,20 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
       live = false;
     };
   }, []);
+  // The page editor keeps its own copy of the list. Folders are filed from here, so ours wins for them.
+  const adoptPages = useCallback(
+    (list: PageSummary[]) =>
+      setPages((prev) =>
+        list.map((p) => {
+          const mine = prev?.find((x) => x.id === p.id);
+          if (!mine || mine.folder === p.folder) return p;
+          const next = { ...p, folder: mine.folder };
+          if (!next.folder) delete next.folder;
+          return next;
+        }),
+      ),
+    [],
+  );
   const [query, setQuery] = useState('');
   const [folder, setFolderState] = useState<string | null>(() => localStorage.getItem(FOLDER_KEY) || null);
   const [note, setNote] = useState<Note | null>(null);
@@ -252,11 +270,12 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
 
   const newPage = useCallback(async () => {
     await persist();
-    const r = await window.paroh.pages.create({});
+    // A new page goes into the open folder, as a new note does.
+    const r = await window.paroh.pages.create(folder ? { folder } : {});
     if (!r.ok) return setLoadError(r.error);
     setPages((list) => [...(list ?? []), { ...r.value, links: [], databases: [], text: '' }]);
     onOpenPage(r.value.id);
-  }, [persist, onOpenPage]);
+  }, [persist, onOpenPage, folder]);
 
   // ---------- folders ----------
 
@@ -302,8 +321,9 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
       refileOpen(move);
       if (folder) setFolder(move(folder));
       void reloadNotes();
+      void reloadPages();
     },
-    [persist, folderResult, refileOpen, folder, setFolder, reloadNotes],
+    [persist, folderResult, refileOpen, folder, setFolder, reloadNotes, reloadPages],
   );
   const removeFolder = useCallback(
     async (path: string) => {
@@ -313,8 +333,9 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
       refileOpen((f) => (f === path || f.startsWith(`${path}/`) ? [up, f.slice(path.length + 1)].filter(Boolean).join('/') : f));
       if (folder && (folder === path || folder.startsWith(`${path}/`))) setFolder(up || null);
       void reloadNotes();
+      void reloadPages();
     },
-    [persist, folderResult, refileOpen, folder, setFolder, reloadNotes],
+    [persist, folderResult, refileOpen, folder, setFolder, reloadNotes, reloadPages],
   );
   const moveNote = useCallback(
     async (id: string, to: string) => {
@@ -325,6 +346,17 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
       void reloadNotes();
     },
     [persist, refileOpen, reloadNotes],
+  );
+
+  const movePage = useCallback(
+    async (id: string, to: string) => {
+      const r = await window.paroh.pages.setFolder(id, to);
+      if (!r.ok) return setLoadError(r.error);
+      setPages((list) => (list ?? []).map((p) => (p.id === id ? r.value : p)));
+      // A folder that holds only pages comes from the pages, so the folder list is read again.
+      void reloadNotes();
+    },
+    [reloadNotes],
   );
 
   const select = useCallback(
@@ -648,6 +680,27 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
   const onRenameFolder = useCallback((a: string, b: string) => void renameFolder(a, b), [renameFolder]);
   const onRemoveFolder = useCallback((p: string) => void removeFolder(p), [removeFolder]);
   const onMoveNote = useCallback((id: string, to: string) => void moveNote(id, to), [moveNote]);
+  const onMovePage = useCallback((id: string, to: string) => void movePage(id, to), [movePage]);
+  const pageFolderPick = useCallback(
+    (id: string | null) => {
+      const p = id ? pages?.find((x) => x.id === id) : undefined;
+      if (!p) return null;
+      return (
+        <label className="np-folder-pick pg-folder-pick" title="The Notes folder this page is in">
+          <Folder size={14} aria-hidden="true" />
+          <select aria-label="Folder" value={p.folder ?? ''} onChange={(e) => onMovePage(p.id, e.target.value)}>
+            <option value="">No folder</option>
+            {notes.folders.map((f) => (
+              <option key={f} value={f}>
+                {f.replace(/\//g, ' / ')}
+              </option>
+            ))}
+          </select>
+        </label>
+      );
+    },
+    [pages, notes.folders, onMovePage],
+  );
   // Line numbers are a reading preference for this computer, so they live with the window, not in the note.
   const [numbered, setNumbered] = useState(() => localStorage.getItem(LINES_KEY) === 'on');
   const toggleNumbers = useCallback(() => {
@@ -684,11 +737,12 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
         onRenameFolder={onRenameFolder}
         onRemoveFolder={onRemoveFolder}
         onMoveNote={onMoveNote}
+        onMovePage={onMovePage}
       />
 
       {page ? (
         <div className="np-pages">
-          <PagesPage embedded openId={page.id} onNavigate={onNavigate} onPagesChange={setPages} />
+          <PagesPage embedded openId={page.id} onNavigate={onNavigate} onPagesChange={adoptPages} tabsExtra={pageFolderPick} />
         </div>
       ) : (
       <>

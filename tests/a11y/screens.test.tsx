@@ -289,6 +289,7 @@ window.paroh = {
     save: async (p) => ({ ok: true, value: p }),
     move: async () => ({ ok: true, value: undefined }),
     setFavourite: async () => ({ ok: true, value: undefined }),
+    setFolder: async (id: string) => ({ ok: true, value: { ...pageList[0], id } }),
     trash: async () => ({ ok: true, value: undefined }),
     restore: async () => ({ ok: true, value: undefined }),
     remove: async () => ({ ok: true, value: undefined }),

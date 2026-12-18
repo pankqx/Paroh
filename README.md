@@ -104,6 +104,7 @@ Pages are for documents that grow: plans, class notes, wikis and small databases
 - **Maths** with KaTeX, offline: type `$x^2$` inline, or add a maths block. Click a formula to edit its LaTeX.
 - **Tabs and split view.** Ctrl-click (or the row menu) opens a page in a new tab; **Split view** shows two pages side by side.
 - **Pictures** can be cropped or turned (**Crop or turn** in the picture's bar, then drag the box or its handles), sized Small, Text width, Wide or Full width, and a tall picture no longer fills the screen, so you can scroll past it.
+- **Folders.** Pages go in the same folders as quick notes: drag a page onto a folder, or pick one from the folder menu at the end of the page tabs. A new page goes into the folder you have open. Renaming or removing a folder takes its pages along, and nothing is deleted.
 - **Sub-pages.** `/page` (or **New page** in the `[[` menu) makes a page inside this one and opens it with its title ready to type.
 - **Templates**: Project, Meeting notes, Class notes, Reading list and Weekly review, plus any page you save as a template.
 - **Covers, favourites, properties and history.** Each page has a tinted cover (or a picture), optional properties, and earlier versions kept about every ten minutes while you write, each with Restore. Pages go to a **Trash** first and can come back.

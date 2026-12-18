@@ -513,3 +513,5 @@
 @media (max-width: 860px) {
   .np-pages { grid-column: 1; }
 }
+/* The folder picker for a page in Notes sits at the end of the page tabs. */
+.pg-folder-pick { margin-left: auto; flex-shrink: 0; }

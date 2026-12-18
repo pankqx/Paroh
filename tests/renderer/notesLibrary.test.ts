@@ -58,9 +58,12 @@ describe('libraryList', () => {
     expect(libraryList(notes, pages, 'all', '', null, null).map((i) => i.id)).toEqual(['s', 'n2', 'n1', 'p1']);
   });
 
-  it('shows notes only inside a folder or a tag, since pages are not filed there', () => {
+  it('shows the notes and pages filed in an open folder, and notes only for a tag', () => {
     expect(libraryList(notes, pages, 'all', '', 'Uni', null).map((i) => i.id)).toEqual(['n1']);
-    expect(libraryList(notes, pages, 'all', '', null, 'uni').map((i) => i.id)).toEqual(['n1']);
+    const filed = [...pages, page('p2', { folder: 'Uni/Sem 3', updatedAt: '2026-12-04T00:00:00Z' })];
+    expect(libraryList(notes, filed, 'all', '', 'Uni', null).map((i) => i.id)).toEqual(['p2', 'n1']);
+    expect(libraryList(notes, filed, 'pages', '', 'Uni', null).map((i) => i.id)).toEqual(['p2']);
+    expect(libraryList(notes, filed, 'all', '', null, 'uni').map((i) => i.id)).toEqual(['n1']);
   });
 
   it('searches pages as well as notes, and the Pages filter shows pages only', () => {

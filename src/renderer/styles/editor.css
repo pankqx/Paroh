@@ -257,3 +257,8 @@
 .spin { animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } .listening-dots span { transition: none; } }
+
+/* Templates offered on a blank entry (after StoryPad). They go once anything is written. */
+.entry-templates { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 14px; }
+.entry-templates-label { font: var(--text-micro); color: var(--text-3); margin-right: 2px; }
+.entry-templates .link-btn { font: var(--text-micro); color: var(--text-3); }

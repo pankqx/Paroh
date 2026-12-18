@@ -83,6 +83,20 @@ describe('PageStore', () => {
     expect(loaded).toMatchObject({ parent: parent.id, trashedAt: null, order: 0 });
   });
 
+  it('files a page in a Notes folder, keeps it through an autosave, and follows folder renames', async () => {
+    const page = value(await store.create({ title: 'Plan' }));
+    expect(value(await store.setFolder(page.id, ' Uni / Sem 3 ')).folder).toBe('Uni/Sem 3');
+    expect(await readFile(join(root, 'pages', `${page.id}.md`), 'utf8')).toContain('folder: Uni/Sem 3');
+    value(await store.save({ ...value(await store.load(page.id)), folder: undefined, body: 'Edited' }));
+    expect(value(await store.load(page.id)).folder).toBe('Uni/Sem 3');
+    expect(await store.folders()).toEqual(['Uni/Sem 3']);
+    value(await store.refileFolders((f) => (f.startsWith('Uni') ? `College${f.slice(3)}` : f)));
+    expect(value(await store.load(page.id)).folder).toBe('College/Sem 3');
+    value(await store.setFolder(page.id, ''));
+    expect(value(await store.load(page.id)).folder).toBeUndefined();
+    expect(await readFile(join(root, 'pages', `${page.id}.md`), 'utf8')).not.toContain('folder:');
+  });
+
   it('trashes a page with everything under it, restores it, and deletes only from the trash', async () => {
     const a = value(await store.create({ title: 'A' }));
     const b = value(await store.create({ title: 'B', parent: a.id }));

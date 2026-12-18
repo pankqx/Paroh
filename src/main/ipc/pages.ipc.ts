@@ -25,6 +25,7 @@ export function registerPagesIpc(stores: () => PageStores, entriesLinkingTo: (ke
   ipcMain.handle(IPC.pagesSave, (_e, page: Page) => s().pages.save(page));
   ipcMain.handle(IPC.pagesMove, (_e, pid: string, parent: string | null, index: number) => s().pages.move(id(pid), typeof parent === 'string' ? parent : null, Number.isFinite(index) ? Math.trunc(index) : 0));
   ipcMain.handle(IPC.pagesFavourite, (_e, pid: string, favourite: boolean) => s().pages.setFavourite(id(pid), favourite === true));
+  ipcMain.handle(IPC.pagesSetFolder, (_e, pid: string, folder: string) => s().pages.setFolder(id(pid), String(folder ?? '')));
   ipcMain.handle(IPC.pagesTrash, (_e, pid: string) => s().pages.trash(id(pid)));
   ipcMain.handle(IPC.pagesRestore, (_e, pid: string) => s().pages.restore(id(pid)));
   ipcMain.handle(IPC.pagesRemove, (_e, pid: string) => s().pages.remove(id(pid)));

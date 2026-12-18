@@ -89,6 +89,7 @@ export const IPC = {
   pagesSave: 'pages:save',
   pagesMove: 'pages:move',
   pagesFavourite: 'pages:favourite',
+  pagesSetFolder: 'pages:setFolder',
   pagesTrash: 'pages:trash',
   pagesRestore: 'pages:restore',
   pagesRemove: 'pages:remove',
@@ -340,6 +341,8 @@ export interface ParohApi {
     /** Puts a page under `parent` (null for the top) at `index` among its siblings. */
     move(id: string, parent: string | null, index: number): Promise<Result<void>>;
     setFavourite(id: string, favourite: boolean): Promise<Result<void>>;
+    /** Files a page in a Notes folder; empty for the top level. */
+    setFolder(id: string, folder: string): Promise<Result<PageSummary>>;
     /** Moves the page and everything under it to the trash. */
     trash(id: string): Promise<Result<void>>;
     restore(id: string): Promise<Result<void>>;

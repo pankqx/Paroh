@@ -1,5 +1,6 @@
 import { Document, parse } from 'yaml';
 import { isNotFound, joinPath, type VaultFs } from '../../shared/fs/VaultFs';
+import { cleanFolder } from '../../shared/noteBlocks';
 import { err, ok, type Result } from '../../shared/types/Result';
 import { PAGE_TINTS, PROPERTY_TYPES, type Page, type PageInput, type PageProperty, type PageSummary, type PageTint, type PageVersion } from '../../shared/types/Page';
 import { extractWikilinkTargets } from '../../shared/wikilinks';
@@ -61,6 +62,7 @@ export class PageStore {
         order: siblings.reduce((m, p) => Math.max(m, p.order), -1) + 1,
         favourite: false,
         tint: isTint(input.tint) ? input.tint : PAGE_TINTS[all.length % PAGE_TINTS.length],
+        ...(cleanFolder(input.folder) ? { folder: cleanFolder(input.folder) } : {}),
         cover: null,
         coverLabel: (input.coverLabel ?? '').slice(0, 60),
         properties: cleanProperties(input.properties ?? []),
@@ -100,6 +102,8 @@ export class PageStore {
         parent: old.parent,
         order: old.order,
         trashedAt: old.trashedAt,
+        // Like a note's, the folder changes only through setFolder and the folder actions.
+        folder: old.folder,
         updatedAt: this.now().toISOString(),
         history,
       };
@@ -133,6 +137,35 @@ export class PageStore {
     return this.queued(async () => {
       const page = await this.read(id, false);
       await this.writeMeta(page, { favourite });
+    });
+  }
+
+  /** Files a page in a Notes folder; empty for the top level. Only this page moves, not the pages under it. */
+  setFolder(id: string, folder: string): Promise<Result<PageSummary>> {
+    const clean = cleanFolder(folder);
+    return this.queued(async () => {
+      const page = await this.read(id, false);
+      const next = { ...page, folder: clean || undefined };
+      await this.writeMeta(page, { folder: next.folder });
+      return summary(next);
+    });
+  }
+
+  /** Every Notes folder a page is filed in, so a folder holding only pages still shows. */
+  async folders(): Promise<string[]> {
+    const all = await this.list();
+    if (!all.ok) return [];
+    return [...new Set(all.value.filter((p) => p.folder && !p.trashedAt).map((p) => p.folder!))];
+  }
+
+  /** Changes the folder of every page by `change`, after a Notes folder was renamed or removed. */
+  refileFolders(change: (folder: string) => string): Promise<Result<void>> {
+    return this.queued(async () => {
+      for (const p of await this.readAll()) {
+        const before = p.folder ?? '';
+        const after = change(before);
+        if (after !== before) await this.writeMeta(p, { folder: after || undefined });
+      }
     });
   }
 
@@ -262,7 +295,7 @@ export class PageStore {
   }
 
   /** Changes frontmatter only (tree, favourite, trash); the body and `updated` stay as they were. */
-  private async writeMeta(page: Page, patch: Partial<Pick<Page, 'parent' | 'order' | 'favourite' | 'trashedAt'>>): Promise<void> {
+  private async writeMeta(page: Page, patch: Partial<Pick<Page, 'parent' | 'order' | 'favourite' | 'trashedAt' | 'folder'>>): Promise<void> {
     const text = serializePage({ ...page, ...patch });
     this.cache.forget(`${page.id}.md`);
     await this.fs.writeTextAtomic(this.path(page.id), text, (written) => (written === text ? null : 'The page did not read back the same'));
@@ -293,6 +326,7 @@ export function serializePage(page: Page): string {
     order: page.order,
     favourite: page.favourite,
     tint: page.tint,
+    ...(page.folder ? { folder: page.folder } : {}),
     cover: page.cover,
     cover_label: page.coverLabel,
     template: page.template,
@@ -326,6 +360,7 @@ export function parsePage(id: string, text: string): Page {
     order: typeof data.order === 'number' && Number.isFinite(data.order) ? data.order : 0,
     favourite: data.favourite === true,
     tint: isTint(data.tint) ? data.tint : 'pages',
+    ...(cleanFolder(data.folder) ? { folder: cleanFolder(data.folder) } : {}),
     cover: typeof data.cover === 'string' && data.cover ? data.cover : null,
     coverLabel: str(data.cover_label),
     properties: cleanProperties(Array.isArray(data.properties) ? (data.properties as PageProperty[]) : []),
@@ -354,6 +389,7 @@ function summary(p: Page): PageSummary {
     order: p.order,
     favourite: p.favourite,
     tint: p.tint,
+    ...(p.folder ? { folder: p.folder } : {}),
     template: p.template,
     trashedAt: p.trashedAt,
     createdAt: p.createdAt,

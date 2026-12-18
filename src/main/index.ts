@@ -74,6 +74,7 @@ async function openVault(path: string): Promise<void> {
   const previous = service;
   service = next;
   const base = { habits: new HabitStore(next), tasks: new TaskStore(next.fs), audio: new AudioStore(next), horizons: new HorizonStore(next.fs), media: new MediaStore(next.fs), boards: new BoardStore(next.fs), planner: new PlannerStore(next.fs), notes: new NoteStore(next.fs), pages: new PageStore(next.fs), databases: new DatabaseStore(next.fs) };
+  base.notes.linkFolders(base.pages);
   stores = { ...base, demo: new DemoStore({ fs: next.fs, ...base }) };
   // A new, empty vault starts with the demo, so there is something to explore. It never touches a vault with writing in it.
   await stores.demo.seedIfNew();

@@ -25,6 +25,12 @@ interface Sidecar {
   summary?: NoteAiSummary;
 }
 
+/** Something else filed in the same folders as notes (pages), so folder actions carry it along. */
+export interface FolderLink {
+  folders(): Promise<string[]>;
+  refileFolders(change: (folder: string) => string): Promise<Result<void>>;
+}
+
 /**
  * Notepad notes: Markdown in `notes/`, so they sync and export with the rest of the vault and open in
  * any editor; the original dictation and earlier versions in `.paroh/notes/`.
@@ -32,12 +38,18 @@ interface Sidecar {
 export class NoteStore {
   /** The list as last read, so opening the Notepad or Pages only reads notes that changed. */
   private cache: FolderCache<NoteListItem>;
+  private linked: FolderLink | null = null;
 
   constructor(
     private fs: VaultFs,
     private now: () => Date = () => new Date(),
   ) {
     this.cache = new FolderCache(fs, DIR);
+  }
+
+  /** Pages share the notes' folders: renaming or removing a folder refiles them too. */
+  linkFolders(link: FolderLink): void {
+    this.linked = link;
   }
 
   async list(): Promise<Result<NoteListItem[]>> {
@@ -182,6 +194,10 @@ export class NoteStore {
     }
     const kept = await this.keptFolders();
     await this.writeFolders(kept.map(change).filter(Boolean));
+    if (this.linked) {
+      const r = await this.linked.refileFolders(change);
+      if (!r.ok) throw new Error(r.error);
+    }
   }
 
   private async keptFolders(): Promise<string[]> {
@@ -199,6 +215,7 @@ export class NoteStore {
       for (let p = f; p; p = parentFolder(p)) all.add(p);
     };
     (await this.keptFolders()).forEach(add);
+    (this.linked ? await this.linked.folders() : []).forEach(add);
     const items = await this.cache.all(isNoteFile, async (name) => listItem(await this.readNote(name.slice(0, -3), false)));
     items.forEach((n) => n.folder && add(n.folder));
     return [...all].sort((x, y) => x.localeCompare(y, undefined, { sensitivity: 'base', numeric: true }));

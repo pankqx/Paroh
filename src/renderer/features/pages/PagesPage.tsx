@@ -14,6 +14,10 @@ import { BUILT_IN_TEMPLATES, fillProperties, type BuiltInTemplate } from './temp
 interface Props {
   openId?: string;
   onNavigate: Navigate;
+  /** Shown inside Notes: the page tree folds into a drawer, since the Notes list sits on the left. */
+  embedded?: boolean;
+  /** Told whenever the list of pages changes, so the Notes list keeps titles in step. */
+  onPagesChange?: (pages: PageSummary[]) => void;
 }
 
 /** A tab holds a page id, `db:<id>` for a database on its own, or `trash`. */
@@ -35,7 +39,7 @@ function readTabs(): { tabs: TabId[]; active: TabId | null } {
  * Pages (Make side): a Notion-like workspace. The tree on the left, tabs and an optional second page
  * beside the first, and the page's outline, backlinks, graph and history on the right.
  */
-export function PagesPage({ openId, onNavigate }: Props) {
+export function PagesPage({ openId, onNavigate, embedded = false, onPagesChange }: Props) {
   const [pages, setPages] = useState<PageSummary[] | null>(null);
   const [databases, setDatabases] = useState<DatabaseSummary[]>([]);
   const [boards, setBoards] = useState<{ id: string; title: string }[]>([]);
@@ -52,6 +56,13 @@ export function PagesPage({ openId, onNavigate }: Props) {
   const handledOpen = useRef<string | undefined>(undefined);
   // The page made a moment ago, so its title gets the caret instead of the button that made it.
   const [fresh, setFresh] = useState<string | null>(null);
+  const tellPages = useRef(onPagesChange);
+  useEffect(() => {
+    tellPages.current = onPagesChange;
+  }, [onPagesChange]);
+  useEffect(() => {
+    if (pages) tellPages.current?.(pages);
+  }, [pages]);
 
   const reload = useCallback(async () => {
     const [p, d] = await Promise.all([window.paroh.pages.list(), window.paroh.databases.list()]);
@@ -299,7 +310,7 @@ export function PagesPage({ openId, onNavigate }: Props) {
 
   return (
     <PagesContext.Provider value={env}>
-      <div className={`pages ${showAside ? '' : 'no-aside'} ${treeOpen ? 'tree-open' : ''}`} onKeyDown={(e) => e.key === 'Escape' && treeOpen && setTreeOpen(false)}>
+      <div className={`pages ${embedded ? 'embedded' : ''} ${showAside ? '' : 'no-aside'} ${treeOpen ? 'tree-open' : ''}`} onKeyDown={(e) => e.key === 'Escape' && treeOpen && setTreeOpen(false)}>
         {treeOpen && <button className="pg-tree-scrim" aria-label="Close the page list" onClick={() => setTreeOpen(false)} />}
         <PageTree
           pages={pages ?? []}
@@ -332,7 +343,7 @@ export function PagesPage({ openId, onNavigate }: Props) {
         />
         <section className="pg-main" aria-label="Open pages">
           <nav className="pg-tabs" aria-label="Open pages">
-            <button className="pg-tree-btn" aria-label="Show the page list" aria-expanded={treeOpen} onClick={() => setTreeOpen((o) => !o)}>
+            <button className="pg-tree-btn" aria-label={embedded ? 'Show the page tree, databases and templates' : 'Show the page list'} title={embedded ? 'Page tree, databases, templates and trash' : undefined} aria-expanded={treeOpen} onClick={() => setTreeOpen((o) => !o)}>
               <PanelLeft size={16} aria-hidden="true" />
             </button>
             {tabs.map((t) => (

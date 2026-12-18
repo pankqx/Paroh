@@ -217,3 +217,7 @@ What was decided. Why. What alternative(s) were considered and rejected, briefly
 ## The calendar stays white (December 2026)
 
 The calendar follows the white calendar from Planzer: endless months, a quiet colour per month, a black badge for today and a side panel for the picked day. It always uses the Snow palette, whatever theme is on, because a planner reads best on white paper and a dark grid of dates is hard to scan. The calendar is out of Labs and sits under Plan, next to Tasks and Habits. What each day shows is a choice saved on the device, and it starts with plans and the journal only, so the grid stays calm.
+
+## Notes and Pages in one section (December 2026)
+
+The Notepad and Pages are one section, Notes, with one list on the left. Quick notes and pages keep their own file formats and editors, so nothing in the vault changes and no data moves. A page opens beside the Notes list, and the page tree folds into a drawer there. Notes keep folders and tags, as the owner chose over tags only; tags nest with a slash, like Bear. Pages are not filed in note folders yet: they keep their own nesting under other pages, and a folder or a tag shows notes only.

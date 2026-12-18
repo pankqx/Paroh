@@ -13,7 +13,8 @@ describe('navigation: Mind and Make', () => {
     expect(toolOf({ name: 'horizons' }, today)).toBe('lookback');
     expect(toolOf({ name: 'todo' }, today)).toBe('tasks');
     expect(toolOf({ name: 'notepad', id: 'x' }, today)).toBe('notepad');
-    expect(toolOf({ name: 'pages', id: 'x' }, today)).toBe('pages');
+    // Pages open inside Notes, so the sidebar marks Notes.
+    expect(toolOf({ name: 'pages', id: 'x' }, today)).toBe('notepad');
     expect(toolOf({ name: 'library' }, today)).toBe('library');
   });
 
@@ -38,7 +39,8 @@ describe('navigation: Mind and Make', () => {
 describe('navigation: Write, Plan and Remember', () => {
   it('lists every tool once, under one group, with Home and Settings outside them', () => {
     expect(GROUPS.map((g) => g.label)).toEqual(['Write', 'Plan', 'Remember']);
-    expect(toolsIn('write').map((t) => t.id)).toEqual(['today', 'journal', 'notepad', 'pages', 'boards']);
+    expect(toolsIn('write').map((t) => t.id)).toEqual(['today', 'journal', 'notepad', 'boards']);
+    expect(toolsIn('write', false).map((t) => t.label)).toEqual(['Today', 'Journal', 'Notes']);
     expect(toolsIn('plan').map((t) => t.id)).toEqual(['planner', 'tasks', 'habits']);
     expect(toolsIn('plan', false).map((t) => t.label)).toEqual(['Calendar', 'Tasks', 'Habits']);
     expect(toolsIn('remember').map((t) => t.id)).toEqual(['audio', 'lookback', 'library']);
@@ -46,5 +48,6 @@ describe('navigation: Write, Plan and Remember', () => {
     expect(new Set(all).size).toBe(all.length);
     expect(all).not.toContain('home');
     expect(all).not.toContain('settings');
+    expect(all).not.toContain('pages');
   });
 });

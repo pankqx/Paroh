@@ -2,7 +2,7 @@ import type { View } from './App';
 
 /**
  * Where everything lives. The sidebar and the floating menu list the tools in three groups:
- * Write (the journal and notes), Plan (the calendar, tasks, habits) and Remember (voice, look back).
+ * Write (the journal, notes and pages), Plan (the calendar, tasks, habits) and Remember (voice, look back).
  * Home and Settings belong to none. `side` is the older Mind / Make split, kept for Home's tiles.
  */
 export type Side = 'mind' | 'make';
@@ -38,8 +38,9 @@ export const TOOLS: Tool[] = [
   { id: 'habits', label: 'Habits', side: 'mind', group: 'plan', open: () => ({ name: 'habits' }) },
   { id: 'audio', label: 'Audio logs', side: 'mind', group: 'remember', open: () => ({ name: 'audio' }) },
   { id: 'lookback', label: 'Look back', side: 'mind', group: 'remember', open: () => ({ name: 'chapters' }) },
-  { id: 'notepad', label: 'Notepad', side: 'make', group: 'write', open: () => ({ name: 'notepad' }) },
-  { id: 'pages', label: 'Pages', side: 'make', group: 'write', open: () => ({ name: 'pages' }) },
+  { id: 'notepad', label: 'Notes', side: 'make', group: 'write', open: () => ({ name: 'notepad' }) },
+  // Pages live inside Notes now; this stays so Ctrl+K and links can still open them directly.
+  { id: 'pages', label: 'Pages', side: 'make', group: null, open: () => ({ name: 'pages' }) },
   { id: 'boards', label: 'Boards', side: 'make', group: 'write', open: () => ({ name: 'boards' }) },
   { id: 'planner', label: 'Calendar', side: 'make', group: 'plan', open: () => ({ name: 'planner' }) },
   { id: 'tasks', label: 'Tasks', side: 'make', group: 'plan', open: () => ({ name: 'todo' }) },
@@ -101,9 +102,8 @@ export function toolOf(view: View, today: string): ToolId {
     case 'horizons':
       return 'lookback';
     case 'notepad':
-      return 'notepad';
     case 'pages':
-      return 'pages';
+      return 'notepad';
     case 'boards':
       return 'boards';
     case 'planner':

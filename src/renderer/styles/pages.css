@@ -442,3 +442,14 @@
 .pg-codebar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .pg-codebar-changes { margin: 0; }
 .pg-editor .code-ghost { color: var(--text-3); opacity: 0.8; pointer-events: none; white-space: pre-wrap; }
+
+/* Inside Notes the Notes list is on the left, so the page tree is a drawer opened from the tab bar. */
+.pages.embedded, .pages.embedded.no-aside { grid-template-columns: minmax(0, 1fr) minmax(210px, 240px); }
+.pages.embedded.no-aside { grid-template-columns: minmax(0, 1fr); }
+.pages.embedded .pg-tree { display: none; }
+.pages.embedded .pg-tree-btn { display: grid; }
+.pages.embedded.tree-open .pg-tree { display: flex; position: absolute; z-index: 41; top: 0; bottom: 0; left: 0; width: min(300px, 86%); border-right: 1px solid var(--border-strong); box-shadow: var(--shadow-popover); animation: pg-drawer 220ms var(--ease-out) both; }
+.pages.embedded.tree-open .pg-tree-scrim { display: block; position: absolute; z-index: 40; inset: 0; padding: 0; border: 0; background: rgb(0 0 0 / 32%); }
+@media (max-width: 1240px) {
+  .pages.embedded, .pages.embedded.no-aside { grid-template-columns: minmax(0, 1fr); }
+}

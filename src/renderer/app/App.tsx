@@ -16,7 +16,6 @@ import { TodoPage } from '../features/todo/TodoPage';
 import { BoardsPage } from '../features/boards/BoardsPage';
 import { PlannerPage } from '../features/planner/PlannerPage';
 import { NotepadPage } from '../features/notepad/NotepadPage';
-import { PagesPage } from '../features/pages/PagesPage';
 import { useEntries } from '../hooks/useEntries';
 import { useVault } from '../hooks/useVault';
 import { AppFooter } from './AppFooter';
@@ -237,9 +236,16 @@ export function App() {
                     {view.name === 'habits' && <HabitsPage today={today} />}
                     {view.name === 'todo' && <TodoPage today={today} />}
                     {view.name === 'boards' && <BoardsPage today={today} openId={view.id} />}
-                    {view.name === 'pages' && <PagesPage openId={view.id} onNavigate={navigate} />}
                     {view.name === 'library' && <LibraryPage onNavigate={navigate} />}
-                    {view.name === 'notepad' && <NotepadPage openId={view.id} onOpen={(id) => setView({ name: 'notepad', id })} />}
+                    {(view.name === 'notepad' || view.name === 'pages') && (
+                      <NotepadPage
+                        openId={view.name === 'notepad' ? view.id : undefined}
+                        page={view.name === 'pages' ? { id: view.id } : undefined}
+                        onOpen={(id) => setView({ name: 'notepad', id })}
+                        onOpenPage={(id) => setView({ name: 'pages', id })}
+                        onNavigate={navigate}
+                      />
+                    )}
                     {view.name === 'planner' && <PlannerPage today={today} entries={entries} onOpenEntry={openEntry} />}
                     {view.name === 'audio' && <AudioLogsPage onOpenEntry={openEntry} />}
                     {view.name === 'calendar' && <CalendarPage today={today} entries={entries} onOpenEntry={openEntry} />}

@@ -22,7 +22,7 @@ interface Turn {
   model?: string;
 }
 
-const KIND = { entry: { label: 'Journal', Icon: BookOpen }, note: { label: 'Notepad', Icon: NotebookPen }, page: { label: 'Pages', Icon: FileText } } as const;
+const KIND = { entry: { label: 'Journal', Icon: BookOpen }, note: { label: 'Note', Icon: NotebookPen }, page: { label: 'Page', Icon: FileText } } as const;
 const SUGGESTIONS = ['What did I decide this week?', 'What is still open on my projects?', 'When did I last feel really good, and why?'];
 
 export function sourceLabel(s: SourceRef): string {

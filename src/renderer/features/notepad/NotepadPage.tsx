@@ -20,13 +20,21 @@ import pcmTapUrl from './pcm.worklet.ts?worker&url';
 import { speak } from './readAloud';
 import { speakNeural } from '../voice/neuralVoice';
 import { QuickNoteHint, ReadAloudCard, readVoiceSettings, useReadAloudEngine, VersionsPanel } from './SideCards';
-import { filterNotes, useNotes, type NoteFilter } from './useNotes';
+import { filterNotes, useNotes } from './useNotes';
+import { hasTag, type LibraryFilter } from './library';
+import type { PageSummary } from '../../../shared/types/Page';
+import type { Navigate } from '../../app/App';
+import { PagesPage } from '../pages/PagesPage';
 import { useLocalAi } from './useLocalAi';
 
 interface Props {
   /** The note to show; without one the newest note opens. */
   openId?: string;
   onOpen: (id: string | undefined) => void;
+  /** Set when a page is open instead of a note: the page shows beside the same list. */
+  page?: { id?: string };
+  onOpenPage: (id: string) => void;
+  onNavigate: Navigate;
 }
 
 type SaveState = { state: 'saved'; at?: string } | { state: 'pending' } | { state: 'saving' } | { state: 'error'; message: string };
@@ -65,10 +73,21 @@ function caretAfterRender(ref: { current: HTMLTextAreaElement | null }, at: numb
   });
 }
 
-export function NotepadPage({ openId, onOpen }: Props) {
+export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Props) {
   const notes = useNotes();
   const { patch: patchList, drop: dropFromList } = notes;
-  const [filter, setFilter] = useState<NoteFilter>('all');
+  const [filter, setFilter] = useState<LibraryFilter>('all');
+  const [tag, setTag] = useState<string | null>(null);
+  const [pages, setPages] = useState<PageSummary[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    void window.paroh.pages.list().then((r) => {
+      if (live && r.ok) setPages(r.value);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
   const [query, setQuery] = useState('');
   const [folder, setFolderState] = useState<string | null>(() => localStorage.getItem(FOLDER_KEY) || null);
   const [note, setNote] = useState<Note | null>(null);
@@ -108,8 +127,9 @@ export function NotepadPage({ openId, onOpen }: Props) {
   const [shortcut, setShortcut] = useState<boolean | null>(null);
 
   // Without a chosen note, the newest one in the current view opens.
-  const fallbackId = notes.items ? filterNotes(notes.items, filter, query, folder)[0]?.id : undefined;
-  const activeId = openId ?? fallbackId;
+  // A page beside the list, or the Pages filter, leaves the note editor closed.
+  const fallbackId = notes.items && filter !== 'pages' ? filterNotes(notes.items, filter, query, folder).find((n) => !tag || hasTag(n.tags, tag))?.id : undefined;
+  const activeId = page ? undefined : (openId ?? fallbackId);
   const shown = note && note.id === activeId ? note : null;
 
   // ---------- saving ----------
@@ -225,10 +245,18 @@ export function NotepadPage({ openId, onOpen }: Props) {
     await persist();
     const r = await window.paroh.notes.create(folder ? { folder } : undefined);
     if (!r.ok) return setLoadError(r.error);
-    setFilter((f) => (f === 'archived' ? 'all' : f));
+    setFilter((f) => (f === 'archived' || f === 'pages' ? 'all' : f));
     focusNext.current = true;
     adopt(r.value);
   }, [persist, adopt, folder]);
+
+  const newPage = useCallback(async () => {
+    await persist();
+    const r = await window.paroh.pages.create({});
+    if (!r.ok) return setLoadError(r.error);
+    setPages((list) => [...(list ?? []), { ...r.value, links: [], databases: [], text: '' }]);
+    onOpenPage(r.value.id);
+  }, [persist, onOpenPage]);
 
   // ---------- folders ----------
 
@@ -615,6 +643,7 @@ export function NotepadPage({ openId, onOpen }: Props) {
   };
 
   const onNewNote = useCallback(() => void newNote(), [newNote]);
+  const onNewPageClick = useCallback(() => void newPage(), [newPage]);
   const onAddFolder = useCallback((p: string) => void addFolder(p), [addFolder]);
   const onRenameFolder = useCallback((a: string, b: string) => void renameFolder(a, b), [renameFolder]);
   const onRemoveFolder = useCallback((p: string) => void removeFolder(p), [removeFolder]);
@@ -631,17 +660,23 @@ export function NotepadPage({ openId, onOpen }: Props) {
   const recording = live !== null;
 
   return (
-    <div className={`notepad ${toolsOpen ? 'tools-open' : ''} ${shown || openId ? 'has-note' : ''}`}>
+    <div className={`notepad ${toolsOpen && !page ? 'tools-open' : ''} ${shown || openId || page ? 'has-note' : ''}`}>
       <NoteListPane
         items={notes.items}
+        pages={pages}
         error={notes.error}
         selectedId={activeId ?? null}
+        selectedPageId={page?.id ?? null}
         filter={filter}
         query={query}
+        tag={tag}
         onFilter={setFilter}
         onQuery={setQuery}
+        onTag={setTag}
         onSelect={select}
+        onOpenPage={onOpenPage}
         onNew={onNewNote}
+        onNewPage={onNewPageClick}
         folders={notes.folders}
         folder={folder}
         onFolder={setFolder}
@@ -651,6 +686,12 @@ export function NotepadPage({ openId, onOpen }: Props) {
         onMoveNote={onMoveNote}
       />
 
+      {page ? (
+        <div className="np-pages">
+          <PagesPage embedded openId={page.id} onNavigate={onNavigate} onPagesChange={setPages} />
+        </div>
+      ) : (
+      <>
       <section className="np-main" aria-label="Note">
         {shown ? (
           <div className="np-page">
@@ -885,6 +926,8 @@ export function NotepadPage({ openId, onOpen }: Props) {
         />
         <QuickNoteHint shortcut={shortcut} />
       </aside>
+      </>
+      )}
     </div>
   );
 }

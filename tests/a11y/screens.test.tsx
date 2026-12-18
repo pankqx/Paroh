@@ -479,15 +479,18 @@ describe('accessibility (axe-core)', () => {
     }
   });
 
-  it('Notepad has no violations: a note, AI tools on and off, and no notes at all', async () => {
+  it('Notes has no violations: a note, AI tools on and off, no notes at all, and a page beside the list', async () => {
     const noop = () => {};
-    expect(await violations(<NotepadPage openId="2026-12-09-214100-abcd" onOpen={noop} />)).toEqual([]);
+    expect(await violations(<NotepadPage openId="2026-12-09-214100-abcd" onOpen={noop} onOpenPage={noop} onNavigate={noop} />)).toEqual([]);
     aiFeatures = { 'notepad-ai': true, transcription: true };
-    expect(await violations(<NotepadPage onOpen={noop} />)).toEqual([]);
+    expect(await violations(<NotepadPage onOpen={noop} onOpenPage={noop} onNavigate={noop} />)).toEqual([]);
     aiFeatures = {};
     noNotes = true;
-    expect(await violations(<NotepadPage onOpen={noop} />)).toEqual([]);
+    expect(await violations(<NotepadPage onOpen={noop} onOpenPage={noop} onNavigate={noop} />)).toEqual([]);
     noNotes = false;
+    localStorage.setItem('paroh.pages.tabs', JSON.stringify({ tabs: ['p1'], active: 'p1' }));
+    expect(await violations(<NotepadPage page={{ id: 'p1' }} onOpen={noop} onOpenPage={noop} onNavigate={noop} />)).toEqual([]);
+    localStorage.removeItem('paroh.pages.tabs');
   });
 
   it('Pages has no violations: the tree, a page with blocks, the right column, and every database view', async () => {

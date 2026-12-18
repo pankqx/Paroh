@@ -487,3 +487,29 @@
 .np-media:hover .np-media-remove, .np-media-remove:focus-visible { opacity: 1; }
 .np-blk.t-media .np-txt { font-size: 0.86em; color: var(--text-2); }
 .np-blk.t-media .np-txt:empty::before { content: attr(data-caption); color: var(--text-3); pointer-events: none; }
+
+/* Notes: one list for quick notes and pages ---------------------------- */
+.np-new-wrap { position: relative; }
+.np-new-scrim { position: fixed; inset: 0; z-index: 30; padding: 0; border: 0; background: none; cursor: default; }
+.np-new-menu { position: absolute; z-index: 31; top: calc(100% + 6px); right: 0; display: flex; flex-direction: column; gap: 2px; width: 260px; padding: 6px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-popover); animation: np-pop 160ms var(--ease-out) both; }
+@keyframes np-pop { from { opacity: 0; translate: 0 -4px; } }
+.np-new-opt { display: flex; align-items: flex-start; gap: 10px; padding: 9px 10px; border: 0; border-radius: 10px; background: none; color: var(--text); text-align: left; cursor: pointer; }
+.np-new-opt:hover, .np-new-opt:focus-visible { background: var(--surface-2); }
+.np-new-opt svg { flex: none; margin-top: 2px; color: var(--accent); }
+.np-new-opt span { display: flex; flex-direction: column; gap: 2px; }
+.np-new-opt b { font: 600 14px/1.2 var(--font-sans); }
+.np-new-opt small { font: 400 12.5px/1.35 var(--font-sans); color: var(--text-3); }
+.np-tags { max-height: 26%; }
+.np-tagl-row { display: flex; align-items: center; }
+.np-tagl { display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0; height: 28px; padding: 0 8px; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--text-2); font: 500 13.5px/1 var(--font-sans); text-align: left; cursor: pointer; }
+.np-tagl:hover { background: var(--surface-2); color: var(--text); }
+.np-tagl.on { background: var(--accent-soft, var(--surface-2)); color: var(--text); }
+.np-tagl svg { flex: none; color: var(--text-3); }
+.np-tagl.on svg { color: var(--accent); }
+.np-chip.tint-page { background: var(--tint-pages); color: var(--tint-on); }
+.np-card.page .np-card-title { font-family: var(--font-display); }
+/* A page opens beside the list, filling the rest of the window. */
+.np-pages { grid-column: 2 / -1; min-width: 0; min-height: 0; height: 100%; }
+@media (max-width: 860px) {
+  .np-pages { grid-column: 1; }
+}

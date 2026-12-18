@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import type { EntrySummary } from '../../../shared/types/Entry';
 import { areaLabel, STORY_STATUSES, type LifeStory } from '../../../shared/types/LifeStory';
 import { formatShortDate } from '../../domain/dates';
@@ -12,12 +12,14 @@ interface Props {
   entries: EntrySummary[];
   onOpenEntry: (date: string) => void;
   initialView?: 'timeline' | 'list';
+  /** The Month / Life stories switch, shown in the page head when the page sits inside Look back. */
+  switcher?: ReactNode;
 }
 
 const STATUS_LABEL = Object.fromEntries(STORY_STATUSES.map((s) => [s.id, s.label]));
 
 /** Life Stories across the years, as a timeline or as a plain list (feature-specifications.md §10). */
-export function HorizonsPage({ today, entries, onOpenEntry, initialView = 'timeline' }: Props) {
+export function HorizonsPage({ today, entries, onOpenEntry, initialView = 'timeline', switcher }: Props) {
   const { areas, stories, error, dismissError, run } = useHorizons();
   const [view, setView] = useState(initialView);
   const [zoom, setZoom] = useState<Zoom>('year');
@@ -39,10 +41,12 @@ export function HorizonsPage({ today, entries, onOpenEntry, initialView = 'timel
     <div className="page horizons">
       <div className="page-head">
         <div>
-          <h1 className="page-title">Horizons</h1>
+          {switcher && <div className="page-kicker">Look back</div>}
+          <h1 className="page-title">{switcher ? 'Life stories' : 'Horizons'}</h1>
           <span className="muted micro">Life stories, not goals. Each one keeps its why. Nothing here is measured in percentages.</span>
         </div>
         <div className="page-head-actions">
+          {switcher}
           <div className="segmented" role="group" aria-label="View">
             {toggle('timeline', view, setView, 'Timeline')}
             {toggle('list', view, setView, 'List')}

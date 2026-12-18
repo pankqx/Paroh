@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GROUPS, SECTIONS, sideOf, toolOf, toolsIn, toolsOn } from '../../src/renderer/app/navigation';
+import { GROUPS, SECTIONS, sideOf, tool, toolOf, toolsIn, toolsOn } from '../../src/renderer/app/navigation';
 
 const today = '2026-12-12';
 
@@ -31,6 +31,9 @@ describe('navigation: Mind and Make', () => {
   it('marks exactly one section tab for each grouped page', () => {
     const journal = SECTIONS.journal!;
     expect(journal.filter((s) => s.matches({ name: 'calendar' }, today))).toHaveLength(1);
+    expect(journal.map((s) => s.label)).toEqual(['Timeline', 'Calendar', 'All entries']);
+    expect(tool('journal').open(today)).toEqual({ name: 'timeline' });
+    expect(toolOf({ name: 'timeline' }, today)).toBe('journal');
     expect(SECTIONS.today!.find((s) => s.matches({ name: 'editor', date: today }, today))?.label).toBe('Write');
     expect(SECTIONS.lookback!.map((s) => s.open(today).name)).toEqual(['chapters', 'horizons']);
   });

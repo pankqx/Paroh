@@ -9,6 +9,7 @@ import { MetadataRail } from '../../src/renderer/features/editor/MetadataRail';
 import { Sidebar } from '../../src/renderer/app/Sidebar';
 import { AllEntriesPage } from '../../src/renderer/features/all-entries/AllEntriesPage';
 import { CalendarPage } from '../../src/renderer/features/calendar/CalendarPage';
+import { TimelinePage } from '../../src/renderer/features/timeline/TimelinePage';
 import type { EntrySummary } from '../../src/shared/types/Entry';
 import type { Habit } from '../../src/shared/types/Habit';
 import type { Task } from '../../src/shared/types/Task';
@@ -409,6 +410,16 @@ describe('accessibility (axe-core)', () => {
     const noop = () => {};
     expect(await violations(<CalendarPage today="2026-10-02" entries={entries} onOpenEntry={noop} />)).toEqual([]);
     expect(await violations(<AllEntriesPage query="morning" onQuery={noop} onOpenEntry={noop} />)).toEqual([]);
+  });
+
+  it('Timeline has no violations: entries by month, on this day, year chips, and no entries yet', async () => {
+    const noop = () => {};
+    const story: EntrySummary[] = [
+      ...entries,
+      { date: '2025-10-02', title: 'A year back', mood: 'good', tags: ['travel'], excerpt: 'The hills.', cover: 'gradient:dawn' },
+    ];
+    expect(await violations(<TimelinePage today="2026-10-02" entries={story} onOpenEntry={noop} />)).toEqual([]);
+    expect(await violations(<TimelinePage today="2026-10-02" entries={[]} onOpenEntry={noop} />)).toEqual([]);
   });
 
   it('Habits, To-Do and Audio Logs pages have no violations', async () => {

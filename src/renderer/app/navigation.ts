@@ -34,7 +34,7 @@ export interface Section {
 export const TOOLS: Tool[] = [
   { id: 'home', label: 'Home', side: null, group: null, open: () => ({ name: 'canvas' }) },
   { id: 'today', label: 'Today', side: 'mind', group: 'write', open: (today) => ({ name: 'editor', date: today }) },
-  { id: 'journal', label: 'Journal', side: 'mind', group: 'write', open: () => ({ name: 'calendar' }) },
+  { id: 'journal', label: 'Journal', side: 'mind', group: 'write', open: () => ({ name: 'timeline' }) },
   { id: 'habits', label: 'Habits', side: 'mind', group: 'plan', open: () => ({ name: 'habits' }) },
   { id: 'audio', label: 'Audio logs', side: 'mind', group: 'remember', open: () => ({ name: 'audio' }) },
   { id: 'lookback', label: 'Look back', side: 'mind', group: 'remember', open: () => ({ name: 'chapters' }) },
@@ -54,6 +54,7 @@ export const SECTIONS: Partial<Record<ToolId, Section[]>> = {
     { label: 'Healing prompt', open: () => ({ name: 'prompts' }), matches: (v) => v.name === 'prompts' },
   ],
   journal: [
+    { label: 'Timeline', open: () => ({ name: 'timeline' }), matches: (v) => v.name === 'timeline' },
     { label: 'Calendar', open: () => ({ name: 'calendar' }), matches: (v) => v.name === 'calendar' },
     { label: 'All entries', open: () => ({ name: 'entries', query: '' }), matches: (v) => v.name === 'entries' },
   ],
@@ -91,6 +92,7 @@ export function toolOf(view: View, today: string): ToolId {
       return view.date === today ? 'today' : 'journal';
     case 'prompts':
       return 'today';
+    case 'timeline':
     case 'calendar':
     case 'entries':
       return 'journal';

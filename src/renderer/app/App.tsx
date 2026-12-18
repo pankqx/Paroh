@@ -4,6 +4,7 @@ import { toEntryDate } from '../domain/dates';
 import { AllEntriesPage } from '../features/all-entries/AllEntriesPage';
 import { AudioLogsPage } from '../features/audio-logs/AudioLogsPage';
 import { CalendarPage } from '../features/calendar/CalendarPage';
+import { TimelinePage } from '../features/timeline/TimelinePage';
 import { CanvasPage } from '../features/canvas/CanvasPage';
 import { EditorPage } from '../features/editor/EditorPage';
 import { ChaptersPage } from '../features/chapters/ChaptersPage';
@@ -36,6 +37,7 @@ import { TopBar } from './TopBar';
 
 export type View =
   | { name: 'canvas' }
+  | { name: 'timeline' }
   | { name: 'calendar' }
   | { name: 'entries'; query: string; from?: string; to?: string }
   | { name: 'editor'; date: string }
@@ -248,6 +250,7 @@ export function App() {
                     )}
                     {view.name === 'planner' && <PlannerPage today={today} entries={entries} onOpenEntry={openEntry} />}
                     {view.name === 'audio' && <AudioLogsPage onOpenEntry={openEntry} />}
+                    {view.name === 'timeline' && <TimelinePage today={today} entries={entries} onOpenEntry={openEntry} />}
                     {view.name === 'calendar' && <CalendarPage today={today} entries={entries} onOpenEntry={openEntry} />}
                     {view.name === 'entries' && <AllEntriesPage key={`${view.from ?? ''}:${view.to ?? ''}`} query={view.query} initialFrom={view.from} initialTo={view.to} onQuery={(query) => setView({ ...view, query })} onOpenEntry={openEntry} />}
                     {view.name === 'editor' && (

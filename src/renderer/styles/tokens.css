@@ -4,9 +4,10 @@
  * so every palette and type style stays in step.
  *
  * Three switches live on <html>, set by app/theme.ts before the first paint:
- *   data-palette  forest (default) | sage | ocean | dusk | filament | pixels
+ *   data-palette  paper (default) | snow | night | forest | sage | ocean | dusk | filament | pixels
  *   data-theme    dark | light      (derived from the palette, for the few rules that care)
- *   data-type     calm (default) | modern | warm
+ *   data-type     book (default) | calm | modern | warm
+ * (Forest is still the base block below, so a palette only lists what it changes.)
  *
  * House rules: surfaces are always solid (no glass, no blur); lime-like `--accent` marks the one thing to do;
  * each tool owns one soft tint (`--tint-*`) for its icon, chips and washes, never for body text.
@@ -95,6 +96,7 @@
   --bg-glow-1: rgba(198, 236, 140, 0.11);
   --bg-glow-2: rgba(134, 220, 205, 0.08);
   --bg-rule: rgba(233, 243, 236, 0.045);
+  --sidebar: var(--bg);
   --surface: #134535;
   --surface-2: #174b3a;
   --surface-3: #1c5341;
@@ -214,6 +216,178 @@
   --tint-tasks: #2a7a48;
   --tint-library: #2c6684;
   --tint-on: #ffffff;
+}
+
+/* Paper, the default: warm off-white paper, soft ink, a quiet ink-blue light. No glows, no rules. */
+:root[data-palette='paper'] {
+  color-scheme: light;
+  --bg: #f6f4ee;
+  --bg-glow-1: transparent;
+  --bg-glow-2: transparent;
+  --bg-rule: transparent;
+  --sidebar: #efece4;
+  --surface: #fffdf8;
+  --surface-2: #f1eee6;
+  --surface-3: #e8e4da;
+  --border: #e2ddd2;
+  --border-strong: #cfc8ba;
+  --hairline-light: rgba(255, 255, 255, 0.6);
+  --text: #1d1c1a;
+  --text-2: #4a4741;
+  --text-3: #6b6861;
+  --ink: #1d1c1a;
+  --ink-2: #000000;
+  --on-ink: #fffdf8;
+  --accent: #2f4b6e;
+  --accent-hover: #263e5c;
+  --accent-bright: #3d6190;
+  --accent-soft: rgba(47, 75, 110, 0.1);
+  --accent-ring: rgba(47, 75, 110, 0.26);
+  --on-accent: #fffdf8;
+  --gold: #8f5a26;
+  --gold-soft: rgba(143, 90, 38, 0.1);
+  --success: #2f7a4f;
+  --success-soft: rgba(47, 122, 79, 0.1);
+  --danger: #a8402b;
+  --danger-soft: rgba(168, 64, 43, 0.09);
+  --warning-bg: #f3ead2;
+  --warning-text: #6b4b14;
+  --highlight: #f3e3a8;
+  --dot: rgba(29, 28, 26, 0.09);
+  --night-bg: #23221f;
+  --night-bg-2: #2d2c28;
+  --night-text: #f1eee6;
+  --night-text-2: rgba(241, 238, 230, 0.74);
+  --night-border: rgba(241, 238, 230, 0.13);
+  --night-accent: #e0c48a;
+  --tag-neutral-bg: rgba(29, 28, 26, 0.06);
+  --tag-neutral-text: #4a4741;
+  --shadow-xs: 0 1px 1px rgba(29, 28, 26, 0.04);
+  --shadow-card: 0 1px 2px rgba(29, 28, 26, 0.05), 0 6px 18px -10px rgba(29, 28, 26, 0.12);
+  --shadow-card-hover: 0 2px 4px rgba(29, 28, 26, 0.05), 0 16px 32px -16px rgba(29, 28, 26, 0.2);
+  --shadow-popover: 0 16px 40px -12px rgba(29, 28, 26, 0.22), 0 2px 6px rgba(29, 28, 26, 0.06);
+  --shadow-button: 0 1px 2px rgba(29, 28, 26, 0.12);
+  --mood-low: #6a55c4;
+  --mood-sad: #2f7fae;
+  --mood-meh: #8a6d0e;
+  --mood-ok: #3f8a63;
+  --mood-good: #2d6a4b;
+  --tint-home: #3f6f5c;
+  --tint-today: #9a6125;
+  --tint-journal: #a3475f;
+  --tint-habits: #557a1f;
+  --tint-audio: #2f6a91;
+  --tint-lookback: #6250a8;
+  --tint-notepad: #a1532f;
+  --tint-pages: #22756a;
+  --tint-boards: #7d6608;
+  --tint-planner: #9c4470;
+  --tint-tasks: #2f7548;
+  --tint-library: #33637e;
+  --tint-on: #ffffff;
+}
+
+/* Snow: clean white and black, after the Planzer planner's Minimal look. */
+:root[data-palette='snow'] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --bg-glow-1: transparent;
+  --bg-glow-2: transparent;
+  --bg-rule: transparent;
+  --sidebar: #f4f4f3;
+  --surface: #ffffff;
+  --surface-2: #f4f4f3;
+  --surface-3: #e9e9e7;
+  --border: #e6e6e3;
+  --border-strong: #d0d0cc;
+  --hairline-light: rgba(255, 255, 255, 0.6);
+  --text: #111111;
+  --text-2: #444442;
+  --text-3: #6b6b68;
+  --ink: #111111;
+  --ink-2: #000000;
+  --on-ink: #ffffff;
+  --accent: #111111;
+  --accent-hover: #2a2a2a;
+  --accent-bright: #5b7c99;
+  --accent-soft: rgba(17, 17, 17, 0.07);
+  --accent-ring: rgba(91, 124, 153, 0.35);
+  --on-accent: #ffffff;
+  --gold: #b07d1c;
+  --gold-soft: rgba(176, 125, 28, 0.1);
+  --success: #3f7d3a;
+  --success-soft: rgba(63, 125, 58, 0.1);
+  --danger: #c0392b;
+  --danger-soft: rgba(192, 57, 43, 0.08);
+  --warning-bg: #fbf3dc;
+  --warning-text: #6b4b14;
+  --highlight: #fff1a8;
+  --dot: rgba(17, 17, 17, 0.08);
+  --night-bg: #111111;
+  --night-bg-2: #1c1c1c;
+  --night-text: #f4f4f3;
+  --night-text-2: rgba(244, 244, 243, 0.74);
+  --night-border: rgba(244, 244, 243, 0.14);
+  --night-accent: #e5c07b;
+  --tag-neutral-bg: rgba(17, 17, 17, 0.06);
+  --tag-neutral-text: #444442;
+  --shadow-xs: 0 1px 1px rgba(29, 28, 26, 0.04);
+  --shadow-card: 0 1px 2px rgba(29, 28, 26, 0.05), 0 6px 18px -10px rgba(29, 28, 26, 0.12);
+  --shadow-card-hover: 0 2px 4px rgba(29, 28, 26, 0.05), 0 16px 32px -16px rgba(29, 28, 26, 0.2);
+  --shadow-popover: 0 16px 40px -12px rgba(29, 28, 26, 0.22), 0 2px 6px rgba(29, 28, 26, 0.06);
+  --shadow-button: 0 1px 2px rgba(29, 28, 26, 0.12);
+  --mood-low: #6a55c4;
+  --mood-sad: #2f7fae;
+  --mood-meh: #8a6d0e;
+  --mood-ok: #3f8a63;
+  --mood-good: #2d6a4b;
+  --tint-home: #3f6f5c;
+  --tint-today: #9a6125;
+  --tint-journal: #a3475f;
+  --tint-habits: #557a1f;
+  --tint-audio: #2f6a91;
+  --tint-lookback: #6250a8;
+  --tint-notepad: #a1532f;
+  --tint-pages: #22756a;
+  --tint-boards: #7d6608;
+  --tint-planner: #9c4470;
+  --tint-tasks: #2f7548;
+  --tint-library: #33637e;
+  --tint-on: #ffffff;
+}
+
+/* Night: soft graphite with a warm gold light, for late writing. */
+:root[data-palette='night'] {
+  --bg: #18181b;
+  --bg-glow-1: transparent;
+  --bg-glow-2: transparent;
+  --bg-rule: transparent;
+  --sidebar: #141416;
+  --surface: #222226;
+  --surface-2: #26262b;
+  --surface-3: #2e2e34;
+  --border: #2c2c31;
+  --border-strong: #3d3d44;
+  --text: #ebe8e2;
+  --text-2: #cdc9c1;
+  --text-3: #a29e96;
+  --ink: #ebe8e2;
+  --on-ink: #18181b;
+  --accent: #d4b06a;
+  --accent-hover: #e0c084;
+  --accent-bright: #e0c084;
+  --accent-soft: rgba(212, 176, 106, 0.14);
+  --accent-ring: rgba(212, 176, 106, 0.34);
+  --on-accent: #18181b;
+  --gold: #d4b06a;
+  --highlight: rgba(212, 176, 106, 0.26);
+  --dot: rgba(235, 232, 226, 0.07);
+  --night-bg: #111113;
+  --night-bg-2: #1b1b1e;
+  --night-text: #ebe8e2;
+  --night-border: rgba(235, 232, 226, 0.12);
+  --tag-neutral-bg: rgba(235, 232, 226, 0.08);
+  --tag-neutral-text: #cdc9c1;
 }
 
 /* Ocean: deep teal with sea-glass green. */
@@ -363,6 +537,12 @@
   --display-tracking: -0.01em;
   /* Big titles only; Pixels swaps this for its pixel font and keeps quotes readable. */
   --font-display: var(--font-serif);
+}
+:root[data-type='book'] {
+  --font-sans: 'Inter Variable', 'Inter', system-ui, sans-serif;
+  --font-serif: 'Newsreader Variable', 'Newsreader', Georgia, serif;
+  --display-weight: 450;
+  --display-tracking: -0.015em;
 }
 :root[data-type='modern'] {
   --font-sans: 'Sora Variable', 'Sora', system-ui, sans-serif;

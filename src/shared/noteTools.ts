@@ -5,10 +5,15 @@ import type { Block, BlockType } from './types/Note';
  * title and lines (the narrow binding from architecture.md §AI Integration & Privacy); the reply comes
  * back as data the person previews before anything changes.
  */
-export type NoteToolId = 'cleanup' | 'summary' | 'checklist' | 'tone' | 'actions' | 'title';
+export type NoteToolId = 'polish' | 'cleanup' | 'summary' | 'checklist' | 'tone' | 'actions' | 'title';
 export type NoteTone = 'calm' | 'professional' | 'casual' | 'concise' | 'detailed';
+/** How "Make it beautiful" rewrites: always your story and your facts, told better. */
+export type PolishStyle = 'story' | 'clear' | 'warm' | 'poetic' | 'tidy';
+/** The extra choice a tool takes: a tone for "Rewrite tone", a style for "Make it beautiful". */
+export type ToolStyle = NoteTone | PolishStyle;
 
 export const NOTE_TOOLS: readonly { id: NoteToolId; label: string; hint: string }[] = [
+  { id: 'polish', label: 'Make it beautiful', hint: 'Rewrites it to read like a good story, in your voice, with nothing made up.' },
   { id: 'cleanup', label: 'Clean up dictation', hint: 'Fixes punctuation and capitals, drops the ums. Keeps your words and lists.' },
   { id: 'summary', label: 'Summarise', hint: 'Two or three sentences and the key points.' },
   { id: 'checklist', label: 'Make a checklist', hint: 'Turns the note into things to tick off.' },
@@ -24,6 +29,20 @@ export const NOTE_TONES: readonly { id: NoteTone; label: string }[] = [
   { id: 'concise', label: 'Concise' },
   { id: 'detailed', label: 'Detailed' },
 ];
+
+export const POLISH_STYLES: readonly { id: PolishStyle; label: string; hint: string }[] = [
+  { id: 'story', label: 'Story', hint: 'Flows like a well told story, with a clear start, middle and end.' },
+  { id: 'clear', label: 'Clear', hint: 'Plain, smooth sentences. Easy to read back in a year.' },
+  { id: 'warm', label: 'Warm', hint: 'Gentle and heartfelt, like a letter to yourself.' },
+  { id: 'poetic', label: 'Poetic', hint: 'A little more vivid and lyrical, still true to what happened.' },
+  { id: 'tidy', label: 'Light touch', hint: 'Only fixes grammar, punctuation and flow. Keeps almost every word.' },
+];
+
+/** Whether a style is one the tool knows: tones for "Rewrite tone", styles for "Make it beautiful". */
+export function isToolStyle(tool: NoteToolId, style: unknown): style is ToolStyle {
+  const list: readonly { id: string }[] = tool === 'polish' ? POLISH_STYLES : NOTE_TONES;
+  return list.some((s) => s.id === style);
+}
 
 /** What leaves the renderer for a tool: the note's words and nothing else. */
 export interface NoteToolInput {

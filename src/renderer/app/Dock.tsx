@@ -1,48 +1,74 @@
-import { CalendarRange, LayoutDashboard, ListChecks, Mic, NotebookPen, PenLine, Sparkles, Square, type LucideIcon } from 'lucide-react';
-import { openNewNote } from '../features/notepad/newNote';
-import { useEffect, useState, type CSSProperties } from 'react';
-import type { Navigate } from './App';
-import { useOpenAsk } from '../features/ask/askContext';
-import { useRecorder } from './RecorderContext';
+import { Fragment, useEffect, useState, type CSSProperties } from 'react';
+import { Mic, Search, Settings2 } from 'lucide-react';
+import type { Navigate, View } from './App';
+import { GROUPS, isLab, tool, toolOf, toolsIn, type ToolId } from './navigation';
 import { useLabs } from './devicePrefs';
+import { TOOL_ICONS, tintVar } from './toolIcons';
+import { requestVoiceTyping } from './voiceTyping';
 
 interface Props {
   today: string;
   onNavigate: Navigate;
+  /** Where you are, so the dock can mark it. */
+  view?: View;
+  /** Opens Ctrl+K. */
+  onOpenPalette?: () => void;
 }
 
-interface DockAction {
-  label: string;
-  Icon: LucideIcon;
-  tint: string;
-  run: () => void;
-  primary?: boolean;
-}
-
-/** The dock: only ways to start something new. Search and navigation live in the top bar and the rail. */
-export function Dock({ today, onNavigate }: Props) {
-  const recorder = useRecorder();
-  const openAsk = useOpenAsk();
+/**
+ * The floating menu, for people who would rather have the whole window for writing: every tool as an
+ * icon in one bar at the bottom, then Speak, Search and Settings. Chosen in Settings → Layout in place
+ * of the sidebar. It steps aside while you type and comes back when the mouse moves.
+ */
+export function Dock({ today, onNavigate, view, onOpenPalette }: Props) {
   const labs = useLabs();
   const typing = useTyping();
-  const actions: (DockAction | false)[] = [
-    { label: 'Write', Icon: PenLine, tint: 'var(--tint-today)', run: () => onNavigate({ name: 'editor', date: today }) },
-    { label: 'Note', Icon: NotebookPen, tint: 'var(--tint-notepad)', run: () => void openNewNote(onNavigate) },
-    { label: recorder.recording ? 'Stop' : 'Voice', Icon: recorder.recording ? Square : Mic, tint: 'var(--on-accent)', run: recorder.toggle, primary: true },
-    { label: 'Ask AI', Icon: Sparkles, tint: 'var(--tint-lookback)', run: () => openAsk() },
-    { label: 'Task', Icon: ListChecks, tint: 'var(--tint-tasks)', run: () => onNavigate({ name: 'todo' }) },
-    labs && { label: 'Board', Icon: LayoutDashboard, tint: 'var(--tint-boards)', run: () => onNavigate({ name: 'boards' }) },
-    labs && { label: 'Plan', Icon: CalendarRange, tint: 'var(--tint-planner)', run: () => onNavigate({ name: 'planner' }) },
-  ];
+  const open = view ? toolOf(view, today) : null;
+  const go = (id: ToolId) => onNavigate(tool(id).open(today));
+  const speak = () => {
+    onNavigate({ name: 'editor', date: today });
+    requestVoiceTyping();
+  };
   return (
-    <nav className={`dock ${typing ? 'resting' : ''}`} aria-label="Create">
-      {actions.filter((a): a is DockAction => !!a).map(({ label, Icon, tint, run, primary }) => (
-        <button key={label} className={`dock-btn ${primary ? 'primary' : ''}`} style={{ '--tint': tint } as CSSProperties} onClick={run} aria-pressed={primary ? recorder.recording : undefined}>
-          <Icon className="dock-icon" size={18} strokeWidth={1.8} aria-hidden="true" />
-          <span className="dock-label">{label}</span>
-        </button>
+    <nav className={`dock ${typing ? 'resting' : ''}`} aria-label="Main">
+      <DockTool id="home" active={open === 'home'} onClick={() => go('home')} />
+      {GROUPS.map((g) => (
+        <Fragment key={g.id}>
+          <span className="dock-sep" aria-hidden="true" />
+          {toolsIn(g.id)
+            .filter((t) => labs || !isLab(t.id) || t.id === open)
+            .map((t) => (
+              <DockTool key={t.id} id={t.id} active={open === t.id} onClick={() => go(t.id)} />
+            ))}
+        </Fragment>
       ))}
+      <span className="dock-sep" aria-hidden="true" />
+      <button className="dock-btn primary" onClick={speak} title="Speak, and it is written into today’s page">
+        <Mic className="dock-icon" size={18} strokeWidth={1.9} aria-hidden="true" />
+        <span className="dock-label">Speak</span>
+      </button>
+      {onOpenPalette && (
+        <button className="dock-btn" onClick={onOpenPalette} aria-label="Search or jump to anything" title="Search (Ctrl K)">
+          <Search className="dock-icon" size={18} strokeWidth={1.8} aria-hidden="true" />
+        </button>
+      )}
+      <button className={`dock-btn ${open === 'settings' ? 'active' : ''}`} onClick={() => go('settings')} aria-label="Settings" aria-current={open === 'settings' ? 'page' : undefined} title="Settings">
+        <Settings2 className="dock-icon" size={18} strokeWidth={1.8} aria-hidden="true" />
+      </button>
     </nav>
+  );
+}
+
+function DockTool({ id, active, onClick }: { id: ToolId; active: boolean; onClick: () => void }) {
+  const Icon = TOOL_ICONS[id];
+  const { label } = tool(id);
+  return (
+    <button className={`dock-btn ${active ? 'active' : ''}`} style={{ '--tint': tintVar(id) } as CSSProperties} onClick={onClick} aria-label={label} aria-current={active ? 'page' : undefined} title={label}>
+      <Icon className="dock-icon" size={18} strokeWidth={1.8} aria-hidden="true" />
+      <span className="dock-tip" aria-hidden="true">
+        {label}
+      </span>
+    </button>
   );
 }
 

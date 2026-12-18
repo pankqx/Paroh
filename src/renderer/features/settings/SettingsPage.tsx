@@ -6,7 +6,7 @@ import { chooseVaultFolder } from '../../hooks/useVault';
 import { UpdatesPanel } from './UpdatesPanel';
 import { LocalModelsPanel } from './AiFeatureDetails';
 import { AiFeatureRow, ReminderField, useSettingsView } from './SettingRows';
-import { LABS_KEY, setFlag, useLabs } from '../../app/devicePrefs';
+import { LABS_KEY, SIDEBAR_SLIM_KEY, setFlag, setNavStyle, useLabs, useNavStyle, useSidebarSlim, type NavStyle } from '../../app/devicePrefs';
 
 interface Props {
   onVaultChanged: () => void;
@@ -67,9 +67,11 @@ export function SettingsPage({ onVaultChanged }: Props) {
         <h2 className="card-title" id="set-look">
           Appearance
         </h2>
-        <p className="small muted">Six colour themes and three type styles. Forest is easy on the eyes for long evenings; Sage is the daylight one. Saved on this device only.</p>
+        <p className="small muted">Every colour theme and type style. Paper is the calm daylight one Paroh opens in; Night and Forest are easy on the eyes for long evenings. Saved on this device only.</p>
         <AppearancePicker />
       </section>
+
+      <LayoutSetting />
 
       <DemoSetting />
 
@@ -242,6 +244,38 @@ function DemoSetting() {
           )}
         </li>
       </ul>
+    </section>
+  );
+}
+
+const NAV_CHOICES: { id: NavStyle; label: string; desc: string }[] = [
+  { id: 'sidebar', label: 'Sidebar', desc: 'Every tool listed by name down the left, with Search and Speak at the top.' },
+  { id: 'dock', label: 'Floating menu', desc: 'The whole window for your words, with every tool in a small bar along the bottom that steps aside while you type.' },
+];
+
+/** How you move around: the sidebar or the floating menu. Saved on this device only. */
+function LayoutSetting() {
+  const nav = useNavStyle();
+  const slim = useSidebarSlim();
+  return (
+    <section className="card settings-section" aria-labelledby="set-layout">
+      <h2 className="card-title" id="set-layout">
+        Layout
+      </h2>
+      <div className="segmented" role="radiogroup" aria-label="Navigation">
+        {NAV_CHOICES.map((c) => (
+          <button key={c.id} role="radio" aria-checked={nav === c.id} className={`seg-btn ${nav === c.id ? 'on' : ''}`} onClick={() => setNavStyle(c.id)}>
+            {c.label}
+          </button>
+        ))}
+      </div>
+      <p className="small muted">{NAV_CHOICES.find((c) => c.id === nav)?.desc}</p>
+      {nav === 'sidebar' && (
+        <label className="switch-label">
+          <input type="checkbox" role="switch" checked={slim} onChange={(e) => setFlag(SIDEBAR_SLIM_KEY, e.target.checked)} />
+          <span className="ai-name">Fold the sidebar to icons</span>
+        </label>
+      )}
     </section>
   );
 }

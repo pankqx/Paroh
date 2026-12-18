@@ -5,38 +5,44 @@ import { applyAppearance, readPalette, readTypeStyle, setPalette, setTypeStyle }
 afterEach(() => localStorage.clear());
 
 describe('appearance: palettes and type styles', () => {
-  it('opens in Forest and Calm the first time', () => {
-    expect(readPalette()).toBe('forest');
-    expect(readTypeStyle()).toBe('calm');
+  it('opens in Paper and Book, a light look, the first time', () => {
+    expect(readPalette()).toBe('paper');
+    expect(readTypeStyle()).toBe('book');
     applyAppearance();
-    expect(document.documentElement.dataset.palette).toBe('forest');
-    expect(document.documentElement.dataset.theme).toBe('dark');
-    expect(document.documentElement.dataset.type).toBe('calm');
+    expect(document.documentElement.dataset.palette).toBe('paper');
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(document.documentElement.dataset.type).toBe('book');
   });
 
-  it('moves Paroh 1 users over: Ivory (light) becomes Sage, Midnight (dark) becomes Forest', () => {
-    localStorage.setItem('paroh.theme', 'light');
-    expect(readPalette()).toBe('sage');
+  it('moves an older Paroh to Paper once, then keeps what is picked', () => {
+    localStorage.setItem('paroh.palette', 'forest');
+    localStorage.setItem('paroh.type', 'calm');
     localStorage.setItem('paroh.theme', 'dark');
+    expect(readPalette()).toBe('paper');
+    expect(readTypeStyle()).toBe('book');
+    expect(localStorage.getItem('paroh.theme')).toBeNull();
+    setPalette('forest');
     expect(readPalette()).toBe('forest');
   });
 
-  it('saves a choice, applies it, and forgets the old setting', () => {
-    localStorage.setItem('paroh.theme', 'light');
+  it('keeps every older palette, and saves and applies a choice', () => {
     setPalette('dusk');
     setTypeStyle('warm');
     expect(readPalette()).toBe('dusk');
-    expect(localStorage.getItem('paroh.theme')).toBeNull();
     expect(document.documentElement.dataset.palette).toBe('dusk');
+    expect(document.documentElement.dataset.theme).toBe('dark');
     expect(document.documentElement.dataset.type).toBe('warm');
-    setPalette('sage');
+    setPalette('snow');
     expect(document.documentElement.dataset.theme).toBe('light');
+    setPalette('night');
+    expect(document.documentElement.dataset.theme).toBe('dark');
   });
 
   it('ignores a saved value it does not know', () => {
+    readPalette();
     localStorage.setItem('paroh.palette', 'neon');
     localStorage.setItem('paroh.type', 'comic');
-    expect(readPalette()).toBe('forest');
-    expect(readTypeStyle()).toBe('calm');
+    expect(readPalette()).toBe('paper');
+    expect(readTypeStyle()).toBe('book');
   });
 });

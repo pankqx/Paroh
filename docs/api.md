@@ -128,12 +128,12 @@ All channels are invoked from the renderer as `window.paroh.<namespace>.<method>
 | `remove` | `(id: string) => Promise<Result<void>>` | Deletes the note and its history |
 | `onChanged` | `(listener) => Unsubscribe` | Another window (the quick note) changed a note |
 
-## `localAi` (Notepad AI tools)
+## `localAi` (Writing AI: journal polish and Notepad tools)
 
 | Method | Signature | Description |
 |---|---|---|
 | `status` | `(model?: string \| null) => Promise<LocalAiStatus>` | Switch state, whether Ollama answers, its chat models and the one in use |
-| `run` | `(tool, input: NoteToolInput, tone?, model?) => Promise<Result<NoteToolResult>>` | Refused unless `notepad-ai` is on; only the title and lines go to Ollama on loopback |
+| `run` | `(tool, input: NoteToolInput, style?, model?) => Promise<Result<NoteToolResult>>` | Refused unless `notepad-ai` is on; only the title and lines go to Ollama on loopback. `style` is a tone for `tone` or a `PolishStyle` (story, clear, warm, poetic, tidy) for `polish` |
 | `cancel` | `() => Promise<void>` | Stops the tool that is running |
 | `models` | `() => Promise<ModelsView>` | What Ollama has installed and the model each job (`chat`, `embed`, `quick`, `code`) will use |
 | `setModel` | `(role: ModelRole, name: string \| null) => Promise<Result<void>>` | Picks a model for a job; `null` goes back to Automatic. Saved as `aiModels` in settings |

@@ -96,6 +96,16 @@ describe('Notepad tools', () => {
     expect(buildPrompt('actions', note).prompt).toContain('2. test the deb'.replace('2', '1'));
   });
 
+  it('asks for a story polish that keeps the facts and the first person', () => {
+    const p = buildPrompt('polish', note, 'story');
+    expect(p.prompt).toMatch(/first person/i);
+    expect(p.prompt).toMatch(/never add new events/i);
+    expect(p.prompt).toContain('finish the demo');
+    expect(buildPrompt('polish', note, 'tidy').temperature).toBeLessThan(buildPrompt('polish', note, 'poetic').temperature!);
+    const r = readReply('polish', { blocks: [{ type: 'p', text: 'I finished the demo before the review.' }] }, 'm');
+    expect(r.ok).toBe(true);
+  });
+
   it('marks rewritten text as AI and refuses empty replies', () => {
     const r = readReply('cleanup', { blocks: [{ type: 'p', text: 'Finish the demo.' }, { type: 'ol', text: '' }] }, 'qwen3.5:4b');
     expect(r.ok && r.value.kind === 'blocks' && r.value.blocks.map((b) => [b.type, b.text, b.ai])).toEqual([['p', 'Finish the demo.', true]]);

@@ -25,9 +25,9 @@ export const AI_FEATURES: readonly AiFeature[] = [
   },
   {
     id: 'notepad-ai',
-    label: 'Notepad AI tools with Ollama',
+    label: 'Writing AI with Ollama: Make it beautiful, clean up, summarise',
     leavesDevice:
-      'Nothing leaves this computer. When you run a tool, that one note is sent to Ollama on this computer (127.0.0.1) and the answer comes back to you to keep or discard.',
+      'Nothing leaves this computer. When you run a tool, that one entry or note is sent to Ollama on this computer (127.0.0.1) and the answer comes back to you to keep or discard.',
   },
   {
     id: 'ask-notes',

@@ -1,5 +1,5 @@
 import { BLOCK_TYPES } from '../../shared/noteBlocks';
-import { NOTE_TONES, NOTE_TOOLS, type LocalAiStatus, type NoteTone, type NoteToolId, type NoteToolInput, type NoteToolResult } from '../../shared/noteTools';
+import { NOTE_TOOLS, isToolStyle, type LocalAiStatus, type ToolStyle, type NoteToolId, type NoteToolInput, type NoteToolResult } from '../../shared/noteTools';
 import { err, type Result } from '../../shared/types/Result';
 import { pickChatModel, type OllamaClient } from './OllamaClient';
 import { runNoteTool } from './notepadTools';
@@ -27,12 +27,12 @@ export class LocalAiService {
     return { enabled, reachable: true, models: chat, model, ...(model ? {} : { error: 'Ollama has no chat model yet. Run “ollama pull qwen3.5:4b”.' }) };
   }
 
-  async run(tool: NoteToolId, input: NoteToolInput, tone?: NoteTone, wanted?: string | null): Promise<Result<NoteToolResult>> {
+  async run(tool: NoteToolId, input: NoteToolInput, tone?: ToolStyle, wanted?: string | null): Promise<Result<NoteToolResult>> {
     if (!NOTE_TOOLS.some((t) => t.id === tool)) return err('That is not one of the Notepad tools.');
-    if (tone !== undefined && !NOTE_TONES.some((t) => t.id === tone)) return err('That tone is not one Paroh knows.');
+    if (tone !== undefined && !isToolStyle(tool, tone)) return err('That style is not one Paroh knows.');
     const problem = checkInput(input);
     if (problem) return err(problem);
-    if (!(await this.enabled())) return err('Turn on Notepad AI in Settings first.');
+    if (!(await this.enabled())) return err('Turn on Writing AI in Settings first.');
     const s = await this.status(wanted);
     if (!s.reachable) return err(s.error ?? 'Ollama is not running on this computer.');
     if (!s.model) return err(s.error ?? 'Ollama has no chat model yet.');

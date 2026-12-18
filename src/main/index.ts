@@ -99,8 +99,8 @@ function createWindow(): void {
     minHeight: 640,
     title: 'Paroh',
     ...windowIcon(),
-    // Forest, the default palette, so the window never flashes white before the first paint.
-    backgroundColor: '#0F3B2D',
+    // Paper, the default palette, so the window never flashes another colour before the first paint.
+    backgroundColor: '#F6F4EE',
     // Hides the default File/Edit/View bar on Windows and Linux; Alt still reveals it.
     autoHideMenuBar: true,
     show: false,

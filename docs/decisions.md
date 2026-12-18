@@ -205,3 +205,11 @@ What was decided. Why. What alternative(s) were considered and rejected, briefly
 - **Tasks live in `Tasks.md` and habit definitions in `Habits.md`, at the top of the vault**, so they can be read and edited in any Markdown editor. Tasks use the checklist style that Obsidian's Tasks plugin reads (`- [ ] Text ⏫ 🔁 every week ➕ created 📅 due ✅ done 🆔 id`), with notes, comments and the stall reflection as indented sub-items. A task or habit typed by hand without an id gets one the next time Paroh saves the list.
 - **The old `.paroh/tasks.json` and `.paroh/habits.json` are read once**, written out as Markdown and renamed to `*.json.migrated`, so nothing is lost and they are never read twice. A JSON file that cannot be read still stops Paroh from writing, as before.
 - Habit completions stay in each day's entry frontmatter (`habits_snapshot`), unchanged.
+
+## A calm journal first (December 2026)
+
+- **Paper and Book are the new look, applied once.** The first launch of this version clears the saved palette and type style one time (`paroh.look.v3`) so everyone sees Paper; any pick made afterwards is kept. All earlier themes stay.
+- **A labelled sidebar replaces the rail and the Mind / Make switch.** Rooms are grouped as Write, Plan and Remember. The floating menu is kept as a choice in Settings → Layout for people who liked it.
+- **Make it beautiful runs only on Ollama on this computer**, under the existing `notepad-ai` switch (now called Writing AI) rather than a new one, because it sends the same thing to the same place as the Notepad tools. The entry is split around photos, videos, dividers and code blocks, so those never reach the model and never move. The prompt forbids new facts, people or feelings and keeps the first person. The result replaces the text in the editor, so Ctrl+Z and Undo both bring the original back.
+- **Voice typing in the journal reuses the Notepad's on-device speech model** (`transcription`), so there is one download and one switch.
+- **The page style is per computer, not per entry** (localStorage `paroh.page`), so it never changes the Markdown files.

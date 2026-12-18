@@ -1,16 +1,25 @@
 import type { View } from './App';
 
 /**
- * Where everything lives. Paroh has two sides: Mind (healing, reflection) and Make (notes, plans, boards).
- * The rail shows one side at a time; Home and Settings belong to neither.
+ * Where everything lives. The sidebar and the floating menu list the tools in three groups:
+ * Write (the journal and notes), Plan (tasks, habits, the planner) and Remember (voice, look back).
+ * Home and Settings belong to none. `side` is the older Mind / Make split, kept for Home's tiles.
  */
 export type Side = 'mind' | 'make';
+export type Group = 'write' | 'plan' | 'remember';
+
+export const GROUPS: readonly { id: Group; label: string }[] = [
+  { id: 'write', label: 'Write' },
+  { id: 'plan', label: 'Plan' },
+  { id: 'remember', label: 'Remember' },
+];
 export type ToolId = 'home' | 'today' | 'journal' | 'habits' | 'audio' | 'lookback' | 'notepad' | 'pages' | 'boards' | 'planner' | 'tasks' | 'library' | 'settings';
 
 export interface Tool {
   id: ToolId;
   label: string;
   side: Side | null;
+  group: Group | null;
   /** The view the tool opens. */
   open: (today: string) => View;
 }
@@ -23,19 +32,19 @@ export interface Section {
 }
 
 export const TOOLS: Tool[] = [
-  { id: 'home', label: 'Home', side: null, open: () => ({ name: 'canvas' }) },
-  { id: 'today', label: 'Today', side: 'mind', open: (today) => ({ name: 'editor', date: today }) },
-  { id: 'journal', label: 'Journal', side: 'mind', open: () => ({ name: 'calendar' }) },
-  { id: 'habits', label: 'Habits', side: 'mind', open: () => ({ name: 'habits' }) },
-  { id: 'audio', label: 'Audio logs', side: 'mind', open: () => ({ name: 'audio' }) },
-  { id: 'lookback', label: 'Look back', side: 'mind', open: () => ({ name: 'chapters' }) },
-  { id: 'notepad', label: 'Notepad', side: 'make', open: () => ({ name: 'notepad' }) },
-  { id: 'pages', label: 'Pages', side: 'make', open: () => ({ name: 'pages' }) },
-  { id: 'boards', label: 'Boards', side: 'make', open: () => ({ name: 'boards' }) },
-  { id: 'planner', label: 'Planner', side: 'make', open: () => ({ name: 'planner' }) },
-  { id: 'tasks', label: 'Tasks', side: 'make', open: () => ({ name: 'todo' }) },
-  { id: 'library', label: 'Library', side: 'make', open: () => ({ name: 'library' }) },
-  { id: 'settings', label: 'Settings', side: null, open: () => ({ name: 'settings' }) },
+  { id: 'home', label: 'Home', side: null, group: null, open: () => ({ name: 'canvas' }) },
+  { id: 'today', label: 'Today', side: 'mind', group: 'write', open: (today) => ({ name: 'editor', date: today }) },
+  { id: 'journal', label: 'Journal', side: 'mind', group: 'write', open: () => ({ name: 'calendar' }) },
+  { id: 'habits', label: 'Habits', side: 'mind', group: 'plan', open: () => ({ name: 'habits' }) },
+  { id: 'audio', label: 'Audio logs', side: 'mind', group: 'remember', open: () => ({ name: 'audio' }) },
+  { id: 'lookback', label: 'Look back', side: 'mind', group: 'remember', open: () => ({ name: 'chapters' }) },
+  { id: 'notepad', label: 'Notepad', side: 'make', group: 'write', open: () => ({ name: 'notepad' }) },
+  { id: 'pages', label: 'Pages', side: 'make', group: 'write', open: () => ({ name: 'pages' }) },
+  { id: 'boards', label: 'Boards', side: 'make', group: 'write', open: () => ({ name: 'boards' }) },
+  { id: 'planner', label: 'Planner', side: 'make', group: 'plan', open: () => ({ name: 'planner' }) },
+  { id: 'tasks', label: 'Tasks', side: 'make', group: 'plan', open: () => ({ name: 'todo' }) },
+  { id: 'library', label: 'Library', side: 'make', group: 'remember', open: () => ({ name: 'library' }) },
+  { id: 'settings', label: 'Settings', side: null, group: null, open: () => ({ name: 'settings' }) },
 ];
 
 export const SECTIONS: Partial<Record<ToolId, Section[]>> = {
@@ -60,6 +69,12 @@ export function tool(id: ToolId): Tool {
 /** Tools still in Labs: hidden from the rail, Home, the dock and Ctrl+K until Labs is switched on in Settings. */
 export const LAB_TOOLS: readonly ToolId[] = ['boards', 'planner', 'library'];
 export const isLab = (id: ToolId) => LAB_TOOLS.includes(id);
+
+/** The tools in one group, in the order the sidebar shows them. */
+export function toolsIn(group: Group, labs = true): Tool[] {
+  const order: ToolId[] = ['today', 'journal', 'notepad', 'pages', 'boards', 'tasks', 'habits', 'planner', 'audio', 'lookback', 'library'];
+  return TOOLS.filter((t) => t.group === group && (labs || !isLab(t.id))).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+}
 
 export function toolsOn(side: Side, labs = true): Tool[] {
   return TOOLS.filter((t) => t.side === side && (labs || !isLab(t.id)));

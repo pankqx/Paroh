@@ -42,3 +42,41 @@ export function useFlag(key: string, fallback: boolean): boolean {
 /** Labs: tools that work but aren't finished enough for everyone yet. Off until switched on in Settings. */
 export const LABS_KEY = 'paroh.labs';
 export const useLabs = () => useFlag(LABS_KEY, false);
+
+/* Choices with more than two values, kept the same way. */
+
+export function readChoice<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
+  try {
+    const v = localStorage.getItem(key);
+    return v !== null && (allowed as readonly string[]).includes(v) ? (v as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function setChoice(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Not saved, but the change still holds until Paroh closes.
+  }
+  listeners.forEach((l) => l());
+}
+
+export function useChoice<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
+  return useSyncExternalStore(subscribe, () => readChoice(key, allowed, fallback));
+}
+
+/**
+ * How you get around: a labelled sidebar on the left (the default), or the floating menu along the
+ * bottom of the window, like Paroh 2's dock. Settings → Layout.
+ */
+export type NavStyle = 'sidebar' | 'dock';
+export const NAV_STYLES: readonly NavStyle[] = ['sidebar', 'dock'];
+export const NAV_KEY = 'paroh.nav';
+export const useNavStyle = () => useChoice<NavStyle>(NAV_KEY, NAV_STYLES, 'sidebar');
+export const setNavStyle = (style: NavStyle) => setChoice(NAV_KEY, style);
+
+/** The sidebar folded down to icons only, for a wider page. */
+export const SIDEBAR_SLIM_KEY = 'paroh.sidebar.slim';
+export const useSidebarSlim = () => useFlag(SIDEBAR_SLIM_KEY, false);

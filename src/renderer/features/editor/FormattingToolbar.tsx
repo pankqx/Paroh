@@ -3,8 +3,10 @@ import {
   Baseline,
   Bold,
   Camera,
+  ChevronDown,
   Code2,
   Film,
+  Loader2,
   Heading2,
   Heading3,
   Highlighter,
@@ -16,8 +18,10 @@ import {
   Mic,
   Minus,
   Music,
+  AudioLines,
   Quote,
   Sparkles,
+  Wand2,
   Square,
   Strikethrough,
   Underline,
@@ -25,6 +29,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { MediaKind } from '../../../shared/media';
+import { POLISH_STYLES, type PolishStyle } from '../../../shared/noteTools';
 
 interface Tool {
   label: string;
@@ -75,10 +80,17 @@ interface Props {
   onInsertMedia: (kind: MediaKind) => void;
   onOpenCamera: () => void;
   voice: { recording: boolean; seconds: number; toggle: () => void };
+  /** Voice typing: speak and it is written at the cursor. */
+  speak: { listening: boolean; ready: boolean; hearing: boolean; toggle: () => void };
+  /** Make it beautiful with the local model, in a style. */
+  onPolish: (style: PolishStyle) => void;
+  polishing: boolean;
+  polishStyle: PolishStyle;
+  /** The older tidy-up that runs without AI. */
   onBeautify: () => void;
 }
 
-export function FormattingToolbar({ editor, onInsertMedia, onOpenCamera, voice, onBeautify }: Props) {
+export function FormattingToolbar({ editor, onInsertMedia, onOpenCamera, voice, speak, onPolish, polishing, polishStyle, onBeautify }: Props) {
   const active = useEditorState({
     editor,
     selector: ({ editor }) => (editor ? ALL.map((t) => t.isActive(editor)) : ALL.map(() => false)),
@@ -100,6 +112,16 @@ export function FormattingToolbar({ editor, onInsertMedia, onOpenCamera, voice, 
 
   return (
     <div className="toolbar" role="toolbar" aria-label="Formatting">
+      <button
+        className={`speak-btn ${speak.listening ? 'listening' : ''} ${speak.hearing ? 'hearing' : ''}`}
+        aria-pressed={speak.listening}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={speak.toggle}
+        title={speak.listening ? 'Stop voice typing' : speak.ready ? 'Speak, and your words are written here as you pause' : 'Set up voice typing (it runs on this computer)'}
+      >
+        {speak.listening ? <AudioLines size={16} aria-hidden="true" /> : <Mic size={16} aria-hidden="true" />}
+        <span>{speak.listening ? 'Listening… stop' : 'Speak'}</span>
+      </button>
       <div className="tool-group">{TEXT.map((t, i) => toolButton(t, i))}</div>
       <div className="tool-group">
         <Swatches
@@ -127,7 +149,7 @@ export function FormattingToolbar({ editor, onInsertMedia, onOpenCamera, voice, 
         </button>
         <button
           className={`tool ${voice.recording ? 'recording' : ''}`}
-          aria-label={voice.recording ? 'Stop and add the voice note' : 'Record a voice note'}
+          aria-label={voice.recording ? 'Stop and add the voice note' : 'Record a voice note (kept as audio)'}
           aria-pressed={voice.recording}
           title={voice.recording ? 'Stop and add the voice note' : 'Record a voice note into the page'}
           onMouseDown={(e) => e.preventDefault()}
@@ -137,10 +159,65 @@ export function FormattingToolbar({ editor, onInsertMedia, onOpenCamera, voice, 
           {voice.recording && <span className="tool-timer">{`${Math.floor(voice.seconds / 60)}:${String(voice.seconds % 60).padStart(2, '0')}`}</span>}
         </button>
       </div>
-      <button className="beautify-btn" aria-label="Make it beautiful" onMouseDown={(e) => e.preventDefault()} onClick={onBeautify} title="Tidy, organise and plan this page, on this device">
-        <Sparkles size={16} aria-hidden="true" />
-        <span>Make it beautiful</span>
+      <BeautifyButton polishing={polishing} style={polishStyle} onPolish={onPolish} onQuickTidy={onBeautify} />
+    </div>
+  );
+}
+
+function BeautifyButton({ polishing, style, onPolish, onQuickTidy }: { polishing: boolean; style: PolishStyle; onPolish: (s: PolishStyle) => void; onQuickTidy: () => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [open]);
+  const label = POLISH_STYLES.find((s) => s.id === style)?.label ?? 'Story';
+  return (
+    <div className="beautify-split" ref={ref}>
+      <button className="beautify-btn" onMouseDown={(e) => e.preventDefault()} onClick={() => onPolish(style)} disabled={polishing} title={`Rewrite it to read beautifully (${label}), with the AI on this computer. Select a part to change only that.`}>
+        {polishing ? <Loader2 size={16} className="spin" aria-hidden="true" /> : <Sparkles size={16} aria-hidden="true" />}
+        <span>{polishing ? 'Making it beautiful…' : 'Make it beautiful'}</span>
       </button>
+      <button className="beautify-more" aria-label="Choose how to make it beautiful" aria-expanded={open} aria-haspopup="menu" onMouseDown={(e) => e.preventDefault()} onClick={() => setOpen((o) => !o)} disabled={polishing}>
+        <ChevronDown size={15} aria-hidden="true" />
+      </button>
+      {open && (
+        <div className="beautify-menu" role="menu">
+          {POLISH_STYLES.map((s) => (
+            <button
+              key={s.id}
+              role="menuitemradio"
+              aria-checked={s.id === style}
+              className={`beautify-opt ${s.id === style ? 'on' : ''}`}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                setOpen(false);
+                onPolish(s.id);
+              }}
+            >
+              <span className="beautify-opt-name">{s.label}</span>
+              <span className="beautify-opt-hint">{s.hint}</span>
+            </button>
+          ))}
+          <div className="beautify-menu-sep" role="separator" />
+          <button
+            role="menuitem"
+            className="beautify-opt"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              setOpen(false);
+              onQuickTidy();
+            }}
+          >
+            <span className="beautify-opt-name">
+              <Wand2 size={13} aria-hidden="true" /> Quick tidy, no AI
+            </span>
+            <span className="beautify-opt-hint">Adds a title and a cover, and finds plans to add to To-Do.</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }

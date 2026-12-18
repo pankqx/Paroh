@@ -1,6 +1,7 @@
 import Placeholder from '@tiptap/extension-placeholder';
+import { Focus } from '@tiptap/extensions';
 import { EditorContent, useEditor } from '@tiptap/react';
-import { ArrowLeft, CheckCircle2, ListPlus, Sparkles, Undo2, X } from 'lucide-react';
+import { ArrowLeft, Check, CheckCircle2, ListPlus, Loader2, Settings2, Sparkles, Undo2, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { acceptFor, type MediaKind } from '../../../shared/media';
@@ -23,6 +24,13 @@ import { Wikilink } from './tiptap-extensions/wikilink';
 import { useAutosave, type SaveStatus } from './useAutosave';
 import { useBacklinks } from './useBacklinks';
 import { useVoiceNote } from './useVoiceNote';
+import { useJournalDictation } from './useJournalDictation';
+import { PageStyleMenu } from './PageStyleMenu';
+import { pageStyleProps, usePageStyle } from './pageStyle';
+import { POLISH_STYLE_KEY, hasWriting, polishMarkdown } from './storyPolish';
+import { POLISH_STYLES, type PolishStyle } from '../../../shared/noteTools';
+import { openRoomSettings } from '../../app/roomSettings';
+import { VOICE_TYPING, takeVoiceTypingRequest } from '../../app/voiceTyping';
 
 interface Props {
   initial: Entry;
@@ -38,6 +46,21 @@ interface Props {
   tabs?: ReactNode;
 }
 
+/** "Make it beautiful" with the local model: running, done (ready to keep or undo) or failed. */
+type Polish =
+  | { stage: 'running'; style: PolishStyle; before: string; run: number }
+  | { stage: 'done'; style: PolishStyle; before: string; model: string }
+  | { stage: 'error'; style: PolishStyle; message: string; setup: boolean };
+
+function savedPolishStyle(): PolishStyle {
+  try {
+    const v = localStorage.getItem(POLISH_STYLE_KEY);
+    return POLISH_STYLES.some((s) => s.id === v) ? (v as PolishStyle) : 'story';
+  } catch {
+    return 'story';
+  }
+}
+
 interface Beautified {
   result: BeautifyResult;
   before: Entry;
@@ -49,6 +72,10 @@ export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenE
   const [message, setMessage] = useState<string | null>(null);
   const [beautified, setBeautified] = useState<Beautified | null>(null);
   const [shimmer, setShimmer] = useState(0);
+  const [polish, setPolish] = useState<Polish | null>(null);
+  const [polishStyle, setPolishStyle] = useState<PolishStyle>(savedPolishStyle);
+  const polishRun = useRef(0);
+  const page = usePageStyle();
   const entryRef = useRef(entry);
   const { status, change, flush, isDirty } = useAutosave(onSaved);
   const backlinks = useBacklinks(entry.date);
@@ -101,12 +128,16 @@ export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenE
       ...contentExtensions(),
       Placeholder.configure({ placeholder: 'Start writing. Type / for blocks, [[ to link another entry, or drop in photos.' }),
       SlashCommand,
+      // Marks the paragraph you are in, for focus mode.
+      Focus.configure({ className: 'has-focus', mode: 'shallowest' }),
       // The callbacks run on user input, never during render, so reading the refs there is safe.
       // eslint-disable-next-line react-hooks/refs
       Wikilink.configure({ candidates: () => candidates.current, onOpen: (t) => openLink.current(t), emptyText: 'Nothing matches. Type a date like 2026-10-02, or a page name' }),
     ],
     content: initial.body,
     onUpdate: ({ editor }) => update({ body: getMarkdown(editor) }),
+    // Typewriter mode keeps the line you are writing in the middle of the window.
+    onSelectionUpdate: ({ editor }) => keepLineCentred(editor.view),
     editorProps: {
       // Photos, videos and sound dropped or pasted onto the page are copied into the journal folder.
       handleDrop: (view, event) => {
@@ -169,6 +200,23 @@ export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenE
     { kind: 'day', id: initial.date },
   );
 
+  const dictation = useJournalDictation(editor);
+  const listening = !!dictation.state && ['starting', 'listening', 'paused', 'finishing'].includes(dictation.state.stage);
+  // "Speak" from the sidebar, the floating menu or Ctrl+K starts voice typing as soon as the page is ready.
+  const toggleDictation = dictation.toggle;
+  useEffect(() => {
+    if (!editor) return;
+    const start = () => {
+      if (takeVoiceTypingRequest() && !listening) {
+        editor.commands.focus('end');
+        void toggleDictation();
+      }
+    };
+    start();
+    window.addEventListener(VOICE_TYPING, start);
+    return () => window.removeEventListener(VOICE_TYPING, start);
+  }, [editor, listening, toggleDictation]);
+
   const back = useCallback(async () => {
     await flush();
     onBack();
@@ -212,6 +260,7 @@ export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenE
 
   function makeBeautiful() {
     if (!editor) return;
+    setPolish(null);
     const before = entryRef.current;
     const result = beautify({ title: before.title, body: getMarkdown(editor), date: before.date });
     editor.commands.setContent(result.body, { emitUpdate: false });
@@ -225,6 +274,57 @@ export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenE
     editor.commands.setContent(beautified.before.body, { emitUpdate: false });
     update({ title: beautified.before.title, body: beautified.before.body, cover: beautified.before.cover });
     setBeautified(null);
+  }
+
+  async function makeItBeautiful(style: PolishStyle) {
+    if (!editor || polish?.stage === 'running') return;
+    setPolishStyle(style);
+    try {
+      localStorage.setItem(POLISH_STYLE_KEY, style);
+    } catch {
+      // Remembered for this session only.
+    }
+    // Trying another style starts again from what you wrote, not from the last rewrite.
+    const before = polish?.stage === 'done' ? polish.before : getMarkdown(editor);
+    if (polish?.stage === 'done') editor.commands.setContent(before, { emitUpdate: false });
+    const { from, to, empty } = editor.state.selection;
+    const selected = empty ? '' : editor.state.doc.textBetween(from, to, '\n\n', '\n');
+    const source = selected.trim().length > 20 ? selected : before;
+    if (!hasWriting(source)) {
+      setPolish({ stage: 'error', style, message: 'Write a few lines first, then make them beautiful.', setup: false });
+      return;
+    }
+    const run = ++polishRun.current;
+    setBeautified(null);
+    setPolish({ stage: 'running', style, before, run });
+    const result = await polishMarkdown(source, entryRef.current.title, style, async (input, s) => {
+      const r = await window.paroh.localAi.run('polish', input, s);
+      if (!r.ok) return r;
+      return r.value.kind === 'blocks' ? { ok: true, value: { blocks: r.value.blocks, model: r.value.model } } : { ok: false, error: 'The model sent back something unexpected. Try again.' };
+    }, () => polishRun.current !== run);
+    if (polishRun.current !== run || editor.isDestroyed) return;
+    if (!result.ok) {
+      setPolish({ stage: 'error', style, message: result.error, setup: /turn on|ollama|model/i.test(result.error) });
+      return;
+    }
+    if (source === selected) editor.chain().focus().insertContentAt({ from, to }, result.value.markdown).run();
+    else editor.commands.setContent(result.value.markdown, { emitUpdate: false });
+    update({ body: getMarkdown(editor) });
+    setPolish({ stage: 'done', style, before, model: result.value.model });
+    setShimmer((n) => n + 1);
+  }
+
+  function undoPolish() {
+    if (!editor || polish?.stage !== 'done') return;
+    editor.commands.setContent(polish.before, { emitUpdate: false });
+    update({ body: getMarkdown(editor) });
+    setPolish(null);
+  }
+
+  function stopPolish() {
+    polishRun.current++;
+    void window.paroh.localAi.cancel();
+    setPolish(null);
   }
 
   async function addPlansToTodo() {
@@ -251,8 +351,9 @@ export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenE
   const dropCap = opening.length >= 160 && !/^[#>\-*\d!|`<]/.test(opening);
   const minutes = readMinutes(words);
 
+  const pageProps = pageStyleProps(page);
   return (
-    <div className="editor">
+    <div className={`editor ${pageProps.className}`} style={pageProps.style}>
       <div className="editor-topbar">
         <button className="icon-btn small" aria-label="Back to Home" title="Home" onClick={() => void back()}>
           <ArrowLeft size={16} aria-hidden="true" />
@@ -262,10 +363,11 @@ export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenE
           <SaveStatusText status={status} isNew={isNew} />
           {notice && status.kind === 'idle' && <span className="muted"> · {notice}</span>}
         </div>
+        <PageStyleMenu />
       </div>
-      {(message || voice.error) && (
+      {(message || voice.error || dictation.state?.error) && (
         <div className="banner-info editor-banner" role="status">
-          <span className="grow">{message ?? voice.error}</span>
+          <span className="grow">{message ?? voice.error ?? dictation.state?.error}</span>
           <button
             className="icon-btn small"
             aria-label="Dismiss"
@@ -280,7 +382,18 @@ export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenE
       )}
       <PageHeader entry={entry} minutes={minutes} autoFocus={isNew} onChange={update} onTitleEnter={() => editor?.commands.focus('start')} onError={setMessage} />
       <div className="editor-sheet">
-        <FormattingToolbar editor={editor} onInsertMedia={(k) => void insertMedia(k)} onOpenCamera={() => setCamera(true)} voice={voice} onBeautify={makeBeautiful} />
+        <FormattingToolbar
+          editor={editor}
+          onInsertMedia={(k) => void insertMedia(k)}
+          onOpenCamera={() => setCamera(true)}
+          voice={voice}
+          speak={{ listening, ready: dictation.ready, hearing: !!dictation.state?.hearing, toggle: () => void dictation.toggle() }}
+          onPolish={(s) => void makeItBeautiful(s)}
+          polishing={polish?.stage === 'running'}
+          polishStyle={polishStyle}
+          onBeautify={makeBeautiful}
+        />
+        {listening && dictation.state && <ListeningBar state={dictation.state} onStop={() => void dictation.toggle()} />}
         {camera && (
           <CameraDialog
             onClose={() => setCamera(false)}
@@ -291,6 +404,58 @@ export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenE
           />
         )}
         <AnimatePresence>
+          {polish && (
+            <motion.div key="polish" className="beautify-card" role="status" initial={{ opacity: 0, y: -8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}>
+              {polish.stage === 'running' ? <Loader2 size={18} className="beautify-icon spin" aria-hidden="true" /> : <Sparkles size={18} className="beautify-icon" aria-hidden="true" />}
+              <div className="grow">
+                <div className="beautify-title">
+                  {polish.stage === 'running' ? 'Making it beautiful on this computer…' : polish.stage === 'done' ? `Rewritten in the ${POLISH_STYLES.find((x) => x.id === polish.style)?.label ?? ''} style` : 'Could not make it beautiful'}
+                </div>
+                <div className="beautify-detail">
+                  {polish.stage === 'running' && 'Your words stay on this computer. A long entry can take a little while.'}
+                  {polish.stage === 'done' && (
+                    <span className="polish-styles" role="group" aria-label="Try another style">
+                      Try another:
+                      {POLISH_STYLES.filter((x) => x.id !== polish.style).map((x) => (
+                        <button key={x.id} className="chip chip-small" onClick={() => void makeItBeautiful(x.id)} title={x.hint}>
+                          {x.label}
+                        </button>
+                      ))}
+                    </span>
+                  )}
+                  {polish.stage === 'error' && polish.message}
+                </div>
+              </div>
+              {polish.stage === 'running' && (
+                <button className="btn btn-small" onClick={stopPolish}>
+                  Stop
+                </button>
+              )}
+              {polish.stage === 'done' && (
+                <>
+                  <button className="btn btn-small btn-accent" onClick={() => setPolish(null)}>
+                    <Check size={14} aria-hidden="true" />
+                    Keep
+                  </button>
+                  <button className="btn btn-small" onClick={undoPolish}>
+                    <Undo2 size={14} aria-hidden="true" />
+                    Undo
+                  </button>
+                </>
+              )}
+              {polish.stage === 'error' && polish.setup && (
+                <button className="btn btn-small" onClick={() => openRoomSettings({ focus: 'notepad-ai' })}>
+                  <Settings2 size={14} aria-hidden="true" />
+                  Set up
+                </button>
+              )}
+              {polish.stage !== 'running' && (
+                <button className="icon-btn small" aria-label="Close" onClick={() => setPolish(null)}>
+                  <X size={15} aria-hidden="true" />
+                </button>
+              )}
+            </motion.div>
+          )}
           {beautified && (
             <motion.div className="beautify-card" role="status" initial={{ opacity: 0, y: -8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>
               <Sparkles size={18} className="beautify-icon" aria-hidden="true" />
@@ -337,6 +502,43 @@ export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenE
       </div>
     </div>
   );
+}
+
+/** While you speak: a few moving dots, the time, and Stop. */
+function ListeningBar({ state, onStop }: { state: NonNullable<ReturnType<typeof useJournalDictation>['state']>; onStop: () => void }) {
+  const dots = state.levels.slice(-24);
+  const label = state.loadingPercent !== null ? `Getting the speech model ready… ${Math.round(state.loadingPercent)}%` : state.stage === 'starting' ? 'Starting the microphone…' : state.hearing ? 'Listening' : state.pending ? 'Writing what you said…' : 'Listening. Pause and your words appear.';
+  return (
+    <div className="listening-bar" role="status" aria-live="polite">
+      <span className="listening-dots" aria-hidden="true">
+        {dots.map((l, i) => (
+          <span key={i} style={{ transform: `scaleY(${0.25 + l * 0.75})` }} />
+        ))}
+      </span>
+      <span className="listening-label">{label}</span>
+      <span className="listening-time">{`${Math.floor(state.seconds / 60)}:${String(state.seconds % 60).padStart(2, '0')}`}</span>
+      <button className="btn btn-small" onClick={onStop}>
+        Stop
+      </button>
+    </div>
+  );
+}
+
+/** In typewriter mode, scrolls so the caret sits in the middle of the window. */
+function keepLineCentred(view: { dom: HTMLElement; coordsAtPos: (pos: number) => { top: number; bottom: number }; state: { selection: { head: number } } }) {
+  const editorEl = view.dom.closest('.editor');
+  if (!editorEl?.classList.contains('typewriter')) return;
+  const scroller = view.dom.closest('.app-main') as HTMLElement | null;
+  if (!scroller) return;
+  try {
+    const { top, bottom } = view.coordsAtPos(view.state.selection.head);
+    const box = scroller.getBoundingClientRect();
+    const target = box.top + box.height * 0.45;
+    const delta = (top + bottom) / 2 - target;
+    if (Math.abs(delta) > 4) scroller.scrollBy({ top: delta, behavior: 'smooth' });
+  } catch {
+    // The caret is not laid out yet.
+  }
 }
 
 function sentence(parts: string[]): string {

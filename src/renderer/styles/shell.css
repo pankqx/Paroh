@@ -397,3 +397,48 @@ html, body, .app-main { overscroll-behavior: none; }
 }
 .dock.resting { opacity: 0; translate: -50% 16px; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .dock { transition: none; } }
+
+/* Hiding panels ----------------------------------------------------------
+ * Like a code editor: every side panel can be hidden from the layout buttons in the top bar or with
+ * Ctrl+\ (left), Ctrl+Shift+\ (right), Ctrl+J (bottom), Ctrl+Alt+\ (the menu); Ctrl+. is focus mode. */
+.layout-toggles { display: flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.top-btn.layout-btn { width: 32px; height: 30px; min-width: 0; padding: 0; justify-content: center; border: 0; border-radius: 9px; background: transparent; color: var(--text-3); }
+.top-btn.layout-btn:hover { background: var(--surface-3); color: var(--text); }
+.top-btn.layout-btn.on { background: transparent; color: var(--text); }
+.top-btn.layout-btn.on:hover { background: var(--surface-3); }
+@media (max-width: 640px) { .layout-toggles { display: none; } }
+
+/* The sidebar, hidden: it becomes the drawer behind the menu button, as with the floating menu. */
+.app.nav-sidebar.nav-hidden .side { position: fixed; top: 0; bottom: 0; left: 0; z-index: 40; width: min(280px, 86vw); transform: translateX(-100%); visibility: hidden; transition: transform 0.32s var(--ease-out), visibility 0.32s; background: var(--surface); box-shadow: var(--shadow-popover); }
+.app.nav-sidebar.nav-hidden.nav-open .side { transform: none; visibility: visible; }
+.app.nav-sidebar.nav-hidden .side-fold { display: none; }
+.app.nav-sidebar.nav-hidden .side.slim { width: min(280px, 86vw); }
+.app.nav-sidebar.nav-hidden .side.slim .side-brand-name, .app.nav-sidebar.nav-hidden .side.slim .side-label, .app.nav-sidebar.nav-hidden .side.slim .side-group-title, .app.nav-sidebar.nav-hidden .side.slim .side-vault { display: revert; }
+.app.nav-hidden .menu-btn { display: inline-flex; flex-shrink: 0; }
+.app.nav-hidden .nav-backdrop { display: block; position: fixed; inset: 0; z-index: 35; background: rgba(4, 16, 12, 0.4); animation: fade-in var(--dur) var(--ease-out); }
+/* No floating menu showing: no room kept for it. */
+.app.nav-dock.nav-hidden .app-main { padding-bottom: 32px; }
+.app.nav-dock.nav-hidden .app-main:has(.view-fill), .app.focus-mode .app-main:has(.view-fill) { padding-bottom: 0; }
+
+/* Room for the floating menu under screens that fill the window (Notes, Pages, Boards, the calendar). */
+.app.nav-dock:not(.nav-hidden):not(.focus-mode) .app-main:has(.view-fill) { padding-bottom: 66px; }
+
+/* Focus mode: only the page. The menu, top bar, section tabs and every panel step away. */
+.app.focus-mode .side, .app.focus-mode .topbar, .app.focus-mode .section-tabs, .app.focus-mode .nav-backdrop { display: none; }
+.app.focus-mode .app-main { padding-bottom: 0; }
+.focus-exit {
+  position: fixed;
+  top: 10px;
+  right: 14px;
+  z-index: 50;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-3);
+  font: 500 12.5px/1 var(--font-sans);
+  opacity: 0.35;
+  transition: opacity var(--dur-fast), color var(--dur-fast);
+}
+.focus-exit:hover, .focus-exit:focus-visible { opacity: 1; color: var(--text); }

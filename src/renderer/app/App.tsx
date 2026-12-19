@@ -35,6 +35,8 @@ import { RoomSettings } from './RoomSettings';
 import { OPEN_ROOM_SETTINGS, type OpenRoomSettingsDetail } from './roomSettings';
 import { Splash } from './Splash';
 import { TopBar } from './TopBar';
+import { LayoutToggles } from './LayoutToggles';
+import { panelShortcut, screenOf, setFocusMode, toggleFocusMode, toggleNav, togglePanel, PANELS, useFocusMode, useNavHidden } from './panels';
 
 export type View =
   | { name: 'canvas' }
@@ -72,6 +74,9 @@ export function App() {
   const [navOpen, setNavOpen] = useState(false);
   // The sidebar, or the floating menu along the bottom (Settings → Layout).
   const navStyle = useNavStyle();
+  // Every panel can be hidden (Ctrl+\ and friends); focus mode hides all of them at once.
+  const navHidden = useNavHidden();
+  const focusMode = useFocusMode();
   const [paletteOpen, setPaletteOpen] = useState(false);
   // The gear's panel: this room's settings. Opened from the top bar, or by a room ("Set up dictation").
   const [roomSettings, setRoomSettings] = useState<OpenRoomSettingsDetail | null>(null);
@@ -121,6 +126,24 @@ export function App() {
   useEffect(() => {
     viewRef.current = view;
   }, [view]);
+  // Hiding and showing panels, like a code editor: Ctrl+\, Ctrl+Shift+\, Ctrl+J, Ctrl+Alt+\, Ctrl+.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const layout = panelShortcut(e);
+      if (!layout) return;
+      e.preventDefault();
+      if (layout === 'focus') toggleFocusMode();
+      else if (layout === 'nav') toggleNav();
+      else {
+        const screen = screenOf(viewRef.current);
+        if (screen && PANELS[screen][layout]) togglePanel(screen, layout);
+        // A screen with no left panel: Ctrl+\ hides the menu instead.
+        else if (layout === 'left') toggleNav();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   const back = useRef<View[]>([]);
   const forward = useRef<View[]>([]);
   const navigate = useCallback<Navigate>(
@@ -192,7 +215,7 @@ export function App() {
       {ready && onboarded && (
         <RecorderProvider>
           <AskContext.Provider value={openAsk}>
-            <div className={`app nav-${navStyle} ${navOpen ? 'nav-open' : ''} ${ask ? 'ask-open' : ''}`}>
+            <div className={`app nav-${navStyle} ${navOpen ? 'nav-open' : ''} ${ask ? 'ask-open' : ''} ${navHidden ? 'nav-hidden' : ''} ${focusMode ? 'focus-mode' : ''}`}>
               {navOpen && <div className="nav-backdrop" aria-hidden="true" onClick={() => setNavOpen(false)} />}
               <Sidebar view={view} today={today} vaultPath={vault.path} onNavigate={navigate} onChooseVault={vault.choose} onOpenPalette={() => setPaletteOpen(true)} />
               <div className="app-body">
@@ -207,6 +230,7 @@ export function App() {
                   roomSettingsOpen={roomSettings !== null}
                   roomLabel={tool(room).label}
                   gearRef={gearRef}
+                  layout={<LayoutToggles screen={screenOf(view)} navStyle={navStyle} navHidden={navHidden} />}
                 />
                 {roomSettings && room !== 'settings' && (
                   <RoomSettings room={room} label={tool(room).label} focus={roomSettings.focus} anchor={gearRef} onClose={closeRoomSettings} onOpenAll={() => navigate({ name: 'settings' })} />
@@ -270,8 +294,13 @@ export function App() {
                   </motion.div>
                 </main>
               </div>
-              {/* The floating menu. Notes and Boards keep their own bar along the bottom; there the menu button opens the sidebar instead. */}
-              {navStyle === 'dock' && view.name !== 'notepad' && view.name !== 'pages' && view.name !== 'boards' && <Dock today={today} view={view} onNavigate={navigate} onOpenPalette={() => setPaletteOpen(true)} />}
+              {/* The floating menu, on every screen. Notes and Boards leave room for it under their own bars. */}
+              {navStyle === 'dock' && !navHidden && !focusMode && <Dock today={today} view={view} onNavigate={navigate} onOpenPalette={() => setPaletteOpen(true)} />}
+              {focusMode && (
+                <button className="focus-exit" onClick={() => setFocusMode(false)} title="Leave focus mode (Ctrl+.)">
+                  Leave focus
+                </button>
+              )}
               {paletteOpen && <PaletteWithRecorder today={today} onClose={() => setPaletteOpen(false)} onNavigate={navigate} onSearch={(query) => navigate({ name: 'entries', query })} />}
               {/* Keyed by how it was opened, so asking again from Ctrl K starts a fresh panel. */}
               {ask && <AskPanel key={ask.key} start={ask.start} onClose={() => setAsk(null)} onNavigate={navigate} />}

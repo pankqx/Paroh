@@ -298,3 +298,14 @@
 .crop-e, .crop-w { width: 8px; height: 26px; margin: -13px 0 0 -4px; }
 .crop-size { font: 500 12.5px/1 var(--font-mono); color: var(--text-3); font-variant-numeric: tabular-nums; }
 .crop .btn { display: inline-flex; align-items: center; gap: 6px; }
+
+/* In-app questions (ConfirmHost): used in place of the browser's native confirm/alert boxes. */
+.confirm-scrim { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; padding: var(--space-4); background: rgb(10 8 5 / 42%); backdrop-filter: blur(3px); animation: fade-in var(--dur-fast) var(--ease-out); }
+.confirm-card { width: min(420px, 100%); padding: var(--space-6); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); color: var(--text); box-shadow: 0 24px 60px rgb(0 0 0 / 22%); animation: confirm-in var(--dur) var(--ease-spring); }
+.confirm-title { margin: 0; font: var(--text-h2); }
+.confirm-text { margin: var(--space-2) 0 0; font: var(--text-small); color: var(--text-2); white-space: pre-line; overflow-wrap: anywhere; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-6); }
+.btn-danger-solid { border-color: var(--danger); background: var(--danger); color: var(--bg); }
+.btn-danger-solid:hover:not(:disabled) { filter: brightness(1.06); }
+@keyframes confirm-in { from { opacity: 0; transform: translateY(8px) scale(0.97); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .confirm-scrim, .confirm-card { animation: none; } }

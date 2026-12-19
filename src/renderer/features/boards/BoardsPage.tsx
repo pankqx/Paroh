@@ -1,3 +1,4 @@
+import { askConfirm } from '../../app/confirmQueue';
 import { LayoutDashboard, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import type { Board, BoardSummary } from '../../../shared/types/Board';
@@ -38,7 +39,7 @@ export function BoardsPage({ today, openId }: { today: string; openId?: string }
   }
 
   async function remove(b: BoardSummary) {
-    if (!window.confirm(`Delete the board “${b.title}”? Its pictures stay in your journal folder.`)) return;
+    if (!(await askConfirm({ title: `Delete the board “${b.title}”?`, message: 'Its pictures stay in your journal folder.', confirmLabel: 'Delete', danger: true }))) return;
     const r = await window.paroh.boards.remove(b.id);
     if (!r.ok) setError(r.error);
     await load();

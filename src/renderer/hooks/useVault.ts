@@ -1,3 +1,4 @@
+import { askConfirm } from '../app/confirmQueue';
 import { useCallback, useEffect, useState } from 'react';
 
 /** Asks before using a folder that already holds unrelated files (feature-specifications.md §12 Edge Cases). */
@@ -6,9 +7,11 @@ export async function chooseVaultFolder(): Promise<string | null> {
   if (!choice) return null;
   if (choice.status === 'switched') return choice.path;
   const list = choice.sample.join(', ');
-  const ok = window.confirm(
-    `${choice.path} already has other files in it (${list}${choice.sample.length >= 5 ? ', …' : ''}).\n\nParoh will add its own folders next to them and never touch the existing files. Use this folder anyway?`,
-  );
+  const ok = await askConfirm({
+    title: 'Use a folder that already has files?',
+    message: `${choice.path} already has other files in it (${list}${choice.sample.length >= 5 ? ', …' : ''}).\n\nParoh will add its own folders next to them and never touch the existing files.`,
+    confirmLabel: 'Use this folder',
+  });
   if (!ok) return null;
   return (await window.paroh.vault.confirmChoice())?.path ?? null;
 }

@@ -7,6 +7,7 @@ import { formatShortDate } from '../../domain/dates';
 import { CURRENCIES, CURRENCY_KEY, formatMoney, groupMoney, moneyPeople, moneyTotals, parseAmount, samePerson, type Currency } from '../../domain/money';
 import { deadline } from '../../domain/tasks';
 import { useMoney } from '../../hooks/useMoney';
+import { askConfirm } from '../../app/confirmQueue';
 
 const KINDS: { id: MoneyKind; label: string; hint: string }[] = [
   { id: 'take', label: 'To take', hint: 'They owe you' },
@@ -29,10 +30,11 @@ export function MoneyPage({ today }: { today: string }) {
   const { open, settled } = groupMoney(shown);
   const fmt = (n: number) => formatMoney(n, currency);
 
-  const confirmRemove = (e: MoneyEntry) => {
-    if (!window.confirm(`Delete ${e.kind === 'take' ? `${fmt(e.amount)} from ${e.person}` : `${fmt(e.amount)} to ${e.person}`}? This can’t be undone.`)) return;
+  const confirmRemove = async (e: MoneyEntry) => {
+    const what = e.kind === 'take' ? `${fmt(e.amount)} from ${e.person}` : `${fmt(e.amount)} to ${e.person}`;
+    if (!(await askConfirm({ title: `Delete ${what}?`, message: 'This can’t be undone.', confirmLabel: 'Delete', danger: true }))) return;
     if (editing === e.id) setEditing(null);
-    void remove(e.id);
+    await remove(e.id);
   };
 
   const row = (e: MoneyEntry) =>
@@ -52,7 +54,7 @@ export function MoneyPage({ today }: { today: string }) {
         />
       </li>
     ) : (
-      <MoneyRow key={e.id} entry={e} today={today} fmt={fmt} onToggle={() => void toggle(e.id)} onEdit={() => setEditing(e.id)} onRemove={() => confirmRemove(e)} />
+      <MoneyRow key={e.id} entry={e} today={today} fmt={fmt} onToggle={() => void toggle(e.id)} onEdit={() => setEditing(e.id)} onRemove={() => void confirmRemove(e)} />
     );
 
   return (

@@ -1,3 +1,4 @@
+import { askConfirm } from '../../app/confirmQueue';
 import { ChevronDown, Flag, NotebookPen, Plus } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -59,14 +60,14 @@ export function TodoPage({ today }: { today: string }) {
     }
   }
 
-  const confirmRemove = (t: Task) => {
-    if (!window.confirm(`Delete “${t.text}”?`)) return;
+  const confirmRemove = async (t: Task) => {
+    if (!(await askConfirm({ title: `Delete “${t.text}”?`, confirmLabel: 'Delete', danger: true }))) return;
     if (openId === t.id) setOpenId(null);
     void remove(t.id);
   };
 
   const card = (t: Task, extra?: ReactNode) => (
-    <TaskCard key={t.id} task={t} today={today} selected={openId === t.id} onToggle={() => void toggle(t.id)} onOpen={() => setOpenId(openId === t.id ? null : t.id)} onRemove={() => confirmRemove(t)}>
+    <TaskCard key={t.id} task={t} today={today} selected={openId === t.id} onToggle={() => void toggle(t.id)} onOpen={() => setOpenId(openId === t.id ? null : t.id)} onRemove={() => void confirmRemove(t)}>
       {extra}
     </TaskCard>
   );

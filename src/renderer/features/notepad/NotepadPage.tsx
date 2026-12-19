@@ -16,7 +16,8 @@ import { DictationBar } from './DictationBar';
 import { agoShort, noteLabel, noteMeta } from './format';
 import { LiveDictation, openMicrophone, type DictationState } from './liveDictation';
 import { NoteExplorer } from './NoteExplorer';
-import { NoteBoard } from './NoteBoard';
+import { NoteBoard, setBoardScope } from './NoteBoard';
+import { NoteGraph } from './NoteGraph';
 import { EditorBar, type NoteTab } from './EditorBar';
 import { SourceEditor } from './SourceEditor';
 import { NotePreview } from './NotePreview';
@@ -752,7 +753,10 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
   });
   const shownId = shown?.id;
   // The board: every note, folder by folder. Shown in place of the note; picking a card opens it.
-  const [boardOpen, setBoardOpen] = useState(false);
+  // The overview in place of the note: the board (folders as columns) or the graph (boxes and lines).
+  const [overview, setOverview] = useState<'board' | 'graph' | null>(null);
+  const boardOpen = overview !== null;
+  const setBoardOpen = useCallback((on: boolean) => setOverview(on ? 'board' : null), []);
   // The note in front always has a tab; the oldest tab gives way past eight.
   const openTabs = useMemo(() => (shownId && !boardOpen && !tabs.includes(shownId) ? [...(tabs.length >= MAX_TABS ? tabs.slice(1) : tabs), shownId] : tabs), [shownId, boardOpen, tabs]);
   const tabsKey = openTabs.join('\n');
@@ -783,20 +787,23 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
       // No tab left: the board, so a closed note doesn't come straight back.
       else setBoardOpen(true);
     },
-    [openTabs, shownId, select],
+    [openTabs, shownId, select, setBoardOpen],
   );
-  const openBoard = useCallback(() => {
-    if (page) {
-      onOpen(undefined);
-      setBoardOpen(true);
-    } else setBoardOpen((b) => !b);
-  }, [page, onOpen]);
+  const openOverview = useCallback(
+    (which: 'board' | 'graph') => {
+      if (page) onOpen(undefined);
+      setOverview((o) => (o === which && !page ? null : which));
+    },
+    [page, onOpen],
+  );
+  const openBoard = useCallback(() => openOverview('board'), [openOverview]);
+  const openGraph = useCallback(() => openOverview('graph'), [openOverview]);
   const openFromBoard = useCallback(
     (id: string) => {
       setBoardOpen(false);
       select(id);
     },
-    [select],
+    [select, setBoardOpen],
   );
 
   // Source and Split show the note as Markdown. What you type there is read back into the note; a change
@@ -831,7 +838,7 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
         filter={filter}
         query={query}
         tag={tag}
-        boardOpen={boardOpen && !page}
+        overview={page ? null : overview}
         onFolder={setFolder}
         onFilter={setFilter}
         onQuery={setQuery}
@@ -841,6 +848,7 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
         onNew={onNewNote}
         onNewPage={onNewPageClick}
         onBoard={openBoard}
+        onGraph={openGraph}
         onAddFolder={onAddFolder}
         onRenameFolder={onRenameFolder}
         onRemoveFolder={onRemoveFolder}
@@ -855,8 +863,25 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
       ) : (
       <>
       <section className="np-main" aria-label="Note">
-        {boardOpen ? (
+        {overview === 'graph' ? (
+          <NoteGraph
+            items={notes.items}
+            pages={pages}
+            folders={notes.folders}
+            onOpenNote={openFromBoard}
+            onOpenPage={(id) => {
+              setBoardOpen(false);
+              onOpenPage(id);
+            }}
+            onOpenFolder={(f) => {
+              setBoardScope(f);
+              setOverview('board');
+            }}
+            onBoard={() => setOverview('board')}
+          />
+        ) : boardOpen ? (
           <NoteBoard
+            onGraph={() => setOverview('graph')}
             items={notes.items}
             pages={pages}
             folders={notes.folders}
@@ -874,7 +899,7 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
           />
         ) : shown ? (
           <>
-          <EditorBar tabs={tabList} active={shown.id} onOpen={select} onClose={closeTab} onBoard={openBoard} />
+          <EditorBar tabs={tabList} active={shown.id} onOpen={select} onClose={closeTab} onBoard={openBoard} onGraph={openGraph} />
           <div className={`np-page ${wide ? 'wide' : ''} ${mode === 'split' ? 'split' : ''}`} style={{ '--np-margin': marginCss(marginColor) } as CSSProperties}>
             <div className="np-head">
               <button className="icon-btn np-back" onClick={() => onOpen(undefined)} aria-label="Back to the list">

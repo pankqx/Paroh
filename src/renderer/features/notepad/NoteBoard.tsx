@@ -1,4 +1,4 @@
-import { ChevronRight, FileText, Folder, Mic, Pin, Plus, Search, Star } from 'lucide-react';
+import { ChevronRight, FileText, Folder, Mic, Pin, Plus, Search, Star, Waypoints } from 'lucide-react';
 import { useMemo, useState, type DragEvent } from 'react';
 import { inFolder } from '../../../shared/noteBlocks';
 import type { NoteListItem } from '../../../shared/types/Note';
@@ -7,6 +7,8 @@ import { listTime, noteLabel, snippet } from './format';
 import { NOTE_DRAG, PAGE_DRAG } from './NoteFolders';
 
 interface Props {
+  /** Switches to the graph of the same notes. */
+  onGraph?: () => void;
   items: NoteListItem[] | null;
   pages: PageSummary[] | null;
   folders: string[];
@@ -86,6 +88,16 @@ export function boardColumns(cards: readonly BoardCard[], folders: readonly stri
   return cols;
 }
 
+/** Opens the board inside a folder next time it shows (the graph's folder boxes use this). */
+export function setBoardScope(folder: string | null): void {
+  try {
+    if (folder) localStorage.setItem(SCOPE_KEY, folder);
+    else localStorage.removeItem(SCOPE_KEY);
+  } catch {
+    // Kept until Paroh closes.
+  }
+}
+
 function readScope(): string | null {
   try {
     return localStorage.getItem(SCOPE_KEY) || null;
@@ -94,18 +106,13 @@ function readScope(): string | null {
   }
 }
 
-export function NoteBoard({ items, pages, folders, onOpenNote, onOpenPage, onMoveNote, onMovePage, onNew }: Props) {
+export function NoteBoard({ onGraph, items, pages, folders, onOpenNote, onOpenPage, onMoveNote, onMovePage, onNew }: Props) {
   const [scope, setScopeState] = useState<string | null>(readScope);
   const [query, setQuery] = useState('');
   const [over, setOver] = useState<string | null>(null);
   const setScope = (s: string | null) => {
     setScopeState(s);
-    try {
-      if (s) localStorage.setItem(SCOPE_KEY, s);
-      else localStorage.removeItem(SCOPE_KEY);
-    } catch {
-      // Kept until Paroh closes.
-    }
+    setBoardScope(s);
   };
   const cards = useMemo(() => boardCards(items ?? [], pages ?? []), [items, pages]);
   // A folder that was removed since: back to the top.
@@ -153,6 +160,11 @@ export function NoteBoard({ items, pages, folders, onOpenNote, onOpenPage, onMov
           <Search size={14} aria-hidden="true" />
           <input type="search" placeholder="Filter the board…" aria-label="Filter the board" value={query} onChange={(e) => setQuery(e.target.value)} />
         </label>
+        {onGraph && (
+          <button className="btn btn-small" onClick={onGraph}>
+            <Waypoints size={14} aria-hidden="true" /> Graph
+          </button>
+        )}
       </header>
       {items === null ? (
         <p className="nb-empty muted">Opening your notes…</p>

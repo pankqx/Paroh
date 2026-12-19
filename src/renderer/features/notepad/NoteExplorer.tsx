@@ -1,4 +1,4 @@
-import { Archive, ChevronRight, FilePlus, FileText, Folder, FolderOpen, FolderPlus, Hash, LayoutGrid, Mic, NotebookPen, Pencil, Pin, Search, Star, Trash2 } from 'lucide-react';
+import { Archive, ChevronRight, FilePlus, FileText, Folder, FolderOpen, FolderPlus, Hash, LayoutGrid, Mic, NotebookPen, Pencil, Pin, Search, Star, Trash2, Waypoints } from 'lucide-react';
 import { memo, useMemo, useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { inFolder, parentFolder } from '../../../shared/noteBlocks';
 import type { NoteListItem } from '../../../shared/types/Note';
@@ -19,7 +19,8 @@ interface Props {
   filter: LibraryFilter;
   query: string;
   tag: string | null;
-  boardOpen: boolean;
+  /** Which overview is showing in place of the note, if any. */
+  overview: 'board' | 'graph' | null;
   onFolder: (folder: string | null) => void;
   onFilter: (f: LibraryFilter) => void;
   onQuery: (q: string) => void;
@@ -29,6 +30,7 @@ interface Props {
   onNew: () => void;
   onNewPage: () => void;
   onBoard: () => void;
+  onGraph: () => void;
   onAddFolder: (path: string) => void;
   onRenameFolder: (from: string, to: string) => void;
   onRemoveFolder: (path: string) => void;
@@ -57,7 +59,7 @@ type Row = { kind: 'folder'; path: string; depth: number; count: number } | { ki
  * A search or a tag shows one flat list of what matches. The board is one click away for the wide view.
  */
 export const NoteExplorer = memo(function NoteExplorer(p: Props) {
-  const { items, pages, error, folders, selectedId, selectedPageId, folder, filter, query, tag, boardOpen } = p;
+  const { items, pages, error, folders, selectedId, selectedPageId, folder, filter, query, tag, overview } = p;
   const [open, setOpenState] = useState<Set<string>>(readOpen);
   const [adding, setAdding] = useState(false);
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -183,11 +185,16 @@ export const NoteExplorer = memo(function NoteExplorer(p: Props) {
         <Search size={14} aria-hidden="true" />
         <input type="search" placeholder="Search notes and pages" aria-label="Search notes and pages" value={query} onChange={(e) => p.onQuery(e.target.value)} />
       </label>
-      <button className={`nx-row nx-board ${boardOpen ? 'on' : ''}`} onClick={p.onBoard} aria-pressed={boardOpen}>
-        <LayoutGrid size={14} aria-hidden="true" className="nx-ico" />
-        <span className="nx-name">Board</span>
-        <span className="nx-count">{all.length || ''}</span>
-      </button>
+      <div className="nx-views">
+        <button className={`nx-row nx-board ${overview === 'board' ? 'on' : ''}`} onClick={p.onBoard} aria-pressed={overview === 'board'} title="Every note as cards, a column per folder">
+          <LayoutGrid size={14} aria-hidden="true" className="nx-ico" />
+          <span className="nx-name">Board</span>
+        </button>
+        <button className={`nx-row nx-board ${overview === 'graph' ? 'on' : ''}`} onClick={p.onGraph} aria-pressed={overview === 'graph'} title="Folders, notes and pages as boxes joined by lines">
+          <Waypoints size={14} aria-hidden="true" className="nx-ico" />
+          <span className="nx-name">Graph</span>
+        </button>
+      </div>
       {error && (
         <p className="error-text small" role="alert">
           {error}

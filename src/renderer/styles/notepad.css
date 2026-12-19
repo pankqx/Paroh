@@ -657,3 +657,33 @@ button.nb-col-name:hover { background: var(--surface-3); }
 .nb-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border-radius: 999px; background: var(--surface-3); color: var(--text-2); }
 .nb-empty { margin: 0; padding: 8px 4px; }
 @media (prefers-reduced-motion: reduce) { .nb-card:hover { transform: none; } }
+
+/* The graph: folders, notes and pages as boxes joined by lines, on a dotted paper. */
+.nx-views { display: flex; flex-direction: column; gap: 1px; margin-bottom: 4px; }
+.ng { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ng-legend { display: flex; align-items: center; gap: 6px; }
+.ng-key { display: inline-block; width: 14px; height: 10px; margin-left: 8px; border-radius: 3px; border: 1px solid var(--border-strong); vertical-align: middle; }
+.ng-key.folder { background: var(--surface-3); }
+.ng-key.note { background: var(--surface); }
+.ng-key.page { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
+.ng-key.link { width: 16px; height: 0; border: 0; border-top: 2px solid var(--accent); border-radius: 0; }
+.ng-tools { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.ng-paper { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; background: radial-gradient(circle, color-mix(in srgb, var(--text-3) 28%, transparent) 1px, transparent 1.3px) 0 0 / 22px 22px, var(--bg); }
+.ng-svg { display: block; }
+.ng-empty { position: absolute; inset: 0; display: grid; place-items: center; padding: 40px; text-align: center; }
+.ng-edge { fill: none; stroke: color-mix(in srgb, var(--text-3) 55%, transparent); stroke-width: 1.2; transition: opacity var(--dur-fast); }
+.ng-edge.link { stroke: var(--accent); stroke-width: 1.6; }
+.ng-edge.tag { stroke-dasharray: 3 4; }
+.ng-edge.lit { stroke: var(--accent); stroke-width: 2.2; }
+.ng-edge.dim { opacity: 0.15; }
+.ng-node { cursor: pointer; transition: opacity var(--dur-fast); outline: none; }
+.ng-node rect { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1; filter: drop-shadow(0 3px 6px rgb(0 0 0 / 8%)); transition: stroke var(--dur-fast); }
+.ng-node text { fill: var(--text); font: 500 12.5px var(--font-sans); pointer-events: none; user-select: none; }
+.ng-node.folder rect { fill: var(--surface-3); stroke-width: 1.4; }
+.ng-node.folder text { font-weight: 650; font-size: 13.5px; }
+.ng-node.page rect { fill: var(--accent-soft); stroke: color-mix(in srgb, var(--accent) 50%, transparent); }
+.ng-node.tag rect { fill: transparent; stroke-dasharray: 3 3; }
+.ng-node.tag text { fill: var(--text-2); font-size: 12px; }
+.ng-node.hot rect, .ng-node:focus-visible rect { stroke: var(--accent); stroke-width: 2.2; }
+.ng-node.dim { opacity: 0.25; }
+.ng-zoom { position: absolute; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 2px; padding: 4px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-card); }

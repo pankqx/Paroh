@@ -36,6 +36,7 @@ import { HealingPromptsPage } from '../../src/renderer/features/healing/HealingP
 import { NotepadPage } from '../../src/renderer/features/notepad/NotepadPage';
 import { LayoutToggles } from '../../src/renderer/app/LayoutToggles';
 import { NoteBoard } from '../../src/renderer/features/notepad/NoteBoard';
+import { NoteGraph } from '../../src/renderer/features/notepad/NoteGraph';
 import type { Note } from '../../src/shared/types/Note';
 import type { Page, PageSummary } from '../../src/shared/types/Page';
 import type { Database } from '../../src/shared/types/Database';
@@ -545,6 +546,10 @@ describe('accessibility (axe-core)', () => {
     localStorage.setItem('paroh.notes.board.scope', 'Uni');
     expect(await violations(board)).toEqual([]);
     localStorage.removeItem('paroh.notes.board.scope');
+    // The graph, with folders and with tags.
+    localStorage.setItem('paroh.notes.graph.tags', 'on');
+    expect(await violations(<NoteGraph items={items} pages={[]} folders={['Uni', 'Uni/Semester 3']} onOpenNote={noop} onOpenPage={noop} onOpenFolder={noop} onBoard={noop} />)).toEqual([]);
+    localStorage.removeItem('paroh.notes.graph.tags');
   });
 
   it('Pages has no violations: the tree, a page with blocks, the right column, and every database view', async () => {

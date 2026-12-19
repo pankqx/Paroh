@@ -35,6 +35,7 @@ import { OnboardingPage } from '../../src/renderer/features/onboarding/Onboardin
 import { HealingPromptsPage } from '../../src/renderer/features/healing/HealingPromptsPage';
 import { NotepadPage } from '../../src/renderer/features/notepad/NotepadPage';
 import { LayoutToggles } from '../../src/renderer/app/LayoutToggles';
+import { NoteBoard } from '../../src/renderer/features/notepad/NoteBoard';
 import type { Note } from '../../src/shared/types/Note';
 import type { Page, PageSummary } from '../../src/shared/types/Page';
 import type { Database } from '../../src/shared/types/Database';
@@ -528,6 +529,22 @@ describe('accessibility (axe-core)', () => {
     expect(await violations(<NotepadPage openId="2026-12-09-214100-abcd" onOpen={noop} onOpenPage={noop} onNavigate={noop} />)).toEqual([]);
     for (const side of ['left', 'right', 'bottom']) localStorage.removeItem(`paroh.panel.notes.${side}`);
     aiFeatures = {};
+    // Source and Split views, with line numbers and the margin line.
+    for (const mode of ['source', 'split']) {
+      localStorage.setItem('paroh.notes.mode', mode);
+      expect(await violations(<NotepadPage openId="2026-12-09-214100-abcd" onOpen={noop} onOpenPage={noop} onNavigate={noop} />)).toEqual([]);
+    }
+    localStorage.removeItem('paroh.notes.mode');
+    // The board, at the top and inside a folder.
+    const items = [
+      { id: 'n1', title: 'Photosynthesis', text: 'Plants turn light into sugar', tags: ['biology'], folder: 'Uni/Semester 3', pinned: true, archived: false, createdAt: '2026-12-01T09:00:00Z', updatedAt: '2026-12-02T09:00:00Z', spokenSeconds: 12, words: 6 },
+      { id: 'n2', title: '', text: 'Milk and bread', tags: [], pinned: false, archived: false, createdAt: '2026-12-01T09:00:00Z', updatedAt: '2026-12-01T09:00:00Z', spokenSeconds: 0, words: 3 },
+    ];
+    const board = <NoteBoard items={items} pages={[]} folders={['Uni', 'Uni/Semester 3']} onOpenNote={noop} onOpenPage={noop} onMoveNote={noop} onNew={noop} />;
+    expect(await violations(board)).toEqual([]);
+    localStorage.setItem('paroh.notes.board.scope', 'Uni');
+    expect(await violations(board)).toEqual([]);
+    localStorage.removeItem('paroh.notes.board.scope');
   });
 
   it('Pages has no violations: the tree, a page with blocks, the right column, and every database view', async () => {

@@ -6,6 +6,7 @@ import { isEntryDate } from '../../shared/types/Entry';
 import { err, ok, type Result } from '../../shared/types/Result';
 import type { NudgeAction, Priority, Task } from '../../shared/types/Task';
 import { parseTasks, serializeTasks } from '../../shared/listMarkdown';
+import { applySubtaskChange, subtaskText } from '../../shared/subtasks';
 import { readList, writeList } from '../vault/listFile';
 
 /** Tasks span days and recur, so they get their own file: `Tasks.md` in the vault, a checklist any editor can read. */
@@ -126,43 +127,7 @@ export class TaskStore {
     if (problem) return Promise.resolve(err(problem));
     return this.write((tasks) => {
       const task = find(tasks, id);
-      const list = [...(task.subtasks ?? [])];
-      const at = (subtaskId: string) => {
-        const i = list.findIndex((s) => s.id === subtaskId);
-        if (i < 0) throw new Error('That step no longer exists');
-        return i;
-      };
-      switch (change.kind) {
-        case 'add':
-          if (list.length >= MAX_SUBTASKS) throw new Error(`A task can hold up to ${MAX_SUBTASKS} steps`);
-          list.push({ id: crypto.randomUUID(), text: oneLine(change.text), done: false });
-          break;
-        case 'toggle': {
-          const i = at(change.subtaskId);
-          list[i] = { ...list[i], done: !list[i].done };
-          break;
-        }
-        case 'rename': {
-          const i = at(change.subtaskId);
-          list[i] = { ...list[i], text: oneLine(change.text) };
-          break;
-        }
-        case 'remove':
-          list.splice(at(change.subtaskId), 1);
-          break;
-        case 'move': {
-          const [moved] = list.splice(at(change.subtaskId), 1);
-          list.splice(Math.max(0, Math.min(list.length, Math.trunc(change.to))), 0, moved);
-          break;
-        }
-        case 'restore': {
-          // Undo after a delete: put it back unless it is already there.
-          if (list.some((s) => s.id === change.subtask.id)) break;
-          const s = change.subtask;
-          list.splice(Math.max(0, Math.min(list.length, Math.trunc(change.at))), 0, { id: s.id, text: oneLine(s.text), done: !!s.done });
-          break;
-        }
-      }
+      const list = applySubtaskChange(task.subtasks ?? [], change, () => crypto.randomUUID());
       if (list.length) task.subtasks = list;
       else delete task.subtasks;
       return task;
@@ -213,19 +178,16 @@ function validate(input: TaskInput): string | null {
 }
 
 const PRIORITIES: Priority[] = ['low', 'medium', 'high'];
-const MAX_SUBTASKS = 100;
-
-const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim();
 
 const SUBTASK_KINDS: SubtaskChange['kind'][] = ['add', 'toggle', 'rename', 'remove', 'move', 'restore'];
 
 function validateSubtask(change: SubtaskChange): string | null {
-  if (!change || !SUBTASK_KINDS.includes(change.kind)) return 'That change to a step is not one Paroh knows';
+  if (!change || !SUBTASK_KINDS.includes(change.kind)) return 'That change to a subtask is not one Paroh knows';
   const text = change.kind === 'add' || change.kind === 'rename' ? change.text : change.kind === 'restore' ? change.subtask?.text : null;
   if (text === null) return null;
-  if (typeof text !== 'string' || !oneLine(text)) return 'Write what the step is';
-  if (oneLine(text).length > 300) return 'Keep a step under 300 characters';
-  if (change.kind === 'restore' && !/^[\w-]+$/.test(change.subtask.id ?? '')) return 'That step can’t be put back';
+  if (typeof text !== 'string' || !subtaskText(text)) return 'Write what the subtask is';
+  if (subtaskText(text).length > 300) return 'Keep a subtask under 300 characters';
+  if (change.kind === 'restore' && !/^[\w-]+$/.test(change.subtask.id ?? '')) return 'That subtask can’t be put back';
   return null;
 }
 

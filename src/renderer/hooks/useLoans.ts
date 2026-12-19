@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Loan, LoanInput, LoanPaymentInput } from '../../shared/types/Loan';
 import type { Result } from '../../shared/types/Result';
+import { settle } from './settle';
 
 /** Loans and their payments, read from Loans.md and kept fresh after each change. */
 export function useLoans() {
@@ -17,9 +18,9 @@ export function useLoans() {
 
   const run = useCallback(
     async (action: () => Promise<Result<unknown>>) => {
-      const result = await action();
+      const result = await settle(action);
       setError(result.ok ? null : result.error);
-      await load();
+      await load().catch(() => undefined);
       return result.ok;
     },
     [load],

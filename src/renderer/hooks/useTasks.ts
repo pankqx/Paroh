@@ -3,6 +3,7 @@ import type { SubtaskChange, TaskInput } from '../../shared/ipc-contract';
 import type { Result } from '../../shared/types/Result';
 import type { NudgeAction, Task } from '../../shared/types/Task';
 import { applySubtaskChange } from '../../shared/subtasks';
+import { settle } from './settle';
 
 /** The task as it will look once the change is saved; unchanged if the change can't apply (the save will say why). */
 function showSubtaskChange(task: Task, change: SubtaskChange): Task {
@@ -29,9 +30,9 @@ export function useTasks() {
 
   const run = useCallback(
     async (action: () => Promise<Result<unknown>>) => {
-      const result = await action();
+      const result = await settle(action);
       setError(result.ok ? null : result.error);
-      await load();
+      await load().catch(() => undefined);
       return result.ok;
     },
     [load],

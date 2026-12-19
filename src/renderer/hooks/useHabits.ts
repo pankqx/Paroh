@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { HabitInput } from '../../shared/ipc-contract';
 import type { Habit, HabitDay } from '../../shared/types/Habit';
 import type { Result } from '../../shared/types/Result';
+import { settle } from './settle';
 
 export function useHabits(today: string) {
   const [habits, setHabits] = useState<Habit[]>([]);
@@ -24,9 +25,9 @@ export function useHabits(today: string) {
   /** Runs a change, reloads, and surfaces a failure instead of swallowing it (§6 Errors). */
   const run = useCallback(
     async (action: () => Promise<Result<unknown>>) => {
-      const result = await action();
+      const result = await settle(action);
       if (!result.ok) setError(result.error);
-      await load();
+      await load().catch(() => undefined);
       return result.ok;
     },
     [load],

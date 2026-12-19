@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Result } from '../../shared/types/Result';
 import type { SpendInput, SpendingData } from '../../shared/types/Spending';
+import { settle } from './settle';
 
 /** What you spent and the monthly budget, read from Spending.md and kept fresh after each change. */
 export function useSpending() {
@@ -17,9 +18,9 @@ export function useSpending() {
 
   const run = useCallback(
     async (action: () => Promise<Result<unknown>>) => {
-      const result = await action();
+      const result = await settle(action);
       setError(result.ok ? null : result.error);
-      await load();
+      await load().catch(() => undefined);
       return result.ok;
     },
     [load],

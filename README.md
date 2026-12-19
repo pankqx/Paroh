@@ -66,7 +66,7 @@ Your vault defaults to `~/Paroh`. On first launch Paroh asks where to keep it; c
 
 Each day is one file: `<vault>/YYYY-MM/YYYY-MM-DD.md`. You can open, edit or back up these files with any editor.
 
-**Tasks and habits** are plain Markdown too: `<vault>/Tasks.md` (one task per line, `- [ ]` or `- [x]`, with its due date, priority and repeat) and `<vault>/Habits.md`. You can tick, add or edit them in any editor and Paroh picks the change up. A vault from an older Paroh is moved over once, and the old JSON is kept beside it as `*.json.migrated`.
+**Tasks and habits** are plain Markdown too: `<vault>/Tasks.md` (one task per line, `- [ ]` or `- [x]`, with its due date, priority and repeat; a task's subtasks are the indented checklist lines under it, like `    - [ ] Pack books`) and `<vault>/Habits.md`. You can tick, add or edit them in any editor and Paroh picks the change up. A vault from an older Paroh is moved over once, and the old JSON is kept beside it as `*.json.migrated`.
 
 **Money** has three tabs, and the one you were on is remembered. A strip on top shows what you spent this month, the net you are owed and your EMIs a month.
 

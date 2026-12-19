@@ -40,6 +40,7 @@ const api: ParohApi = {
     resolveNudge: (id, action, reflection) => ipcRenderer.invoke(IPC.tasksResolveNudge, id, action, reflection),
     comment: (id, text) => ipcRenderer.invoke(IPC.tasksComment, id, text),
     uncomment: (id, commentId) => ipcRenderer.invoke(IPC.tasksUncomment, id, commentId),
+    subtask: (id, change) => ipcRenderer.invoke(IPC.tasksSubtask, id, change),
     remove: (id) => ipcRenderer.invoke(IPC.tasksRemove, id),
   },
   money: {

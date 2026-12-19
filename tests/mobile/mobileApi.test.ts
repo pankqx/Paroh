@@ -47,6 +47,9 @@ describe('the phone app’s window.paroh', () => {
     expect((await api.tasks.create({ text: 'Call Mum' })).ok).toBe(true);
     const tasks = await api.tasks.list();
     expect(tasks.ok && tasks.value.map((t) => t.text)).toContain('Call Mum');
+    const mum = tasks.ok ? tasks.value.find((t) => t.text === 'Call Mum')! : null;
+    const step = await api.tasks.subtask(mum!.id, { kind: 'add', text: 'Find her new number' });
+    expect(step.ok && step.value.subtasks?.map((s) => s.text)).toEqual(['Find her new number']);
     expect((await api.horizons.addArea('Health')).ok).toBe(true);
 
     const begun = await api.audio.begin();

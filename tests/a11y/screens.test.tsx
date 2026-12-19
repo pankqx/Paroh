@@ -225,6 +225,7 @@ window.paroh = {
     remove: async () => ({ ok: true, value: undefined }),
     comment: async () => ({ ok: true, value: tasks[0] }),
     uncomment: async () => ({ ok: true, value: tasks[0] }),
+    subtask: async () => ({ ok: true, value: tasks[1] }),
   },
   money: {
     list: async () => ({ ok: true, value: moneyEntries }),

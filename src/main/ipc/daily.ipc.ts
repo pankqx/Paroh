@@ -1,7 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import { BrowserWindow, dialog, ipcMain, type IpcMainInvokeEvent } from 'electron';
 import { boardExportBytes, boardExportName, type BoardExportKind } from '../../shared/boardExport';
-import { IPC, type HabitInput, type MoneyInput, type TaskInput } from '../../shared/ipc-contract';
+import { IPC, type HabitInput, type MoneyInput, type SubtaskChange, type TaskInput } from '../../shared/ipc-contract';
 import type { LifeStoryInput } from '../../shared/types/LifeStory';
 import { err, ok, type Result } from '../../shared/types/Result';
 import { isMediaOwner } from '../../shared/media';
@@ -62,6 +62,7 @@ export function registerDailyIpc(stores: () => DailyStores, onNotesChanged: (sen
   ipcMain.handle(IPC.tasksResolveNudge, (_e, id: string, action: NudgeAction, reflection?: string) => plans(stores().tasks.resolveNudge(id, action, reflection)));
   ipcMain.handle(IPC.tasksComment, (_e, id: string, text: string) => stores().tasks.comment(id, text));
   ipcMain.handle(IPC.tasksUncomment, (_e, id: string, commentId: string) => stores().tasks.uncomment(id, commentId));
+  ipcMain.handle(IPC.tasksSubtask, (_e, id: string, change: SubtaskChange) => stores().tasks.subtask(id, change));
   ipcMain.handle(IPC.tasksRemove, (_e, id: string) => plans(stores().tasks.remove(id)));
 
   ipcMain.handle(IPC.moneyList, () => stores().money.list());

@@ -17,7 +17,7 @@ import type { Database, DatabaseSummary } from './types/Database';
 import type { LocalAiStatus, ToolStyle, NoteToolId, NoteToolInput, NoteToolResult } from './noteTools';
 import type { AskEvent, AskTurn, CodeFix, IndexStatus, MeaningHit, MindTree, ModelRole, ModelsView } from './localAi';
 import type { PlanEvent, PlanEventInput, PlanGoal, PlanGoalInput, PlannerData } from './types/Planner';
-import type { NudgeAction, Priority, Recurrence, Task } from './types/Task';
+import type { NudgeAction, Priority, Recurrence, Subtask, Task } from './types/Task';
 import type { MoneyEntry, MoneyKind } from './types/Money';
 import type { SpendEntry, SpendInput, SpendingData } from './types/Spending';
 import type { Loan, LoanInput, LoanPaymentInput } from './types/Loan';
@@ -47,6 +47,7 @@ export const IPC = {
   tasksRemove: 'tasks:remove',
   tasksComment: 'tasks:comment',
   tasksUncomment: 'tasks:uncomment',
+  tasksSubtask: 'tasks:subtask',
   moneyList: 'money:list',
   moneyCreate: 'money:create',
   moneyUpdate: 'money:update',
@@ -259,6 +260,15 @@ export interface TaskInput {
   priority?: Priority;
 }
 
+/** One change to a task's subtasks. `restore` puts a removed subtask back where it was (for undo). */
+export type SubtaskChange =
+  | { kind: 'add'; text: string }
+  | { kind: 'toggle'; subtaskId: string }
+  | { kind: 'rename'; subtaskId: string; text: string }
+  | { kind: 'remove'; subtaskId: string }
+  | { kind: 'move'; subtaskId: string; to: number }
+  | { kind: 'restore'; subtask: Subtask; at: number };
+
 /** Which shell is running the renderer. The phone app has no folder picker, export, reminders or AI yet. */
 export type Platform = 'desktop' | 'mobile';
 
@@ -301,6 +311,8 @@ export interface ParohApi {
     remove(id: string): Promise<Result<void>>;
     comment(id: string, text: string): Promise<Result<Task>>;
     uncomment(id: string, commentId: string): Promise<Result<Task>>;
+    /** Adds, ticks, renames, removes or moves one subtask; returns the whole task. */
+    subtask(id: string, change: SubtaskChange): Promise<Result<Task>>;
   };
   /** Money to take and to give, kept in `Money.md` in the vault. */
   money: {

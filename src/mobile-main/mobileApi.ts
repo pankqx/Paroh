@@ -108,6 +108,7 @@ export async function createMobileApi(fs: VaultFs, version: string): Promise<Par
       resolveNudge: (id, action, reflection) => tasks.resolveNudge(id, action, reflection),
       comment: (id, text) => tasks.comment(id, text),
       uncomment: (id, commentId) => tasks.uncomment(id, commentId),
+      subtask: (id, change) => tasks.subtask(id, change),
       remove: (id) => tasks.remove(id),
     },
     money: {

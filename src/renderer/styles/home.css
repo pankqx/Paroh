@@ -159,3 +159,91 @@
 .home-tile-hide { position: absolute; top: -8px; right: -8px; width: 32px; height: 32px; border-radius: 50%; background: var(--ink); color: var(--on-ink); box-shadow: var(--shadow-card); }
 .home-tile-hide:hover:not(:disabled) { background: var(--ink-2); color: var(--on-ink); }
 .home-hidden { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+
+/* Home, alive ------------------------------------------------------------
+   A sky of the theme's own colours drifting slowly, the day in large type, one way in, the week's
+   orbit turning beside it. Below the sky, only today. */
+.canvas.home2 { gap: var(--space-8); padding-top: var(--space-6); }
+.home2-sky {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr);
+  align-items: center;
+  gap: var(--space-8);
+  min-height: clamp(440px, 64vh, 680px);
+  padding: clamp(28px, 5vw, 72px);
+  border: 1px solid var(--border);
+  border-radius: 32px;
+  overflow: hidden;
+  background: var(--surface);
+  --px: 70%;
+  --py: 30%;
+}
+.home-aurora { position: absolute; inset: -8%; z-index: -2; width: 116%; height: 116%; filter: blur(34px) saturate(1.15); opacity: 0.85; }
+/* A soft light where the pointer is, and a fine grain so the colour reads as paper, not a screen. */
+.home2-glow { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(420px 320px at var(--px) var(--py), color-mix(in srgb, var(--surface) 55%, transparent), transparent 70%); transition: background-position 0.4s; }
+.home2-glow::after { content: ''; position: absolute; inset: 0; opacity: 0.22; mix-blend-mode: overlay; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E"); }
+.home2-hero { position: relative; display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
+.home2-hero > * { animation: home2-rise 0.9s var(--ease-out) both; }
+.home2-hero > :nth-child(2) { animation-delay: 0.08s; }
+.home2-hero > :nth-child(3) { animation-delay: 0.18s; }
+.home2-hero > :nth-child(4) { animation-delay: 0.26s; }
+.home2-hero > :nth-child(5) { animation-delay: 0.34s; }
+@keyframes home2-rise { from { opacity: 0; translate: 0 14px; filter: blur(6px); } }
+.home2-greet { font: 600 13px/1 var(--font-sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-2); }
+.home2-date { margin: 0; display: flex; flex-direction: column; gap: 4px; font-family: var(--font-display); font-weight: var(--display-weight); letter-spacing: var(--display-tracking); }
+.home2-weekday { font-size: clamp(30px, 3.4vw, 48px); line-height: 1; color: var(--text-2); }
+.home2-day {
+  font-size: clamp(56px, 7.4vw, 112px);
+  line-height: 0.98;
+  background: linear-gradient(100deg, var(--text) 0%, var(--accent) 38%, var(--tint-journal) 62%, var(--text) 100%) 0 0 / 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: home2-shimmer 14s ease-in-out infinite alternate;
+}
+@keyframes home2-shimmer { to { background-position: 100% 0; } }
+.home2-ask {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(560px, 100%);
+  height: 58px;
+  padding: 0 22px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-2);
+  font: 400 17px/1 var(--font-serif);
+  text-align: left;
+  box-shadow: 0 18px 40px -22px color-mix(in srgb, var(--accent) 70%, transparent);
+  transition: transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out), border-color 0.25s;
+}
+.home2-ask:hover { transform: translateY(-2px); border-color: var(--accent); color: var(--text); box-shadow: 0 24px 50px -22px color-mix(in srgb, var(--accent) 85%, transparent); }
+.home2-ask svg { color: var(--accent); }
+.home2-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.home2-pill { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; background: color-mix(in srgb, var(--surface) 82%, transparent); color: var(--text); font: 500 13.5px/1 var(--font-sans); transition: border-color var(--dur-fast), transform var(--dur-fast) var(--ease-out); }
+.home2-pill:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+.home2-mood .card { padding: 0; border: 0; background: none; box-shadow: none; }
+.home2-mood .mood-selector { justify-content: flex-start; gap: 6px; }
+.home2-orbit { position: relative; display: grid; place-items: center; min-width: 0; }
+.home2-orbit .orbit { margin: 0; }
+.home2-orbit .orbit-art { width: min(380px, 100%); height: auto; }
+/* The rings turn, slowly: a full turn takes minutes. */
+.home2-orbit .orbit-rings, .home2-orbit .orbit-dot { transform-origin: 150px 150px; }
+.home2-orbit .orbit-rings circle:nth-child(1) { animation: home2-turn 90s linear infinite; transform-origin: 150px 150px; }
+.home2-orbit .orbit-rings circle:nth-child(2) { animation: home2-turn 140s linear infinite reverse; transform-origin: 150px 150px; }
+.home2-orbit .orbit-rings circle:nth-child(3) { animation: home2-turn 200s linear infinite; transform-origin: 150px 150px; }
+@keyframes home2-turn { to { rotate: 360deg; } }
+.home2-today { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); }
+@media (max-width: 1000px) {
+  .home2-sky { grid-template-columns: minmax(0, 1fr); }
+  .home2-orbit { order: -1; }
+  .home2-orbit .orbit-art { width: 240px; }
+}
+@media (max-width: 760px) { .home2-today { grid-template-columns: minmax(0, 1fr); } .home2-sky { border-radius: 22px; } }
+@media (prefers-reduced-motion: reduce) {
+  .home2-hero > *, .home2-day, .home2-orbit .orbit-rings circle { animation: none; }
+  .home2-ask, .home2-pill { transition: none; }
+}

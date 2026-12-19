@@ -216,7 +216,8 @@ function LoanCard({ loan, today, fmt, hook }: CardProps) {
 
       <div className="loan-actions">
         {status.dueNow && !paying && (
-          <button type="button" className="btn btn-primary" onClick={() => void hook.addPayment(loan.id, { date: today, amount: status.nextPayment })}>
+          // When the EMI can't finish the loan there is no next instalment worked out, so the EMI itself is paid.
+          <button type="button" className="btn btn-primary" onClick={() => void hook.addPayment(loan.id, { date: today, amount: status.nextPayment || status.emi })}>
             <Check size={16} aria-hidden="true" /> Paid this month’s EMI
           </button>
         )}
@@ -378,6 +379,10 @@ function scheduleWords(startDate: string, firstEmi: string, months: number): str
   return `${days}, the last in ${fromEntryDate(last).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}.`;
 }
 
+const MAX_RATE = 100;
+const MAX_MONTHS = 600;
+const MAX_AMOUNT = 1e12;
+
 /** The same date in the next month, inside that month. */
 const nextMonth = (date: string) => dateInMonth(monthIndex(date) + 1, Number(date.slice(8, 10)) || 1);
 
@@ -403,7 +408,10 @@ function LoanForm({ today, fmt, initial, submitLabel, onSubmit, onCancel }: Form
   const emiValue = emi.trim() ? parseAmount(emi) : null;
   const filledCharges = charges.filter((c) => c.amount.trim() !== '').map((c) => ({ label: c.label.trim() || 'Charges', amount: parseAmount(c.amount) }));
   const chargesOk = filledCharges.every((c) => c.amount !== null);
-  const ready = name.trim() !== '' && p !== null && r !== null && Number.isFinite(r) && r >= 0 && Number.isInteger(n) && n >= 1 && chargesOk && startDate !== '' && firstEmi !== '' && (emi.trim() === '' || emiValue !== null);
+  // The same limits the store checks (LoanStore), so the live preview never works out a 99999-month loan into ₹NaN.
+  const rateOk = r !== null && Number.isFinite(r) && r >= 0 && r <= MAX_RATE;
+  const monthsOk = Number.isInteger(n) && n >= 1 && n <= MAX_MONTHS;
+  const ready = name.trim() !== '' && p !== null && p < MAX_AMOUNT && rateOk && monthsOk && chargesOk && startDate !== '' && firstEmi !== '' && (emi.trim() === '' || emiValue !== null);
 
   const input: LoanInput | null = ready
     ? { name: name.trim(), lender: lender.trim() || undefined, principal: p!, charges: filledCharges.map((c) => ({ label: c.label, amount: c.amount! })), rate: r!, interestType: type, months: n, startDate, firstEmiDate: firstEmi, emiOverride: emiValue ?? undefined, note: note.trim() || undefined }
@@ -411,7 +419,7 @@ function LoanForm({ today, fmt, initial, submitLabel, onSubmit, onCancel }: Form
   // Below one month's interest a reducing loan never ends; say so instead of showing odd sums.
   const emiTooLow = type === 'reducing' && emiValue !== null && p !== null && r !== null && emiValue <= (p * r) / 1200;
   const preview = input && !emiTooLow ? loanPlan({ ...input, id: 'preview', closed: false, payments: [] }) : null;
-  const worked = p !== null && r !== null && Number.isFinite(r) && n >= 1 ? workedOutEmi(p, r, n, type) : 0;
+  const worked = p !== null && rateOk && monthsOk ? workedOutEmi(p, r, n, type) : 0;
 
   const setCharge = (i: number, change: Partial<ChargeDraft>) => setCharges((list) => list.map((c, j) => (j === i ? { ...c, ...change } : c)));
 
@@ -442,7 +450,7 @@ function LoanForm({ today, fmt, initial, submitLabel, onSubmit, onCancel }: Form
         </label>
         <label className="money-date">
           <span className="micro muted">Interest % a year</span>
-          <input className="filter-input loan-small-input" inputMode="decimal" placeholder="12" value={rate} onChange={(e) => setRate(e.target.value)} aria-invalid={r !== null && (!Number.isFinite(r) || r < 0)} />
+          <input className="filter-input loan-small-input" inputMode="decimal" placeholder="12" value={rate} onChange={(e) => setRate(e.target.value)} aria-invalid={r !== null && !rateOk} />
         </label>
         <div className="money-date">
           <span className="micro muted" id={`${id}-type`}>
@@ -458,7 +466,7 @@ function LoanForm({ today, fmt, initial, submitLabel, onSubmit, onCancel }: Form
         </div>
         <label className="money-date">
           <span className="micro muted">Months</span>
-          <input className="filter-input loan-small-input" inputMode="numeric" placeholder="12" value={months} onChange={(e) => setMonths(e.target.value.replace(/\D/g, ''))} />
+          <input className="filter-input loan-small-input" inputMode="numeric" placeholder="12" value={months} onChange={(e) => setMonths(e.target.value.replace(/\D/g, ''))} aria-invalid={months !== '' && !monthsOk} />
         </label>
       </div>
       <div className="money-composer-row">

@@ -247,3 +247,82 @@
   .home2-hero > *, .home2-day, .home2-orbit .orbit-rings circle { animation: none; }
   .home2-ask, .home2-pill { transition: none; }
 }
+
+/* Floating notes ----------------------------------------------------------
+   Paroh's brand on Home: small sticky notes in the tools' own colours drifting behind everything, one
+   catching the light now and then. Paper is the tool tint mixed into the page, so it is soft on every
+   palette (deep tints on light palettes, pastels on dark ones). Only transform and opacity animate. */
+:root { --sticky-mix: 52%; --sticky-sheen: rgb(255 255 255 / 0.22); --sticky-shadow: rgb(0 0 0 / 0.45); }
+:root[data-theme='light'] { --sticky-mix: 22%; --sticky-sheen: rgb(255 255 255 / 0.7); --sticky-shadow: rgb(40 30 10 / 0.22); }
+.sticky-field { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; contain: layout paint style; --sticky-base: var(--bg); }
+.sticky { position: absolute; --k: 4; translate: calc(var(--mx, 0) * var(--k) * 1px) calc(var(--my, 0) * var(--k) * 1px); transition: translate 1.4s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.sticky.depth-0 { opacity: 0.42; filter: blur(1.3px); }
+.sticky.depth-1 { opacity: 0.62; --k: 9; }
+.sticky.depth-2 { opacity: 0.8; --k: 16; }
+.sticky-float { position: relative; width: 100%; height: 100%; transform: rotate(var(--r)); animation: sticky-drift var(--drift) ease-in-out var(--drift-delay) infinite; will-change: transform; }
+@keyframes sticky-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(var(--r)); }
+  33% { transform: translate3d(var(--dx), var(--dy), 0) rotate(calc(var(--r) + var(--dr))); }
+  66% { transform: translate3d(calc(var(--dx) * -0.6), calc(var(--dy) * 0.45), 0) rotate(calc(var(--r) - var(--dr))); }
+}
+/* The square of paper, its bottom-right corner folded up, and a soft shadow under it. */
+.sticky-paper {
+  --ink: color-mix(in srgb, var(--paper) 62%, var(--text));
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 2px 3px 2px 2px;
+  background: linear-gradient(315deg, transparent 0 7px, color-mix(in srgb, var(--paper) var(--sticky-mix), var(--sticky-base)) 7px);
+  box-shadow: 0 8px 14px -9px var(--sticky-shadow), 0 1px 2px -1px var(--sticky-shadow);
+  color: var(--ink);
+}
+.sticky-paper::before { content: ''; position: absolute; right: 0; bottom: 0; width: 10px; height: 10px; background: linear-gradient(315deg, transparent 50%, color-mix(in srgb, var(--paper) calc(var(--sticky-mix) + 18%), var(--sticky-base)) 50%); border-radius: 0 0 0 2px; }
+.depth-2 .sticky-paper { box-shadow: 0 10px 18px -10px var(--sticky-shadow), 0 1px 2px -1px var(--sticky-shadow), 0 0 26px -6px color-mix(in srgb, var(--paper) 55%, transparent); }
+/* Now and then a band of light sweeps across, like the note turning towards a window. */
+.sticky-paper.has-sheen::after { content: ''; position: absolute; top: -30%; bottom: -30%; left: 0; width: 45%; background: linear-gradient(90deg, transparent, var(--sticky-sheen), transparent); transform: translateX(-180%) skewX(-18deg); animation: sticky-sheen var(--sheen) ease-in-out var(--sheen-delay) infinite; will-change: transform; }
+@keyframes sticky-sheen {
+  0%, 80% { transform: translateX(-180%) skewX(-18deg); }
+  94%, 100% { transform: translateX(340%) skewX(-18deg); }
+}
+.sticky-tape { position: absolute; top: -5px; left: 50%; width: 48%; height: 10px; translate: -50% 0; rotate: -4deg; background: color-mix(in srgb, var(--surface) 62%, transparent); border-inline: 1px dashed color-mix(in srgb, var(--text) 12%, transparent); box-shadow: 0 1px 2px -1px var(--sticky-shadow); }
+.sticky { container-type: size; }
+.sticky-word { font: 600 16px/1 'Caveat Variable', 'Segoe Print', cursive; font-size: clamp(11px, 40cqw, 26px); rotate: -6deg; }
+.sticky-lines { display: flex; flex-direction: column; gap: 18%; width: 64%; }
+.sticky-lines i { display: block; height: 1.5px; border-radius: 1px; background: var(--ink); opacity: 0.55; }
+.sticky-lines i:last-child { width: 60%; }
+.sticky-doodle { width: 54%; height: 54%; fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: 0.8; }
+.sticky-field.is-resting .sticky-float, .sticky-field.is-resting .sticky-paper::after { animation-play-state: paused; }
+/* First visit of the session: the notes drop softly into place, in a wave, within about a second. */
+.sticky-field.is-arriving .sticky { animation: sticky-settle 0.7s var(--ease-out) var(--settle-delay) backwards; }
+@keyframes sticky-settle { from { opacity: 0; scale: 1.3; translate: 0 -22px; } }
+
+/* In the sky the notes sit over the drifting colour and fade away behind the words, so they never cross them. */
+.sticky-field.in-sky { --sticky-base: var(--surface); -webkit-mask-image: radial-gradient(ellipse 44% 62% at 30% 52%, transparent 38%, #000 82%); mask-image: radial-gradient(ellipse 44% 62% at 30% 52%, transparent 38%, #000 82%); }
+/* Below the sky they fill the page's margins and the gaps between cards, from edge to edge of Home. */
+.home2-below { position: relative; isolation: isolate; display: flex; flex-direction: column; gap: var(--space-8); }
+.sticky-field.on-page { inset: calc(-1 * var(--space-8)) calc(-1 * var(--space-10)) calc(-1 * var(--space-16)); }
+@media (max-width: 1000px) {
+  .sticky-field.in-sky { -webkit-mask-image: radial-gradient(ellipse 60% 46% at 50% 68%, transparent 40%, #000 85%); mask-image: radial-gradient(ellipse 60% 46% at 50% 68%, transparent 40%, #000 85%); }
+}
+@media (max-width: 899px) { .sticky-field.on-page { inset: calc(-1 * var(--space-8)) calc(-1 * var(--space-4)) calc(-1 * var(--space-10)); } }
+
+/* The brand line above the greeting: the mark and "Paroh" in the hand font. On the first visit of the session
+   the mark stamps down and the word writes itself in. */
+.home2-greet { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.home2-brand { display: inline-flex; align-items: center; gap: 7px; color: var(--text); text-transform: none; letter-spacing: 0; }
+.home2-brand .brand-mark { flex-shrink: 0; border-radius: 6px; box-shadow: 0 4px 10px -6px var(--sticky-shadow); }
+.home2-brand-word { font: 650 24px/1 'Caveat Variable', 'Segoe Print', cursive; translate: 0 1px; }
+.home2-greet-dot { opacity: 0.5; }
+.home2-brand.is-arriving .brand-mark { animation: home2-stamp 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) 0.15s backwards; }
+.home2-brand.is-arriving .home2-brand-word { animation: home2-write 0.7s var(--ease-out) 0.35s backwards; }
+@keyframes home2-stamp { from { opacity: 0; scale: 0.5; rotate: -16deg; } }
+@keyframes home2-write { from { clip-path: inset(0 100% 0 0); opacity: 0.3; } to { clip-path: inset(0 0 0 0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .sticky, .sticky-float, .sticky-paper.has-sheen::after, .home2-brand .brand-mark, .home2-brand-word { animation: none !important; transition: none; }
+  .sticky { translate: none; }
+  .sticky-paper.has-sheen::after { display: none; }
+}

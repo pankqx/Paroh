@@ -1,7 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import { BrowserWindow, dialog, ipcMain, type IpcMainInvokeEvent } from 'electron';
 import { boardExportBytes, boardExportName, type BoardExportKind } from '../../shared/boardExport';
-import { IPC, type HabitInput, type TaskInput } from '../../shared/ipc-contract';
+import { IPC, type HabitInput, type MoneyInput, type TaskInput } from '../../shared/ipc-contract';
 import type { LifeStoryInput } from '../../shared/types/LifeStory';
 import { err, ok, type Result } from '../../shared/types/Result';
 import { isMediaOwner } from '../../shared/media';
@@ -18,11 +18,13 @@ import type { MediaStore } from '../stores/MediaStore';
 import type { NoteStore } from '../stores/NoteStore';
 import type { Note, NoteInput } from '../../shared/types/Note';
 import type { TaskStore } from '../stores/TaskStore';
+import type { MoneyStore } from '../stores/MoneyStore';
 import type { DemoStore } from '../stores/DemoStore';
 
 export interface DailyStores {
   habits: HabitStore;
   tasks: TaskStore;
+  money: MoneyStore;
   audio: AudioStore;
   horizons: HorizonStore;
   media: MediaStore;
@@ -55,6 +57,12 @@ export function registerDailyIpc(stores: () => DailyStores, onNotesChanged: (sen
   ipcMain.handle(IPC.tasksComment, (_e, id: string, text: string) => stores().tasks.comment(id, text));
   ipcMain.handle(IPC.tasksUncomment, (_e, id: string, commentId: string) => stores().tasks.uncomment(id, commentId));
   ipcMain.handle(IPC.tasksRemove, (_e, id: string) => plans(stores().tasks.remove(id)));
+
+  ipcMain.handle(IPC.moneyList, () => stores().money.list());
+  ipcMain.handle(IPC.moneyCreate, (_e, input: MoneyInput) => stores().money.create(input));
+  ipcMain.handle(IPC.moneyUpdate, (_e, id: string, input: MoneyInput) => stores().money.update(String(id ?? ''), input));
+  ipcMain.handle(IPC.moneyToggle, (_e, id: string) => stores().money.toggle(String(id ?? '')));
+  ipcMain.handle(IPC.moneyRemove, (_e, id: string) => stores().money.remove(String(id ?? '')));
 
   ipcMain.handle(IPC.plannerList, () => stores().planner.list());
   ipcMain.handle(IPC.plannerSaveEvent, (_e, input: PlanEventInput, id?: string) => plans(stores().planner.saveEvent(input, id ?? undefined)));

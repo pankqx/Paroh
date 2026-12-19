@@ -9,6 +9,7 @@ import type { HabitStore } from './HabitStore';
 import type { NoteStore } from './NoteStore';
 import type { PageStore } from './PageStore';
 import type { TaskStore } from './TaskStore';
+import type { MoneyStore } from './MoneyStore';
 
 const RECORD = '.paroh/demo.json';
 export const DEMO_FOLDER = 'Paroh demo';
@@ -22,6 +23,7 @@ interface DemoRecord {
   tasks: string[];
   habits: string[];
   boards: string[];
+  money: string[];
 }
 
 export interface DemoStores {
@@ -31,9 +33,11 @@ export interface DemoStores {
   tasks: TaskStore;
   habits: HabitStore;
   boards: BoardStore;
+  /** Optional so older callers (and tests) without a money tracker still work. */
+  money?: MoneyStore;
 }
 
-const empty = (): DemoRecord => ({ schema_version: 1, on: false, pages: [], notes: [], tasks: [], habits: [], boards: [] });
+const empty = (): DemoRecord => ({ schema_version: 1, on: false, pages: [], notes: [], tasks: [], habits: [], boards: [], money: [] });
 
 /**
  * A small demo that uses every part of Paroh: a page with a sub-page template, a note in a folder,
@@ -128,6 +132,16 @@ export class DemoStore {
     const board = need(await boards.create('Paroh demo board'));
     record.boards.push(board.id);
     need(await boards.save({ ...board, items: demoBoard() }));
+
+    if (this.s.money) {
+      const nextWeek = isoDate(new Date(day.getFullYear(), day.getMonth(), day.getDate() + 7));
+      for (const input of [
+        { kind: 'take' as const, person: 'Ravi', amount: 250, note: 'Lunch at the canteen', date: isoDate(day), dueDate: nextWeek },
+        { kind: 'give' as const, person: 'Merel', amount: 600, note: 'Concert ticket', date: isoDate(day) },
+      ]) {
+        record.money.push(need(await this.s.money.create(input)).id);
+      }
+    }
   }
 
   /** Takes the demo away. Returns how many demo notes were kept because you had edited them. */
@@ -147,13 +161,14 @@ export class DemoStore {
     for (const id of record.tasks) await tasks.remove(id);
     for (const id of record.habits) await habits.setArchived(id, true);
     for (const id of record.boards) await boards.remove(id);
+    for (const id of record.money) await this.s.money?.remove(id);
     return kept;
   }
 
   private async read(): Promise<DemoRecord> {
     const r = await readJsonFile<Partial<DemoRecord>>(this.s.fs, RECORD, {});
     const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
-    return { schema_version: 1, on: r.on === true, pages: list(r.pages), notes: list(r.notes), tasks: list(r.tasks), habits: list(r.habits), boards: list(r.boards) };
+    return { schema_version: 1, on: r.on === true, pages: list(r.pages), notes: list(r.notes), tasks: list(r.tasks), habits: list(r.habits), boards: list(r.boards), money: list(r.money) };
   }
 
   private write(record: DemoRecord): Promise<void> {

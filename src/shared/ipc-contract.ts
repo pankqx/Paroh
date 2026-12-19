@@ -18,6 +18,7 @@ import type { LocalAiStatus, ToolStyle, NoteToolId, NoteToolInput, NoteToolResul
 import type { AskEvent, AskTurn, CodeFix, IndexStatus, MeaningHit, MindTree, ModelRole, ModelsView } from './localAi';
 import type { PlanEvent, PlanEventInput, PlanGoal, PlanGoalInput, PlannerData } from './types/Planner';
 import type { NudgeAction, Priority, Recurrence, Task } from './types/Task';
+import type { MoneyEntry, MoneyKind } from './types/Money';
 
 /** Channel names, `domain:action` per docs/coding-standards.md. */
 export const IPC = {
@@ -44,6 +45,11 @@ export const IPC = {
   tasksRemove: 'tasks:remove',
   tasksComment: 'tasks:comment',
   tasksUncomment: 'tasks:uncomment',
+  moneyList: 'money:list',
+  moneyCreate: 'money:create',
+  moneyUpdate: 'money:update',
+  moneyToggle: 'money:toggle',
+  moneyRemove: 'money:remove',
   audioBegin: 'audio:begin',
   audioAppend: 'audio:append',
   audioFinish: 'audio:finish',
@@ -282,6 +288,15 @@ export interface ParohApi {
     comment(id: string, text: string): Promise<Result<Task>>;
     uncomment(id: string, commentId: string): Promise<Result<Task>>;
   };
+  /** Money to take and to give, kept in `Money.md` in the vault. */
+  money: {
+    list(): Promise<Result<MoneyEntry[]>>;
+    create(input: MoneyInput): Promise<Result<MoneyEntry>>;
+    update(id: string, input: MoneyInput): Promise<Result<MoneyEntry>>;
+    /** Ticks an entry settled, or opens it again. */
+    toggle(id: string): Promise<Result<MoneyEntry>>;
+    remove(id: string): Promise<Result<void>>;
+  };
   audio: {
     begin(): Promise<Result<{ id: string }>>;
     append(id: string, chunk: Uint8Array): Promise<Result<void>>;
@@ -503,4 +518,13 @@ export interface ParohApi {
     /** Returns an unsubscribe function. */
     onChanged(listener: (change: VaultChange) => void): () => void;
   };
+}
+
+export interface MoneyInput {
+  kind: MoneyKind;
+  person: string;
+  amount: number;
+  note?: string;
+  date: string;
+  dueDate?: string;
 }

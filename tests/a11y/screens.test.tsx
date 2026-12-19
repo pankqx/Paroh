@@ -13,6 +13,7 @@ import { TimelinePage } from '../../src/renderer/features/timeline/TimelinePage'
 import type { EntrySummary } from '../../src/shared/types/Entry';
 import type { Habit } from '../../src/shared/types/Habit';
 import type { Task } from '../../src/shared/types/Task';
+import type { MoneyEntry } from '../../src/shared/types/Money';
 import { RecorderProvider } from '../../src/renderer/app/RecorderContext';
 import { HabitsPage } from '../../src/renderer/features/habits/HabitsPage';
 import { BoardEditor } from '../../src/renderer/features/boards/BoardEditor';
@@ -79,6 +80,11 @@ const habits: Habit[] = [{ id: 'walk', name: 'Walk outside', frequency: 'daily',
 const tasks: Task[] = [
   { id: 't1', text: 'Call mom', createdDate: '2026-09-30', dueDate: '2026-09-30', done: false },
   { id: 't2', text: 'Finish chapter 3', createdDate: '2026-10-02', dueDate: '2026-10-02', done: false, recurring: 'daily' },
+];
+const moneyEntries: MoneyEntry[] = [
+  { id: 'm1', kind: 'take', person: 'Ravi', amount: 250, note: 'Lunch', date: '2026-10-01', dueDate: '2026-10-05', settled: false },
+  { id: 'm2', kind: 'give', person: 'Merel', amount: 600, date: '2026-09-28', settled: false },
+  { id: 'm3', kind: 'take', person: 'Ravi', amount: 90, date: '2026-09-20', settled: true, settledDate: '2026-09-25' },
 ];
 let aiFeatures: Record<string, boolean> = {};
 let updateStatus: UpdateStatus = { phase: 'off', current: '0.1.0', installer: 'deb', auto: true };
@@ -191,6 +197,13 @@ window.paroh = {
     remove: async () => ({ ok: true, value: undefined }),
     comment: async () => ({ ok: true, value: tasks[0] }),
     uncomment: async () => ({ ok: true, value: tasks[0] }),
+  },
+  money: {
+    list: async () => ({ ok: true, value: moneyEntries }),
+    create: async () => ({ ok: true, value: moneyEntries[0] }),
+    update: async () => ({ ok: true, value: moneyEntries[0] }),
+    toggle: async () => ({ ok: true, value: moneyEntries[0] }),
+    remove: async () => ({ ok: true, value: undefined }),
   },
   audio: {
     begin: async () => ({ ok: true, value: { id: 'x' } }),

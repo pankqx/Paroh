@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Money**, a new tool under Plan: money to take and to give, with totals and
+  the net at the top, a quick add row, open and settled lists, a filter by
+  person, and edit and delete. Kept in `<vault>/Money.md` as a readable
+  checklist. The currency sign (₹ by default, or $, € or £) is a choice on
+  this device. The demo adds two entries.
+- **Daily English** on Home: an everyday word and a Gen Z word each day, with
+  meanings and two examples, from a built-in offline list. Next, Read aloud,
+  and the last two weeks' words. **Settings → Home** can hide it.
+
 - Paroh can update itself. With **Settings → Updates → Check for new versions**
   on, **Update by itself** downloads a new version in the background and shows a
   small "ready" card with Restart now and Later. The AppImage and Windows builds

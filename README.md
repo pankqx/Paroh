@@ -39,7 +39,7 @@ Spellcheck works offline. Paroh ships British and American English dictionaries 
 
 ## Look and feel
 
-Paroh is laid out like a calm desktop app. A labelled sidebar on the left has three groups: **Write** (Today, Journal, Notes, Boards), **Plan** (Calendar, Tasks, Habits) and **Remember** (Audio logs, Look back, Library), with **Search** (Ctrl K) and **Speak** at the top. The fold button shrinks it to icons. If you prefer the floating menu from earlier versions, **Settings → Layout** switches to it: a menu at the bottom of the window with every room, Speak, Search and Settings, which steps out of the way while you type. Press **Ctrl K** anywhere to jump to a tool, start something, search your journal or change the look.
+Paroh is laid out like a calm desktop app. A labelled sidebar on the left has three groups: **Write** (Today, Journal, Notes, Boards), **Plan** (Calendar, Tasks, Habits, Money) and **Remember** (Audio logs, Look back, Library), with **Search** (Ctrl K) and **Speak** at the top. The fold button shrinks it to icons. If you prefer the floating menu from earlier versions, **Settings → Layout** switches to it: a menu at the bottom of the window with every room, Speak, Search and Settings, which steps out of the way while you type. Press **Ctrl K** anywhere to jump to a tool, start something, search your journal or change the look.
 
 **Like a desktop app.** Alt+Left and Alt+Right (or the back and forward buttons on a mouse) go back and forward between the places you visited. Right-click any text for spelling suggestions, cut, copy, paste, **Paste as plain text** and select all. On a laptop or desktop screen the top bar, dock and buttons are compact; on a touch screen they stay finger-sized.
 
@@ -47,7 +47,7 @@ Paroh is laid out like a calm desktop app. A labelled sidebar on the left has th
 
 **Labs.** Boards and the Library are still settling in, so they sit behind **Settings → Labs**, which is off at first. Switch it on and they appear in the sidebar, the dock, Ctrl K and Home.
 
-**Demo.** A new, empty vault starts with a small demo: a welcome page with a weekly-review template, a note in a folder, three tasks, a habit and a board, so you can see what each part does. **Settings → Demo → Show the demo** switches it off, which takes away only what the demo added (a demo note you edited is kept), or on again in any vault. What the demo added is listed in `<vault>/.paroh/demo.json`.
+**Demo.** A new, empty vault starts with a small demo: a welcome page with a weekly-review template, a note in a folder, three tasks, a habit, a board and two money entries, so you can see what each part does. **Settings → Demo → Show the demo** switches it off, which takes away only what the demo added (a demo note you edited is kept), or on again in any vault. What the demo added is listed in `<vault>/.paroh/demo.json`.
 
 **Top bar.** Where you are (for example *Write / Journal*), search when the floating menu is on, and a gear. The gear shows the settings for the room you are in: in Today and the Journal, voice typing, Writing AI and the daily reminder; in Notes, dictation, read aloud and its AI tools (with their downloads), and on a page, code help and Ask Paroh; in Boards, AI mind maps. Every room's gear also has the look of the app and a way to **All settings**. AI features are switched on and their models downloaded only there or in Settings; a room that needs one says so and opens its gear.
 
@@ -67,6 +67,10 @@ Your vault defaults to `~/Paroh`. On first launch Paroh asks where to keep it; c
 Each day is one file: `<vault>/YYYY-MM/YYYY-MM-DD.md`. You can open, edit or back up these files with any editor.
 
 **Tasks and habits** are plain Markdown too: `<vault>/Tasks.md` (one task per line, `- [ ]` or `- [x]`, with its due date, priority and repeat) and `<vault>/Habits.md`. You can tick, add or edit them in any editor and Paroh picks the change up. A vault from an older Paroh is moved over once, and the old JSON is kept beside it as `*.json.migrated`.
+
+**Money** keeps track of money to take (someone owes you) and money to give (you owe someone). The top shows what is open to take, to give and the net; the add row takes Take or Give, the person, the amount, a note, the date and an optional due date. Open entries come first, soonest due on top; tick one when it is settled and it moves to **Settled**. **Show** filters by person, and each entry can be edited or deleted. The currency sign (₹, $, € or £) is picked at the top and kept on this computer; amounts never change when you switch it. Everything is in `<vault>/Money.md`, one line per entry, like `- [ ] take 250 from Ravi: Lunch ➕ 2026-12-19 📅 2026-12-26`, so you can edit it in any editor too.
+
+**Daily English** on Home shows one everyday English word and one Gen Z word each day, each with its meaning and two example sentences. The words come from a list built into Paroh, so it works offline; they stay the same all day, change at midnight, and none comes back until the whole list has been shown. **Next** peeks at another word without changing today's, **Read aloud** says it, and **Seen in the last two weeks** lists the earlier words. **Settings → Home** hides the card.
 
 **Habits** are one quiet row each: tick today, see the streak and two weeks of dots. **Details** opens the best run, the last 30 days and half a year of squares, with Edit and Archive. **New habit** sits at the top; archived habits fold away at the bottom.
 

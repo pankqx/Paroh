@@ -35,6 +35,17 @@ function onRenderGone(contents: WebContents, details: RenderProcessGoneDetails):
   }, 500);
 }
 
+/**
+ * For a window's will-navigate: the app window never leaves its own page, but the page may load itself again
+ * (the Reload button on the "Something went wrong" card), so a navigation to the same address is let through.
+ */
+export function keepPage(contents: WebContents, event: { preventDefault: () => void }, url: string): void {
+  const current = contents.isDestroyed() ? '' : contents.getURL();
+  if (!current || stripHash(url) !== stripHash(current)) event.preventDefault();
+}
+
+const stripHash = (url: string) => url.split('#')[0];
+
 let installed = false;
 
 /** Call once, as early as possible in the main process. */

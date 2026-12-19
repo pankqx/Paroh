@@ -18,7 +18,7 @@ import { registerEntriesIpc } from './ipc/entries.ipc';
 import { registerVaultIpc } from './ipc/vault.ipc';
 import { appImageNeedsNoSandbox } from './linuxSandbox';
 import { attachContextMenu } from './contextMenu';
-import { installCrashGuard } from './crashGuard';
+import { installCrashGuard, keepPage } from './crashGuard';
 import { installDictionaries, NO_DOWNLOADS, spellLanguage } from './spellcheck';
 import { UpdateService, type Updater } from './updates';
 import { windowIcon } from './windowIcon';
@@ -151,7 +151,7 @@ function createWindow(): void {
     if (url.startsWith('https://')) void shell.openExternal(url);
     return { action: 'deny' };
   });
-  win.webContents.on('will-navigate', (e) => e.preventDefault());
+  win.webContents.on('will-navigate', (e, url) => keepPage(win.webContents, e, url));
   attachContextMenu(win.webContents);
 
   if (process.env.ELECTRON_RENDERER_URL) void win.loadURL(process.env.ELECTRON_RENDERER_URL);

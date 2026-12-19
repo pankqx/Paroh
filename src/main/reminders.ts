@@ -10,16 +10,21 @@ export class ReminderScheduler {
     this.timer = undefined;
     if (!time || !Notification.isSupported()) return;
     this.timer = setTimeout(() => {
-      const n = new Notification({ title: 'A moment for you', body: 'Paroh is here whenever you want to write.', silent: true });
-      n.on('click', () => {
-        const win = BrowserWindow.getAllWindows()[0];
-        if (win) {
-          if (win.isMinimized()) win.restore();
-          win.focus();
-        }
-      });
-      n.show();
+      // Tomorrow's nudge is set first, so one notification the desktop refuses never stops the rest.
       this.set(time);
+      try {
+        const n = new Notification({ title: 'A moment for you', body: 'Paroh is here whenever you want to write.', silent: true });
+        n.on('click', () => {
+          const win = BrowserWindow.getAllWindows()[0];
+          if (win) {
+            if (win.isMinimized()) win.restore();
+            win.focus();
+          }
+        });
+        n.show();
+      } catch (e) {
+        console.error('Could not show the daily reminder:', e);
+      }
     }, msUntilNext(time, new Date()));
   }
 }

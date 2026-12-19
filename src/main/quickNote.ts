@@ -1,4 +1,5 @@
 import { BrowserWindow, globalShortcut, ipcMain, screen } from 'electron';
+import { keepPage } from './crashGuard';
 import { IPC } from '../shared/ipc-contract';
 import { windowIcon } from './windowIcon';
 import { attachContextMenu } from './contextMenu';
@@ -46,7 +47,8 @@ export function openQuickNote(preload: string, rendererUrl: string | undefined, 
     webPreferences: { preload, contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   quick.once('ready-to-show', () => quick?.show());
-  quick.webContents.on('will-navigate', (e) => e.preventDefault());
+  const quickContents = quick.webContents;
+  quickContents.on('will-navigate', (e, url) => keepPage(quickContents, e, url));
   quick.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   attachContextMenu(quick.webContents);
   quick.on('closed', () => {

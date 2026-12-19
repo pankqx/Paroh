@@ -1,4 +1,5 @@
 import { BrowserWindow, Menu, Tray, app, ipcMain, nativeImage, screen } from 'electron';
+import { keepPage } from './crashGuard';
 import { mkdir, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { EVOLUTION_SOURCE_FILE, calendarFeed, evolutionSource } from '../shared/calendarFeed';
@@ -51,7 +52,8 @@ export function openTodayPanel(preload: string, rendererUrl: string | undefined,
   panel.once('ready-to-show', () => panel?.show());
   // Like the clock menu: it steps away when you click elsewhere.
   panel.on('blur', () => panel?.hide());
-  panel.webContents.on('will-navigate', (e) => e.preventDefault());
+  const panelContents = panel.webContents;
+  panelContents.on('will-navigate', (e, url) => keepPage(panelContents, e, url));
   panel.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   attachContextMenu(panel.webContents);
   panel.on('closed', () => {

@@ -18,6 +18,7 @@ npm run dev            # start the app with hot reload
 npm run build:ubuntu   # build dist/*.deb and dist/*.AppImage
 npm run build:snap     # build dist/Paroh-*-amd64.snap for the Snap Store
 npm run build:windows  # on Windows: build dist/Paroh-Setup-*.exe
+npm run build:msstore  # on Windows: build dist/Paroh-*.appx for the Microsoft Store
 npm run dev:mobile     # the phone app in a browser, at phone size
 npm run build:android  # with the Android SDK: build the debug APK
 ```
@@ -32,7 +33,7 @@ One `.deb` installs on all three LTS releases. It is built on Ubuntu 22.04 (so i
 
 The `.AppImage` cannot install an AppArmor profile, so on 24.04 and newer it starts without Chromium's process sandbox (context isolation stays on). Prefer the `.deb` there.
 
-**Updates.** Turn on **Settings → Updates → Check for new versions** and Paroh asks this repository's GitHub Releases for a newer version when it starts and every six hours. Nothing about you or your notes is sent. When one is out, the top bar says so; **Download** fetches it (checked against its SHA-512), and **Install and restart** installs it: the `.deb` through Ubuntu's password prompt, the AppImage by replacing its own file, Windows through its installer. Copies from the Snap Store or the Microsoft Store are updated by the store instead. Making a release is in `docs/release-plan.md`.
+**Updates.** Turn on **Settings → Updates → Check for new versions** and Paroh asks this repository's GitHub Releases for a newer version when it starts and every six hours. Nothing about you or your notes is sent. **Update by itself** (on once checking is on) downloads a new version in the background, checks it against its SHA-512 and shows a small "ready" card with **Restart now** and **Later**: the AppImage and the Windows build also install it when Paroh closes, and the `.deb` installs on restart through Ubuntu's password prompt. Switch it off and each step waits for a click. Copies from the Snap Store or the Microsoft Store are updated by the store instead. Installing and testing a build is in `docs/install-and-test.md`; the stores in `docs/publishing.md`, `docs/snap-store.md` and `docs/microsoft-store.md`; making a release in `docs/release-plan.md`.
 
 Spellcheck works offline. Paroh ships British and American English dictionaries (American on US systems, British everywhere else) and puts them where Chromium looks, so Chromium never downloads a dictionary from Google. See `assets/dictionaries/README.md` for where they come from and their licence.
 

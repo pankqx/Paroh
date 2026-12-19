@@ -1,7 +1,10 @@
 /**
  * In-app updates. Off until the person turns them on in Settings, because checking means asking GitHub for the
- * newest release. When on, Paroh checks shortly after it starts and every six hours, and says when a new version
- * is out; downloading and installing wait for a click. The work is done by electron-updater: it reads the
+ * newest release. When on, Paroh checks shortly after it starts and every six hours. With "Update by itself" on
+ * (the default once checking is on) a new version downloads in the background, Paroh shows a calm "ready, restart"
+ * card, and the AppImage and Windows builds also install it when Paroh closes. The .deb installs only after a click,
+ * because Ubuntu asks for the password and a prompt after the window has closed would be a surprise. With it off,
+ * downloading and installing wait for a click. The work is done by electron-updater: it reads the
  * release's latest-linux.yml / latest.yml, checks the download against the SHA-512 listed there, and installs it
  * (`dpkg -i` through Ubuntu's password prompt for the .deb, the installer on Windows), then restarts Paroh.
  * Copies from the Snap Store or the Microsoft Store are updated by the store, so the updater stays off there.
@@ -99,6 +102,9 @@ export interface UpdateServiceOptions {
   loadUpdater: () => Promise<Updater>;
   isEnabled: () => Promise<boolean>;
   setEnabled: (on: boolean) => Promise<void>;
+  /** "Update by itself". Read once at start-up and kept in memory. */
+  isAuto: () => Promise<boolean>;
+  setAuto: (on: boolean) => Promise<void>;
   onChange: (status: UpdateStatus) => void;
   now?: () => Date;
   setTimer?: (fn: () => void, ms: number) => unknown;
@@ -110,6 +116,7 @@ export class UpdateService {
   private updater: Updater | null = null;
   private timers: { first: unknown; repeat: unknown } | null = null;
   private readonly reason: string | null;
+  private auto = false;
 
   constructor(private opts: UpdateServiceOptions) {
     this.reason = unsupportedReason(opts.environment);
@@ -117,12 +124,13 @@ export class UpdateService {
   }
 
   status(): UpdateStatus {
-    return { ...this.phase, current: this.opts.current, installer: this.reason ? null : installerKind(this.opts.environment) };
+    return { ...this.phase, current: this.opts.current, installer: this.reason ? null : installerKind(this.opts.environment), auto: this.auto };
   }
 
-  /** Reads the setting once at start-up; schedules checks when it's on. */
+  /** Reads the settings once at start-up; schedules checks when they're on. */
   async start(): Promise<void> {
     if (this.reason) return;
+    this.auto = await this.opts.isAuto();
     if (await this.opts.isEnabled()) {
       this.set({ phase: 'idle' });
       this.schedule();
@@ -140,6 +148,17 @@ export class UpdateService {
     } else {
       this.set({ phase: 'off' });
     }
+    return this.status();
+  }
+
+  /** Turns "Update by itself" on or off. Switching it on with a version already found starts its download. */
+  async setAuto(on: boolean): Promise<UpdateStatus> {
+    if (this.reason) return this.status();
+    await this.opts.setAuto(on);
+    this.auto = on;
+    if (this.updater) this.updater.autoInstallOnAppQuit = this.installsOnQuit();
+    this.opts.onChange(this.status());
+    if (on && this.phase.phase === 'available') void this.download();
     return this.status();
   }
 
@@ -192,14 +211,24 @@ export class UpdateService {
       const ext = { windows: '.exe', appimage: '.AppImage', deb: '.deb' }[this.status().installer ?? 'deb'];
       const file = info.files?.find((f) => f.url.endsWith(ext));
       this.set({ phase: 'available', version: info.version, notes: plainNotes(info.releaseNotes), megabytes: file?.size ? Math.round(file.size / 1_000_000) : null });
+      if (this.auto) void this.download();
     });
     u.on('download-progress', (p: { percent: number }) => {
       if (this.phase.phase === 'downloading') this.set({ ...this.phase, percent: Math.max(0, Math.min(100, Math.round(p.percent))) });
     });
-    u.on('update-downloaded', (info: UpdateInfoLike) => this.set({ phase: 'ready', version: info.version }));
+    u.on('update-downloaded', (info: UpdateInfoLike) => {
+      u.autoInstallOnAppQuit = this.installsOnQuit();
+      this.set({ phase: 'ready', version: info.version });
+    });
     u.on('error', (e: Error) => this.fail(e));
     this.updater = u;
     return u;
+  }
+
+  /** Install on close only when updating by itself, and never for the .deb (its password prompt needs a person there). */
+  private installsOnQuit(): boolean {
+    const kind = this.status().installer;
+    return this.auto && (kind === 'windows' || kind === 'appimage');
   }
 
   private schedule(): void {

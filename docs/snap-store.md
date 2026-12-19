@@ -39,9 +39,20 @@ snapcraft register paroh
 snapcraft upload --release=edge dist/Paroh-*-amd64.snap
 ```
 
-Install it from the store with `sudo snap install paroh --edge` and test again. When it
-is good, promote the same revision in the Snap Store dashboard (Releases) to `beta`, then
-`stable`.
+Install it from the store with `sudo snap remove paroh && sudo snap install paroh --edge`
+and test again. When it is good, promote the same revision:
+`snapcraft promote paroh --from-channel edge --to-channel stable` (or in the dashboard's
+Releases page, through `beta` or `candidate` if friends test first).
+
+### Let the Release workflow upload to edge
+
+```bash
+snapcraft export-login --snaps=paroh --channels=edge --expires=2027-12-31 paroh-ci-login.txt
+```
+
+Add the file's contents as the repository secret `SNAPCRAFT_STORE_CREDENTIALS` (Settings →
+Secrets and variables → Actions), then delete the file. Each version tag then uploads the snap
+to `edge`. Promoting to `stable` stays manual.
 
 ## 4. Ask for the microphone plug to connect by itself
 

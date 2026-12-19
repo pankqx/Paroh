@@ -2,7 +2,7 @@ import type { Editor } from '@tiptap/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { cleanTranscript } from '../../domain/dictation';
 import { useAiFeature, useSpeechModel } from '../../hooks/useAiStatus';
-import { openRoomSettings } from '../../app/roomSettings';
+import { openRoomSettings } from '../../app/roomSettingsMenu';
 import { LiveDictation, openMicrophone, type DictationState } from '../notepad/liveDictation';
 import pcmTapUrl from '../notepad/pcm.worklet.ts?worker&url';
 import { transcribeAudio } from '../transcription/transcribe';

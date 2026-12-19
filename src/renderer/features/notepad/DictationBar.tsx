@@ -2,7 +2,7 @@ import { ChevronDown, ChevronUp, Mic, Pause, Play, Square, X } from 'lucide-reac
 import { SPEECH_MODEL } from '../../../shared/speechModel';
 import type { BlockType } from '../../../shared/types/Note';
 import type { DockAction } from '../../domain/dictation';
-import { openRoomSettings } from '../../app/roomSettings';
+import { openRoomSettings } from '../../app/roomSettingsMenu';
 import { formatMegabytes, useAiFeature, useSpeechModel } from '../../hooks/useAiStatus';
 import { clock } from './format';
 import type { DictationState } from './liveDictation';

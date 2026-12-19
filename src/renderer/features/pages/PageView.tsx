@@ -20,7 +20,7 @@ import { PageProperties } from './PageProperties';
 import { CodeHelpBar } from './CodeHelpBar';
 import { CodeGhost, codeContext, showGhost, type CodeContext } from './editor/codeGhost';
 import { useAiFeature } from '../../hooks/useAiStatus';
-import { openRoomSettings } from '../../app/roomSettings';
+import { openRoomSettings } from '../../app/roomSettingsMenu';
 
 export interface OutlineItem {
   label: string;

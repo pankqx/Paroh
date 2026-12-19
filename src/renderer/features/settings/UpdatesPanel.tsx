@@ -23,7 +23,13 @@ const INSTALL_NOTE: Record<NonNullable<UpdateStatus['installer']>, string> = {
   windows: 'The installer runs, then Paroh restarts on the new version.',
 };
 
-/** Settings → Updates: off until switched on; then check, download and install, each with a click. */
+const AUTO_NOTE: Record<NonNullable<UpdateStatus['installer']>, string> = {
+  deb: 'New versions download in the background. When one is ready, Paroh asks you to restart; Ubuntu asks for your password once.',
+  appimage: 'New versions download in the background and install the next time you close Paroh. You can also restart straight away.',
+  windows: 'New versions download in the background and install the next time you close Paroh. You can also restart straight away.',
+};
+
+/** Settings → Updates: off until switched on; then it updates by itself, or each step waits for a click. */
 export function UpdatesPanel() {
   const status = useUpdates();
   const [busy, setBusy] = useState(false);
@@ -45,9 +51,20 @@ export function UpdatesPanel() {
             <span className="ai-name">Check for new versions</span>
           </label>
           <p className="small muted" id="updates-desc">
-            Paroh asks GitHub for the newest release of <a href={RELEASES_URL} target="_blank" rel="noreferrer">pankqx/Paroh</a> when it starts and every six hours. Nothing about you or your notes is sent. Downloading and installing wait for you.
+            Paroh asks GitHub for the newest release of <a href={RELEASES_URL} target="_blank" rel="noreferrer">pankqx/Paroh</a> when it starts and every six hours. Nothing about you or your notes is sent.
           </p>
-          {on && <UpdateState status={status} busy={busy} run={run} />}
+          {on && (
+            <>
+              <label className="switch-label">
+                <input type="checkbox" role="switch" checked={status.auto} onChange={(e) => run(() => window.paroh.updates.setAuto(e.target.checked))} aria-describedby="updates-auto-desc" />
+                <span className="ai-name">Update by itself</span>
+              </label>
+              <p className="small muted" id="updates-auto-desc">
+                {status.auto ? AUTO_NOTE[status.installer ?? 'deb'] : 'Off: Paroh tells you when a new version is out, and downloading and installing wait for you.'}
+              </p>
+              <UpdateState status={status} busy={busy} run={run} />
+            </>
+          )}
         </>
       )}
     </div>

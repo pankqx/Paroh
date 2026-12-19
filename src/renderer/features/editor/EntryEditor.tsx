@@ -30,7 +30,7 @@ import { PageStyleMenu } from './PageStyleMenu';
 import { pageStyleProps, usePageStyle } from './pageStyle';
 import { POLISH_STYLE_KEY, hasWriting, polishMarkdown } from './storyPolish';
 import { POLISH_STYLES, type PolishStyle } from '../../../shared/noteTools';
-import { openRoomSettings } from '../../app/roomSettings';
+import { openRoomSettings } from '../../app/roomSettingsMenu';
 import { VOICE_TYPING, takeVoiceTypingRequest } from '../../app/voiceTyping';
 
 interface Props {

@@ -15,6 +15,8 @@ export interface AppSettings {
   reminderTime?: string;
   /** Ask GitHub for new releases; absent means off. */
   checkForUpdates?: boolean;
+  /** Once checking is on, download new versions by themselves and install them on close; absent means on. */
+  autoUpdate?: boolean;
   /** Paroh's icon in Ubuntu's top bar; absent means on. */
   trayIcon?: boolean;
 }

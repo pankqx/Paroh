@@ -5,7 +5,7 @@ import { AI_LIMITS, MODEL_ROLES, type AskEvent, type IndexStatus, type SourceRef
 import type { Navigate } from '../../app/App';
 import { formatLongDate } from '../../domain/dates';
 import { useAiFeature } from '../../hooks/useAiStatus';
-import { openRoomSettings } from '../../app/roomSettings';
+import { openRoomSettings } from '../../app/roomSettingsMenu';
 import type { AskStart } from './askContext';
 import { AnswerText } from './AnswerText';
 import { useLocalModels } from './useLocalModels';

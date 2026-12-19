@@ -126,6 +126,7 @@ export const IPC = {
   settingsSetReminder: 'settings:setReminder',
   updatesStatus: 'updates:status',
   updatesSetEnabled: 'updates:setEnabled',
+  updatesSetAuto: 'updates:setAuto',
   updatesCheck: 'updates:check',
   updatesDownload: 'updates:download',
   updatesInstall: 'updates:install',
@@ -418,6 +419,8 @@ export interface ParohApi {
   updates: {
     status(): Promise<UpdateStatus>;
     setEnabled(on: boolean): Promise<UpdateStatus>;
+    /** Download new versions by themselves and install them when Paroh closes (see UpdateStatus.auto). */
+    setAuto(on: boolean): Promise<UpdateStatus>;
     check(): Promise<UpdateStatus>;
     download(): Promise<UpdateStatus>;
     /** Installs and restarts Paroh; on Ubuntu the system asks for the password first. */

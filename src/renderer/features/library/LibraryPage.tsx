@@ -10,7 +10,7 @@ import type { Task } from '../../../shared/types/Task';
 import type { Navigate } from '../../app/App';
 import { formatLongDate } from '../../domain/dates';
 import { useAiFeature } from '../../hooks/useAiStatus';
-import { openRoomSettings } from '../../app/roomSettings';
+import { openRoomSettings } from '../../app/roomSettingsMenu';
 
 type Kind = 'Notes' | 'Voice' | 'Pages' | 'Boards' | 'Journal' | 'Tasks';
 const FILTERS = ['All', 'Notes', 'Voice', 'Pages', 'Boards', 'Journal', 'Tasks', 'Starred'] as const;

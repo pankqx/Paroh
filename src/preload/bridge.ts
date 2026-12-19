@@ -145,6 +145,7 @@ const api: ParohApi = {
   updates: {
     status: () => ipcRenderer.invoke(IPC.updatesStatus),
     setEnabled: (on) => ipcRenderer.invoke(IPC.updatesSetEnabled, on),
+    setAuto: (on) => ipcRenderer.invoke(IPC.updatesSetAuto, on),
     check: () => ipcRenderer.invoke(IPC.updatesCheck),
     download: () => ipcRenderer.invoke(IPC.updatesDownload),
     install: () => ipcRenderer.invoke(IPC.updatesInstall),

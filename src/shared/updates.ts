@@ -17,6 +17,11 @@ export type UpdateStatus = UpdatePhase & {
   current: string;
   /** How the update is put in place, so the page can say what will happen. */
   installer: 'deb' | 'appimage' | 'windows' | null;
+  /**
+   * Update by itself: a new version downloads in the background as soon as it is found, and (except for the .deb,
+   * which needs Ubuntu's password) installs when Paroh closes. Off means every step waits for a click.
+   */
+  auto: boolean;
 };
 
 /** Where Paroh looks: the same public repository its code lives in. */

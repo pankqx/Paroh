@@ -62,6 +62,8 @@ Installed copies with **Settings → Updates** on read the newest *published* re
 3. Tag the merge and push the tag: `git tag v0.2.0 && git push origin v0.2.0`. The tag must be `v` plus the version in `package.json`, or the workflow stops.
 4. The **Release** workflow makes a draft release, then builds the Ubuntu `.deb` and `.AppImage` and the Windows installer and uploads them with `latest-linux.yml`, `latest.yml` and the `.blockmap` files.
 5. On GitHub, open **Releases**, check the draft has all of those files, write the notes in plain words (they show in Paroh's Settings), and press **Publish release**. Installed copies see it on their next check.
+6. The same run uploads the snap to the Snap Store's `edge` channel when the `SNAPCRAFT_STORE_CREDENTIALS` secret is set. Install it with `sudo snap install paroh --edge`, test, then `snapcraft promote paroh --from-channel edge --to-channel stable` (`docs/snap-store.md`).
+7. When the `MSSTORE_*` repository variables are set, the run also builds the Microsoft Store package as the `paroh-msstore` artifact. Upload it in a new Partner Center submission (`docs/microsoft-store.md`).
 
 Never reuse a version number, and never delete `latest-linux.yml` or `latest.yml` from a published release: installed copies read them to find the download and its checksum. To pull a bad release, publish a fixed version with a higher number; deleting the release only stops new downloads.
 

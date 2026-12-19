@@ -7,7 +7,7 @@ import { UpdatesPanel } from './UpdatesPanel';
 import { TopBarSetting, isLinux } from './TopBarSetting';
 import { LocalModelsPanel } from './AiFeatureDetails';
 import { AiFeatureRow, ReminderField, useSettingsView } from './SettingRows';
-import { HOME_WORDS_KEY, LABS_KEY, SIDEBAR_SLIM_KEY, setFlag, setNavStyle, useHomeWords, useLabs, useNavStyle, useSidebarSlim, type NavStyle } from '../../app/devicePrefs';
+import { HOME_NOTES_KEY, HOME_WORDS_KEY, LABS_KEY, SIDEBAR_SLIM_KEY, setFlag, setNavStyle, useHomeNotes, useHomeWords, useLabs, useNavStyle, useSidebarSlim, type NavStyle } from '../../app/devicePrefs';
 
 interface Props {
   onVaultChanged: () => void;
@@ -256,6 +256,7 @@ function DemoSetting() {
 /** What Home shows. Saved on this device only. */
 function HomeSetting() {
   const words = useHomeWords();
+  const notes = useHomeNotes();
   return (
     <section className="card settings-section" aria-labelledby="set-home">
       <h2 className="card-title" id="set-home">
@@ -269,6 +270,15 @@ function HomeSetting() {
           </label>
           <p className="small muted" id="home-words-desc">
             One everyday English word and one Gen Z word each day, with what they mean and two examples. Built in, so it works offline.
+          </p>
+        </li>
+        <li className="ai-row">
+          <label className="switch-label">
+            <input type="checkbox" role="switch" checked={notes} onChange={(e) => setFlag(HOME_NOTES_KEY, e.target.checked)} aria-describedby="home-notes-desc" />
+            <span className="ai-name">Floating notes on Home</span>
+          </label>
+          <p className="small muted" id="home-notes-desc">
+            Small sticky notes in Paroh’s colours drifting softly behind Home. They rest while Paroh is in the background, and stand still if your system asks for less motion.
           </p>
         </li>
       </ul>

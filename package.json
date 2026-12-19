@@ -3,7 +3,7 @@
   "version": "0.1.2",
   "description": "Paroh, an offline-first, privacy-first Personal Operating System where journaling is the heart of the experience.",
   "main": "out/main/index.js",
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "GPL-3.0-only",
   "private": true,
   "scripts": {
     "dev": "electron-vite dev",

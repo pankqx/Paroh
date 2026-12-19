@@ -26,6 +26,8 @@ import type { Board } from '../../src/shared/types/Board';
 import type { PlannerData } from '../../src/shared/types/Planner';
 import { PlannerPage } from '../../src/renderer/features/planner/PlannerPage';
 import { TaskDetail } from '../../src/renderer/features/todo/TaskDetail';
+import { SubtaskList } from '../../src/renderer/features/todo/Subtasks';
+import type { SubtaskChange } from '../../src/shared/ipc-contract';
 import { TodoPage } from '../../src/renderer/features/todo/TodoPage';
 import { MoneyPage } from '../../src/renderer/features/money/MoneyPage';
 import { DailyWordsCard } from '../../src/renderer/features/home/DailyWordsCard';
@@ -86,7 +88,18 @@ const plannerData: PlannerData = {
 const habits: Habit[] = [{ id: 'walk', name: 'Walk outside', frequency: 'daily', createdAt: '2026-09-01', archived: false }];
 const tasks: Task[] = [
   { id: 't1', text: 'Call mom', createdDate: '2026-09-30', dueDate: '2026-09-30', done: false },
-  { id: 't2', text: 'Finish chapter 3', createdDate: '2026-10-02', dueDate: '2026-10-02', done: false, recurring: 'daily' },
+  {
+    id: 't2',
+    text: 'Finish chapter 3',
+    createdDate: '2026-10-02',
+    dueDate: '2026-10-02',
+    done: false,
+    recurring: 'daily',
+    subtasks: [
+      { id: 's1', text: 'Outline the scenes', done: true },
+      { id: 's2', text: 'Write the ending', done: false },
+    ],
+  },
 ];
 const moneyEntries: MoneyEntry[] = [
   { id: 'm1', kind: 'take', person: 'Ravi', amount: 250, note: 'Lunch', date: '2026-10-01', dueDate: '2026-10-05', settled: false },
@@ -512,6 +525,8 @@ describe('accessibility (axe-core)', () => {
     expect(await violations(<HabitsPage today="2026-10-02" />, 'main', (host) => host.querySelector<HTMLButtonElement>('.habit-more')!.click(), '.habit-details')).toEqual([]);
     expect(await violations(<HabitsPage today="2026-10-02" />, 'main', (host) => [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('New habit'))!.click(), '.habit-form')).toEqual([]);
     expect(await violations(<TodoPage today="2026-10-02" />)).toEqual([]);
+    // A task card with its subtasks folded open.
+    expect(await violations(<TodoPage today="2026-10-02" />, 'main', (host) => host.querySelector<HTMLButtonElement>('.task-steps-toggle')!.click(), '.task-card .subtasks')).toEqual([]);
     expect(await violations(<AudioLogsPage today="2026-10-02" onOpenEntry={noop} />)).toEqual([]);
   });
 
@@ -714,10 +729,47 @@ describe('accessibility (axe-core)', () => {
     expect(await violations(page, 'main', click('Add plan'))).toEqual([]);
   });
 
-  it('Task details panel has no violations, with comments', async () => {
+  it('Task details panel has no violations, with comments and subtasks', async () => {
     const noop = () => {};
+    const yes = async () => true;
     const task: Task = { ...tasks[1], notes: 'Two scenes left', priority: 'high', comments: [{ id: 'c1', text: 'Drafted the first', at: '2026-10-02T09:00:00.000Z' }] };
-    expect(await violations(<TaskDetail task={task} today="2026-10-02" onClose={noop} onUpdate={async () => true} onComment={async () => true} onUncomment={noop} onRemove={noop} />)).toEqual([]);
+    const detail = (t: Task) => <TaskDetail task={t} today="2026-10-02" onClose={noop} onUpdate={yes} onComment={yes} onUncomment={noop} onSubtask={yes} onToggleDone={noop} onRemove={noop} />;
+    expect(await violations(detail(task))).toEqual([]);
+    expect(await violations(detail({ ...task, subtasks: undefined }))).toEqual([]);
+    // Every subtask ticked: the gentle "mark the task done?" line shows, and a deleted subtask offers Undo.
+    const allDone = { ...task, subtasks: task.subtasks!.map((s) => ({ ...s, done: true })) };
+    expect(await violations(detail(allDone), 'main', undefined, '.subtask-all-done')).toEqual([]);
+    expect(await violations(detail(allDone), 'main', (host) => host.querySelector<HTMLButtonElement>('.subtask-delete')!.click(), '.subtask-undo')).toEqual([]);
+  });
+
+  it('subtasks: Enter adds one, ticking and deleting send changes, and all ticked asks before completing the task', async () => {
+    const changes: SubtaskChange[] = [];
+    let completed = 0;
+    const host = document.createElement('main');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    const show = (t: Task) => act(async () => root.render(<SubtaskList task={t} onChange={async (c) => (changes.push(c), true)} onCompleteTask={() => completed++} />));
+    await show(tasks[1]);
+    const add = host.querySelector<HTMLInputElement>('input[aria-label="Add a subtask"]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(add, 'Read it aloud');
+      add.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => add.form!.requestSubmit());
+    await act(async () => host.querySelector<HTMLInputElement>('input[aria-label="Done: Write the ending"]')!.click());
+    await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Delete subtask: Outline the scenes"]')!.click());
+    expect(changes).toEqual([
+      { kind: 'add', text: 'Read it aloud' },
+      { kind: 'toggle', subtaskId: 's2' },
+      { kind: 'remove', subtaskId: 's1' },
+    ]);
+    expect(host.querySelector('.subtask-all-done')).toBeNull();
+    await show({ ...tasks[1], subtasks: tasks[1].subtasks!.map((x) => ({ ...x, done: true })) });
+    await act(async () => [...host.querySelectorAll('button')].find((b) => b.textContent === 'Mark done')!.click());
+    expect(completed).toBe(1);
+    await act(async () => [...host.querySelectorAll('button')].find((b) => b.textContent === 'Not yet')!.click());
+    expect(host.querySelector('.subtask-all-done')).toBeNull();
+    act(() => root.unmount());
   });
 
   it('Editor metadata rail has no violations', async () => {

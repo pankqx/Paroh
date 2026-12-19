@@ -4,6 +4,7 @@ import { CheckRow } from '../../components/CheckRow';
 import { groupTasks } from '../../domain/tasks';
 import { useTasks } from '../../hooks/useTasks';
 import { NudgeMenu } from '../todo/NudgeMenu';
+import { SubtaskCount } from '../todo/Subtasks';
 
 export function TasksCard({ today, onOpenPage }: { today: string; onOpenPage: () => void }) {
   const { tasks, create, toggle, resolveNudge, error } = useTasks();
@@ -29,11 +30,14 @@ export function TasksCard({ today, onOpenPage }: { today: string; onOpenPage: ()
       <ul className="check-list">
         {g.nudges.map((t) => (
           <CheckRow key={t.id} checked={false} label={t.text} onToggle={() => void toggle(t.id)}>
+            <SubtaskCount task={t} />
             <NudgeMenu task={t} onResolve={(a, why) => void resolveNudge(t.id, a, why)} />
           </CheckRow>
         ))}
         {[...g.today, ...doneToday].map((t) => (
-          <CheckRow key={t.id} checked={t.done} label={t.text} onToggle={() => void toggle(t.id)} />
+          <CheckRow key={t.id} checked={t.done} label={t.text} onToggle={() => void toggle(t.id)}>
+            <SubtaskCount task={t} />
+          </CheckRow>
         ))}
       </ul>
       {g.nudges.length + g.today.length + doneToday.length === 0 && <p className="muted small">Nothing on your list. Add one, or just write.</p>}

@@ -109,6 +109,36 @@
 .comment-form .filter-input { min-height: 38px; }
 .task-detail-delete { align-self: flex-start; color: var(--danger); }
 
+/* Subtasks */
+.subtask-chip { gap: 6px; }
+.subtask-chip.all-done { background: color-mix(in srgb, var(--success) 14%, var(--surface)); color: var(--success); }
+.subtask-bar { position: relative; width: 28px; height: 4px; border-radius: var(--radius-full); background: color-mix(in srgb, currentColor 18%, transparent); overflow: hidden; }
+.subtask-bar i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: currentColor; transition: width 320ms var(--ease-out); }
+.task-steps-toggle { width: 30px; height: 30px; color: var(--text-3); }
+.task-steps-toggle svg { transition: transform var(--dur) var(--ease-out); }
+.task-steps-toggle.on { color: var(--accent); }
+.task-steps-toggle.on svg { transform: rotate(180deg); }
+.task-subtasks { display: flex; flex-direction: column; gap: var(--space-2); padding-top: var(--space-4); border-top: 1px solid var(--border); }
+.subtasks { display: flex; flex-direction: column; gap: var(--space-2); }
+.task-card .subtasks { flex-basis: 100%; margin-left: 32px; }
+.subtask-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.subtask { display: flex; align-items: center; gap: var(--space-2); min-height: 34px; border-radius: var(--radius-sm); animation: rise 300ms var(--ease-out) both; }
+.subtask:hover { background: var(--surface-2); }
+.subtask > input[type='checkbox'], .subtask-label input { flex-shrink: 0; margin: 0 2px 0 4px; }
+.subtask-label { display: flex; align-items: center; gap: var(--space-2); flex: 1; min-width: 0; padding: 4px 0; cursor: pointer; font: 400 14px/1.4 var(--font-sans); color: var(--text-2); }
+.subtask-input { flex: 1; min-width: 0; border: 0; background: none; outline: none; padding: 4px 2px; border-radius: var(--radius-sm); font: 400 14px/1.4 var(--font-sans); color: var(--text); }
+.subtask-input:focus-visible { box-shadow: 0 0 0 2px var(--accent-ring); }
+.subtask.done .subtask-input, .subtask.done .subtask-text { color: var(--text-3); text-decoration: line-through; text-decoration-color: color-mix(in srgb, currentColor 60%, transparent); }
+.subtask-delete { opacity: 0; color: var(--text-3); transition: opacity var(--dur-fast); }
+.subtask:hover .subtask-delete, .subtask:focus-within .subtask-delete, .subtask-delete:focus-visible { opacity: 1; }
+.subtask-add { display: flex; align-items: center; gap: var(--space-2); padding: 2px 6px; border-radius: var(--radius-sm); border: 1px dashed var(--border-strong); color: var(--text-3); }
+.subtask-add:focus-within { border-style: solid; border-color: var(--accent); }
+.subtask-add .subtask-input { color: var(--text); }
+.subtask-undo { display: flex; align-items: center; gap: var(--space-2); font: 400 13px/1.4 var(--font-sans); color: var(--text-2); }
+.subtask-undo .link-btn { display: inline-flex; align-items: center; gap: 4px; }
+.subtask-all-done { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: color-mix(in srgb, var(--success) 10%, var(--surface)); color: var(--text); font: 500 13.5px/1.4 var(--font-sans); animation: rise 360ms var(--ease-out) both; }
+.subtask-all-done > svg { color: var(--success); flex-shrink: 0; }
+
 @media (max-width: 1100px) {
   .todo-page { flex-direction: column; }
   .todo-main { margin: 0 auto; width: 100%; }
@@ -121,6 +151,8 @@
   .task-composer { padding: var(--space-3) var(--space-4); }
   .composer-add { width: 100%; }
   .task-remove { opacity: 1; }
+  .subtask-delete { opacity: 1; }
+  .task-card .subtasks { margin-left: 0; }
   .task-open-icon { display: none; }
   .task-detail-grid { grid-template-columns: 1fr; }
 }

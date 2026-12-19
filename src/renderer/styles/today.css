@@ -41,6 +41,7 @@
 .tp-day.today .tp-dot { background: #ffffff; }
 .tp-block { display: flex; flex-direction: column; gap: 8px; }
 .tp-title { margin: 0; font: 600 12px/1.2 Inter, system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: var(--tp-muted); }
+.tp-steps { padding: 1px 8px; border-radius: 999px; background: var(--tp-soft); color: var(--tp-muted); font: 500 11.5px/1.6 Inter, system-ui, sans-serif; }
 .tp-empty { margin: 0; font: 400 13.5px/1.4 Inter, system-ui, sans-serif; color: var(--tp-muted); }
 .tp-plans { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .tp-plan { display: flex; align-items: baseline; gap: 10px; padding: 9px 12px; border-radius: 10px; background: var(--tp-soft); box-shadow: inset 3px 0 0 var(--area, var(--tp-ink)); font: 500 14px/1.35 Inter, system-ui, sans-serif; }

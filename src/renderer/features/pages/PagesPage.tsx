@@ -20,6 +20,8 @@ interface Props {
   onPagesChange?: (pages: PageSummary[]) => void;
   /** Drawn at the end of the tab bar for the page in front (Notes puts its folder picker here). */
   tabsExtra?: (pageId: string | null) => ReactNode;
+  /** The page details on the right (outline, backlinks, history). Hidden from the top bar or Ctrl+Shift+\. */
+  aside?: boolean;
 }
 
 /** A tab holds a page id, `db:<id>` for a database on its own, or `trash`. */
@@ -41,7 +43,7 @@ function readTabs(): { tabs: TabId[]; active: TabId | null } {
  * Pages (Make side): a Notion-like workspace. The tree on the left, tabs and an optional second page
  * beside the first, and the page's outline, backlinks, graph and history on the right.
  */
-export function PagesPage({ openId, onNavigate, embedded = false, onPagesChange, tabsExtra }: Props) {
+export function PagesPage({ openId, onNavigate, embedded = false, onPagesChange, tabsExtra, aside = true }: Props) {
   const [pages, setPages] = useState<PageSummary[] | null>(null);
   const [databases, setDatabases] = useState<DatabaseSummary[]>([]);
   const [boards, setBoards] = useState<{ id: string; title: string }[]>([]);
@@ -308,7 +310,7 @@ export function PagesPage({ openId, onNavigate, embedded = false, onPagesChange,
 
   const focusedId = pane === 'split' && split ? split : active;
   // Two pages side by side need the room, so the right column folds away in split view.
-  const showAside = !split && !!focusedId && !focusedId.startsWith('db:') && focusedId !== 'trash';
+  const showAside = aside && !split && !!focusedId && !focusedId.startsWith('db:') && focusedId !== 'trash';
 
   return (
     <PagesContext.Provider value={env}>

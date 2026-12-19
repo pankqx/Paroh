@@ -515,3 +515,28 @@
 }
 /* The folder picker for a page in Notes sits at the end of the page tabs. */
 .pg-folder-pick { margin-left: auto; flex-shrink: 0; }
+
+/* Hidden panels (top bar buttons, Ctrl+\ for the list, Ctrl+Shift+\ for the AI tools, Ctrl+J for the
+   dictation bar, Ctrl+. for focus mode). The AI tools button now shows at every width. */
+.np-tools-toggle { display: inline-flex; }
+@media (min-width: 1281px) {
+  .notepad.no-side { grid-template-columns: minmax(240px, 290px) minmax(0, 1fr); }
+  .notepad.no-side .np-side { display: none; }
+}
+@media (min-width: 861px) {
+  .notepad.no-list { grid-template-columns: minmax(0, 1fr) minmax(250px, 300px); }
+  .notepad.no-list .np-list { display: none; }
+  .notepad.no-list .np-pages { grid-column: 1 / -1; }
+  .notepad.no-list.no-side { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 861px) and (max-width: 1280px) {
+  .notepad.no-list { grid-template-columns: minmax(0, 1fr); }
+}
+
+.np-dict { position: relative; }
+.np-dict-fold { position: absolute; right: clamp(16px, 4vw, 40px); bottom: 20px; color: var(--text-3); }
+/* Folded: one slim line. */
+.np-dict.folded { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px clamp(16px, 4vw, 40px); background: transparent; }
+.np-dict.folded .np-dict-fold { position: static; margin-left: auto; }
+.np-dict.folded .np-key { min-width: 34px; height: 34px; padding: 0 8px; font-size: 14px; }
+.np-rec.small { width: 36px; height: 36px; box-shadow: none; }

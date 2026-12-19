@@ -15,6 +15,8 @@ import { SHOW_ALL, SHOW_DEFAULT, SHOW_NONE, accentOf, dayIndex, monthAt, monthCe
 import { PlanDialog } from './PlanDialog';
 import { usePlanner } from './usePlanner';
 import { YearView } from './YearView';
+import { YearRail } from './YearRail';
+import { useFocusMode, usePanel } from '../../app/panels';
 
 type Mode = 'month' | 'agenda' | 'year';
 
@@ -52,7 +54,13 @@ export function PlannerPage({ today, entries, onOpenEntry }: Props) {
   const [mode, setModeState] = useState<Mode>(readMode);
   const [show, setShowState] = useState<CalendarShow>(() => parseShow(localStorage.getItem(SHOW_KEY)));
   const [picked, setPicked] = useState(today);
-  const [panel, setPanel] = useState(true);
+  // The day panel (right) and the year rail (left) can each be hidden, and focus mode hides both.
+  const [panelOpen, setPanel] = usePanel('calendar', 'right');
+  const [railOpen] = usePanel('calendar', 'left');
+  const focusMode = useFocusMode();
+  const panel = panelOpen && !focusMode;
+  const rail = railOpen && !focusMode;
+  const [visible, setVisible] = useState(today.slice(0, 7));
   const [dialog, setDialog] = useState<{ date: string; event?: PlanEvent } | null>(null);
   const [year, setYear] = useState(Number(today.slice(0, 4)));
   const jump = useRef<((month: string, smooth: boolean) => void) | null>(null);
@@ -144,11 +152,13 @@ export function PlannerPage({ today, entries, onOpenEntry }: Props) {
           />
         </div>
       ) : (
-        <div className={`pz-body ${panel ? 'with-panel' : ''}`}>
+        <div className={`pz-body ${panel ? 'with-panel' : ''} ${rail ? 'with-rail' : ''}`}>
+          {rail && <YearRail visible={visible} today={today} events={planner.events} onJump={(month) => jump.current?.(month, true)} />}
           <div className="pz-scroll">
             <EndlessMonths
               start={picked.slice(0, 7)}
               jumpRef={jump}
+              onVisible={setVisible}
               render={(month) =>
                 mode === 'month' ? (
                   <MonthGrid key={month} month={month} today={today} picked={picked} show={show} itemsOn={itemsOn} habits={habits.habits} onPick={pick} />
@@ -253,12 +263,16 @@ function scrollBoxTo(box: HTMLElement, top: number, smooth = false): void {
   else box.scrollTop = top;
 }
 
-function EndlessMonths({ start, render, jumpRef }: { start: string; render: (month: string) => ReactNode; jumpRef: MutableRefObject<((month: string, smooth: boolean) => void) | null> }) {
+function EndlessMonths({ start, render, jumpRef, onVisible }: { start: string; render: (month: string) => ReactNode; jumpRef: MutableRefObject<((month: string, smooth: boolean) => void) | null>; onVisible?: (month: string) => void }) {
   const [origin, setOrigin] = useState(start);
   const [range, setRange] = useState<[number, number]>([-6, 12]);
   const list = useRef<HTMLDivElement>(null);
   const anchor = useRef<{ month: string; top: number } | null>(null);
   const jumping = useRef<string | null>(start);
+  const onVisibleRef = useRef(onVisible);
+  useEffect(() => {
+    onVisibleRef.current = onVisible;
+  }, [onVisible]);
 
   const jumpTo = useCallback((month: string, smooth: boolean) => {
     const sc = list.current?.parentElement;
@@ -299,7 +313,23 @@ function EndlessMonths({ start, render, jumpRef }: { start: string; render: (mon
       const first = sc.querySelector<HTMLElement>('[data-month]');
       return first?.dataset.month ? { month: first.dataset.month, top: first.offsetTop } : null;
     };
+    // The month at the top of the view, for the year rail.
+    let lastSeen = '';
+    const report = () => {
+      if (!onVisibleRef.current) return;
+      const line = sc.scrollTop + 120;
+      let seen = '';
+      for (const el of sc.querySelectorAll<HTMLElement>('[data-month]')) {
+        if (el.offsetTop - (list.current?.offsetTop ?? 0) > line) break;
+        seen = el.dataset.month ?? seen;
+      }
+      if (seen && seen !== lastSeen) {
+        lastSeen = seen;
+        onVisibleRef.current(seen);
+      }
+    };
     const onScroll = () => {
+      report();
       if (sc.scrollTop < 800) {
         anchor.current = firstMonth();
         setRange(([a, b]) => [a - 6, Math.min(b, a - 6 + 48)]);

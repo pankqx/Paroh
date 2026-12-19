@@ -1,7 +1,7 @@
 import { UpdatePill } from './UpdatePill';
 import { LocalAiPill } from '../features/ask/LocalAiPill';
 import { Menu, Search, Settings as Gear } from 'lucide-react';
-import type { Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { BrandMark } from '../components/BrandMark';
 
 interface Props {
@@ -17,12 +17,14 @@ interface Props {
   roomSettingsOpen: boolean;
   roomLabel: string;
   gearRef: Ref<HTMLButtonElement>;
+  /** The layout buttons: hide the menu, this screen's panels, focus mode. */
+  layout?: ReactNode;
 }
 
 const isMac = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform);
 
 /** The top bar, kept quiet: where you are, the update and local AI notes, and this room's settings. */
-export function TopBar({ crumb, navOpen, onMenu, onOpenPalette, onOpenSettings, showSearch, onRoomSettings, roomSettingsOpen, roomLabel, gearRef }: Props) {
+export function TopBar({ crumb, navOpen, onMenu, onOpenPalette, onOpenSettings, showSearch, onRoomSettings, roomSettingsOpen, roomLabel, gearRef, layout }: Props) {
   return (
     <header className={`topbar ${showSearch ? 'with-search' : ''}`}>
       {/* Only shown on narrow screens, where the sidebar becomes a drawer. */}
@@ -45,6 +47,7 @@ export function TopBar({ crumb, navOpen, onMenu, onOpenPalette, onOpenSettings, 
             {isMac ? '⌘' : 'Ctrl'} K
           </kbd>
         </button>
+        {layout}
         {onRoomSettings && (
           <button ref={gearRef} className={`top-btn top-gear ${roomSettingsOpen ? 'on' : ''}`} onClick={onRoomSettings} aria-label={`${roomLabel} settings`} aria-expanded={roomSettingsOpen} aria-haspopup="dialog" title={`${roomLabel} settings`}>
             <Gear size={18} strokeWidth={1.8} aria-hidden="true" />

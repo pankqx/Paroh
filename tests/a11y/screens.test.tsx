@@ -34,6 +34,7 @@ import { SettingsPage } from '../../src/renderer/features/settings/SettingsPage'
 import { OnboardingPage } from '../../src/renderer/features/onboarding/OnboardingPage';
 import { HealingPromptsPage } from '../../src/renderer/features/healing/HealingPromptsPage';
 import { NotepadPage } from '../../src/renderer/features/notepad/NotepadPage';
+import { LayoutToggles } from '../../src/renderer/app/LayoutToggles';
 import type { Note } from '../../src/shared/types/Note';
 import type { Page, PageSummary } from '../../src/shared/types/Page';
 import type { Database } from '../../src/shared/types/Database';
@@ -401,6 +402,14 @@ describe('accessibility (axe-core)', () => {
         'div',
       ),
     ).toEqual([]);
+    // The layout buttons for a screen with all three panels, and one with none.
+    expect(
+      await violations(
+        <TopBar crumb="Write  /  Notes" navOpen={false} onMenu={noop} onOpenPalette={noop} onOpenSettings={noop} roomSettingsOpen={false} roomLabel="Notes" gearRef={gear} layout={<LayoutToggles screen="notes" navStyle="dock" navHidden={false} />} />,
+        'div',
+      ),
+    ).toEqual([]);
+    expect(await violations(<LayoutToggles screen={null} navStyle="sidebar" navHidden />, 'div')).toEqual([]);
     expect(await violations(<SectionTabs view={{ name: 'calendar' }} today="2026-10-02" onNavigate={noop} />)).toEqual([]);
     expect(await violations(<Dock today="2026-10-02" view={{ name: 'canvas' }} onNavigate={noop} onOpenPalette={noop} />)).toEqual([]);
     expect(await violations(<CommandPalette today="2026-10-02" onClose={noop} onNavigate={noop} onSearch={noop} onVoice={noop} />)).toEqual([]);
@@ -513,6 +522,12 @@ describe('accessibility (axe-core)', () => {
     localStorage.setItem('paroh.pages.tabs', JSON.stringify({ tabs: ['p1'], active: 'p1' }));
     expect(await violations(<NotepadPage page={{ id: 'p1' }} onOpen={noop} onOpenPage={noop} onNavigate={noop} />)).toEqual([]);
     localStorage.removeItem('paroh.pages.tabs');
+    // Every panel hidden: no list, no AI tools, the dictation bar folded to one line.
+    aiFeatures = { 'notepad-ai': true, transcription: true };
+    for (const side of ['left', 'right', 'bottom']) localStorage.setItem(`paroh.panel.notes.${side}`, 'off');
+    expect(await violations(<NotepadPage openId="2026-12-09-214100-abcd" onOpen={noop} onOpenPage={noop} onNavigate={noop} />)).toEqual([]);
+    for (const side of ['left', 'right', 'bottom']) localStorage.removeItem(`paroh.panel.notes.${side}`);
+    aiFeatures = {};
   });
 
   it('Pages has no violations: the tree, a page with blocks, the right column, and every database view', async () => {

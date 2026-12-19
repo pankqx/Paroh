@@ -1,4 +1,4 @@
-import { Mic, Pause, Play, Square, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Mic, Pause, Play, Square, X } from 'lucide-react';
 import { SPEECH_MODEL } from '../../../shared/speechModel';
 import type { BlockType } from '../../../shared/types/Note';
 import type { DockAction } from '../../domain/dictation';
@@ -47,6 +47,10 @@ export const DOCK_KEYS: Key[] = [
 ];
 
 interface Props {
+  /** Folded to one slim line: the mic, the format keys and a button to open it again. Never while recording. */
+  folded?: boolean;
+  /** Fold or open the bar (remembered, like the side panels; Ctrl+J). */
+  onFold?: (folded: boolean) => void;
   live: DictationState | null;
   /** What went wrong with the last dictation, shown after it stopped. */
   error?: string | null;
@@ -66,7 +70,7 @@ interface Props {
 }
 
 /** The bottom of the Notepad: record, the dot waveform, the clock, and the symbol dock. */
-export function DictationBar({ live, error = null, editorType, nextNumber, language, onLanguage, onStart, onStop, onPause, onResume, onDiscard, onTap, onFormat }: Props) {
+export function DictationBar({ folded = false, onFold, live, error = null, editorType, nextNumber, language, onLanguage, onStart, onStop, onPause, onResume, onDiscard, onTap, onFormat }: Props) {
   const enabled = useAiFeature('transcription');
   const model = useSpeechModel();
   const recording = live !== null && live.stage !== 'done';
@@ -82,6 +86,54 @@ export function DictationBar({ live, error = null, editorType, nextNumber, langu
     { label: stage === 'paused' ? 'Paused' : 'Ready', on: !recording || stage === 'paused' },
   ];
   const levels = live?.levels ?? Array.from({ length: 48 }, () => 0);
+
+  const keys = (
+    <div role="toolbar" aria-label={recording ? 'Symbol dock' : 'Format'} className="np-keys">
+      {DOCK_KEYS.map((k) => {
+        const active = !!k.format && k.format !== 'p' && k.format !== 'undo' && k.format === editorType;
+        const glyph = k.glyph === '1.' && recording ? `${nextNumber}.` : k.glyph;
+        const usable = recording ? stage !== 'finishing' : !!k.format;
+        if (folded && !k.format) return null;
+        return (
+          <button
+            key={k.label}
+            className={`np-key ${active ? 'on' : ''}`}
+            aria-label={k.label}
+            aria-pressed={k.format && k.format !== 'undo' ? !!active : undefined}
+            title={recording || k.format ? k.label : `${k.label}, while dictating`}
+            disabled={!usable}
+            // Keeps the caret in the note: the line you are on is the one that changes.
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => (recording ? onTap(k.live) : k.format && onFormat(k.format))}
+          >
+            {glyph}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  // Folded: one quiet line, so the note gets the height. Pressing the mic opens the full bar as it records.
+  if (folded) {
+    return (
+      <section className="np-dict folded" aria-label="Dictation">
+        <button className="np-rec small" onClick={ready ? onStart : () => onFold?.(false)} aria-label={ready ? 'Start dictating' : 'Set up dictation'} title={ready ? 'Dictate' : 'Set up dictation'}>
+          <Mic size={17} strokeWidth={1.9} aria-hidden="true" />
+        </button>
+        {keys}
+        {(live?.error ?? error) && (
+          <span className="error-text small" role="alert">
+            {live?.error ?? error}
+          </span>
+        )}
+        {onFold && (
+          <button className="icon-btn small np-dict-fold" onClick={() => onFold(false)} aria-label="Open the dictation bar" title="Open the dictation bar (Ctrl+J)">
+            <ChevronUp size={16} aria-hidden="true" />
+          </button>
+        )}
+      </section>
+    );
+  }
 
   return (
     <section className={`np-dict ${recording ? 'recording' : ''} ${stage === 'paused' ? 'paused' : ''}`} aria-label="Dictation">
@@ -169,28 +221,12 @@ export function DictationBar({ live, error = null, editorType, nextNumber, langu
         </p>
       )}
 
-      <div role="toolbar" aria-label={recording ? 'Symbol dock' : 'Format'} className="np-keys">
-        {DOCK_KEYS.map((k) => {
-          const active = !!k.format && k.format !== 'p' && k.format !== 'undo' && k.format === editorType;
-          const glyph = k.glyph === '1.' && recording ? `${nextNumber}.` : k.glyph;
-          const usable = recording ? stage !== 'finishing' : !!k.format;
-          return (
-            <button
-              key={k.label}
-              className={`np-key ${active ? 'on' : ''}`}
-              aria-label={k.label}
-              aria-pressed={k.format && k.format !== 'undo' ? !!active : undefined}
-              title={recording || k.format ? k.label : `${k.label}, while dictating`}
-              disabled={!usable}
-              // Keeps the caret in the note: the line you are on is the one that changes.
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => (recording ? onTap(k.live) : k.format && onFormat(k.format))}
-            >
-              {glyph}
-            </button>
-          );
-        })}
-      </div>
+      {keys}
+      {onFold && !recording && (
+        <button className="icon-btn small np-dict-fold" onClick={() => onFold(true)} aria-label="Fold the dictation bar" title="Fold the dictation bar (Ctrl+J)">
+          <ChevronDown size={16} aria-hidden="true" />
+        </button>
+      )}
     </section>
   );
 }

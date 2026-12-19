@@ -26,6 +26,11 @@ import type { PageSummary } from '../../../shared/types/Page';
 import type { Navigate } from '../../app/App';
 import { PagesPage } from '../pages/PagesPage';
 import { useLocalAi } from './useLocalAi';
+import { useFocusMode, usePanel } from '../../app/panels';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+
+/** Wide enough for the AI tools to sit beside the note; narrower, they slide over it. */
+const SIDE_BY_SIDE = '(min-width: 1281px)';
 
 interface Props {
   /** The note to show; without one the newest note opens. */
@@ -114,6 +119,21 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
   const [editorType, setEditorType] = useState<BlockType | null>(null);
   const [focusLine, setFocusLine] = useState<string | null>(null);
   const [toolsOpen, setToolsOpen] = useState(false);
+  // Each panel can be hidden (top bar buttons, Ctrl+\ and friends); focus mode hides them all.
+  const focusMode = useFocusMode();
+  const [listOpen] = usePanel('notes', 'left');
+  const [sideOpen, setSideOpen] = usePanel('notes', 'right');
+  const [dictOpen, setDictOpen] = usePanel('notes', 'bottom');
+  const [pageAside] = usePanel('pages', 'right');
+  const sideBySide = useMediaQuery(SIDE_BY_SIDE);
+  // On a narrow window the AI tools slide over the note: a shortcut that flips them opens or closes that too.
+  const sideSeen = useRef(sideOpen);
+  useEffect(() => {
+    if (sideSeen.current === sideOpen) return;
+    sideSeen.current = sideOpen;
+    setToolsOpen(sideOpen);
+  }, [sideOpen]);
+  const toggleSide = () => (sideBySide ? setSideOpen(!sideOpen) : setToolsOpen((o) => !o));
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [tagDraft, setTagDraft] = useState<string | null>(null);
   const editorRef = useRef<BlockEditor | null>(null);
@@ -713,7 +733,7 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
   const recording = live !== null;
 
   return (
-    <div className={`notepad ${toolsOpen && !page ? 'tools-open' : ''} ${shown || openId || page ? 'has-note' : ''}`}>
+    <div className={`notepad ${toolsOpen && !page && !focusMode ? 'tools-open' : ''} ${shown || openId || page ? 'has-note' : ''} ${listOpen && !focusMode ? '' : 'no-list'} ${sideOpen && !focusMode ? '' : 'no-side'}`}>
       <NoteListPane
         items={notes.items}
         pages={pages}
@@ -742,7 +762,7 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
 
       {page ? (
         <div className="np-pages">
-          <PagesPage embedded openId={page.id} onNavigate={onNavigate} onPagesChange={adoptPages} tabsExtra={pageFolderPick} />
+          <PagesPage embedded aside={pageAside && !focusMode} openId={page.id} onNavigate={onNavigate} onPagesChange={adoptPages} tabsExtra={pageFolderPick} />
         </div>
       ) : (
       <>
@@ -793,7 +813,7 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
                 <button className="icon-btn" onClick={() => setConfirmDelete(true)} aria-label="Delete note" title="Delete">
                   <Trash2 size={17} aria-hidden="true" />
                 </button>
-                <button className="icon-btn np-tools-toggle" onClick={() => setToolsOpen((o) => !o)} aria-pressed={toolsOpen} aria-label="AI tools and Read aloud" title="AI tools and Read aloud">
+                <button className="icon-btn np-tools-toggle" onClick={toggleSide} aria-pressed={sideBySide ? sideOpen : toolsOpen} aria-label="AI tools and Read aloud" title="AI tools and Read aloud (Ctrl+Shift+\)">
                   <PanelRight size={17} aria-hidden="true" />
                 </button>
               </span>
@@ -920,6 +940,8 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
         )}
 
         <DictationBar
+          folded={(!dictOpen || focusMode) && !recording}
+          onFold={(folded) => setDictOpen(!folded)}
           live={live}
           error={dictError}
           editorType={editorType}

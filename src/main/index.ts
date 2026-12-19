@@ -21,6 +21,7 @@ import { attachContextMenu } from './contextMenu';
 import { installDictionaries, NO_DOWNLOADS, spellLanguage } from './spellcheck';
 import { UpdateService, type Updater } from './updates';
 import { windowIcon } from './windowIcon';
+import { frameOptions, registerWindowIpc, watchWindowState } from './windowFrame';
 import { registerUpdatesIpc } from './ipc/updates.ipc';
 import { ReminderScheduler } from './reminders';
 import { readSettings, resolveVaultPath, updateSettings } from './settings';
@@ -119,6 +120,8 @@ function createWindow(): void {
     minHeight: 640,
     title: 'Paroh',
     ...windowIcon(),
+    // Our own close / minimise / maximise buttons on Linux and Windows (windowFrame.ts).
+    ...frameOptions(),
     // Paper, the default palette, so the window never flashes another colour before the first paint.
     backgroundColor: '#F6F4EE',
     // Hides the default File/Edit/View bar on Windows and Linux; Alt still reveals it.
@@ -134,6 +137,7 @@ function createWindow(): void {
   });
 
   mainWindow = win;
+  watchWindowState(win);
   win.on('closed', () => {
     if (mainWindow === win) mainWindow = null;
   });
@@ -308,6 +312,7 @@ app.whenReady().then(async () => {
     },
   });
   registerUpdatesIpc(updates);
+  registerWindowIpc();
   void updates.start();
 
   registerEntriesIpc(() => service);

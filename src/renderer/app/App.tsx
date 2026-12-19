@@ -36,9 +36,13 @@ import { RoomSettings } from './RoomSettings';
 import { OPEN_ROOM_SETTINGS, type OpenRoomSettingsDetail } from './roomSettingsMenu';
 import { Splash } from './Splash';
 import { TopBar } from './TopBar';
+import { WindowControls, useOwnWindowFrame } from './WindowControls';
 import { UpdateReadyCard } from './UpdateReadyCard';
 import { LayoutToggles } from './LayoutToggles';
 import { panelShortcut, screenOf, setFocusMode, toggleFocusMode, toggleNav, togglePanel, PANELS, useFocusMode, useNavHidden } from './panels';
+
+// On macOS the system's traffic lights sit inside the window (main/windowFrame.ts); the frame leaves them room.
+const MAC_INSET = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform) && window.paroh?.platform === 'desktop';
 
 export type View =
   | { name: 'canvas' }
@@ -81,6 +85,7 @@ export function App() {
   // Every panel can be hidden (Ctrl+\ and friends); focus mode hides all of them at once.
   const navHidden = useNavHidden();
   const focusMode = useFocusMode();
+  const ownFrame = useOwnWindowFrame();
   const [paletteOpen, setPaletteOpen] = useState(false);
   // The gear's panel: this room's settings. Opened from the top bar, or by a room ("Set up dictation").
   const [roomSettings, setRoomSettings] = useState<OpenRoomSettingsDetail | null>(null);
@@ -219,7 +224,7 @@ export function App() {
       {ready && onboarded && (
         <RecorderProvider>
           <AskContext.Provider value={openAsk}>
-            <div className={`app nav-${navStyle} ${navOpen ? 'nav-open' : ''} ${ask ? 'ask-open' : ''} ${navHidden ? 'nav-hidden' : ''} ${focusMode ? 'focus-mode' : ''}`}>
+            <div className={`app nav-${navStyle} ${navOpen ? 'nav-open' : ''} ${ask ? 'ask-open' : ''} ${navHidden ? 'nav-hidden' : ''} ${focusMode ? 'focus-mode' : ''} ${ownFrame ? 'own-frame' : ''} ${MAC_INSET ? 'mac-inset' : ''}`}>
               {navOpen && <div className="nav-backdrop" aria-hidden="true" onClick={() => setNavOpen(false)} />}
               <Sidebar view={view} today={today} vaultPath={vault.path} onNavigate={navigate} onChooseVault={vault.choose} onOpenPalette={() => setPaletteOpen(true)} />
               <div className="app-body">
@@ -299,6 +304,12 @@ export function App() {
               </div>
               {/* The floating menu, on every screen. Notes and Boards leave room for it under their own bars. */}
               {navStyle === 'dock' && !navHidden && !focusMode && <Dock today={today} view={view} onNavigate={navigate} onOpenPalette={() => setPaletteOpen(true)} />}
+              {focusMode && ownFrame && (
+                <>
+                  <div className="focus-drag" aria-hidden="true" />
+                  <WindowControls className="focus-win" />
+                </>
+              )}
               {focusMode && (
                 <button className="focus-exit" onClick={() => setFocusMode(false)} title="Leave focus mode (Ctrl+.)">
                   Leave focus

@@ -1,12 +1,23 @@
 import type { UpdateStatus } from '../shared/updates';
 import type { AskEvent, IndexStatus } from '../shared/localAi';
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
-import { IPC, type ParohApi, type VaultChange } from '../shared/ipc-contract';
+import { IPC, type ParohApi, type VaultChange, type WindowState } from '../shared/ipc-contract';
 import type { SpeechModelStatus } from '../shared/speechModel';
 
 // The renderer's only door to the vault: explicit methods, no generic invoke (docs/api.md).
 const api: ParohApi = {
   platform: 'desktop',
+  window: {
+    state: () => ipcRenderer.invoke(IPC.windowState),
+    minimize: () => ipcRenderer.invoke(IPC.windowMinimize),
+    toggleMaximize: () => ipcRenderer.invoke(IPC.windowToggleMaximize),
+    close: () => ipcRenderer.invoke(IPC.windowClose),
+    onChanged: (listener) => {
+      const handler = (_e: IpcRendererEvent, state: WindowState) => listener(state);
+      ipcRenderer.on(IPC.windowChanged, handler);
+      return () => ipcRenderer.removeListener(IPC.windowChanged, handler);
+    },
+  },
   entries: {
     save: (entry) => ipcRenderer.invoke(IPC.entriesSave, entry),
     load: (date) => ipcRenderer.invoke(IPC.entriesLoad, date),

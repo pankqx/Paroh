@@ -153,6 +153,12 @@ export const IPC = {
   updatesInstall: 'updates:install',
   /** main → renderer: update checks, downloads and their results. */
   updatesChanged: 'updates:changed',
+  windowState: 'window:state',
+  windowMinimize: 'window:minimize',
+  windowToggleMaximize: 'window:toggleMaximize',
+  windowClose: 'window:close',
+  /** main → renderer: the window was maximised, restored, focused or blurred. */
+  windowChanged: 'window:changed',
   settingsCompleteOnboarding: 'settings:completeOnboarding',
   aiSetApiKey: 'ai:setApiKey',
   aiNoteGenerate: 'ai:noteGenerate',
@@ -269,12 +275,29 @@ export type SubtaskChange =
   | { kind: 'move'; subtaskId: string; to: number }
   | { kind: 'restore'; subtask: Subtask; at: number };
 
+/** The desktop window, for Paroh's own close / minimise / maximise buttons. */
+export interface WindowState {
+  maximized: boolean;
+  fullScreen: boolean;
+  focused: boolean;
+  /** False on macOS, which keeps its own traffic lights. */
+  ownButtons: boolean;
+}
+
 /** Which shell is running the renderer. The phone app has no folder picker, export, reminders or AI yet. */
 export type Platform = 'desktop' | 'mobile';
 
 /** The typed surface the renderer sees as `window.paroh` (docs/api.md). */
 export interface ParohApi {
   platform: Platform;
+  /** The desktop window's buttons. Missing on the phone. */
+  window?: {
+    state(): Promise<WindowState | null>;
+    minimize(): Promise<void>;
+    toggleMaximize(): Promise<void>;
+    close(): Promise<void>;
+    onChanged(listener: (state: WindowState) => void): () => void;
+  };
   entries: {
     save(entry: Entry): Promise<Result<Entry>>;
     load(date: string): Promise<Result<Entry | null>>;

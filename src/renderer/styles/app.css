@@ -337,3 +337,10 @@
 .btn-danger-solid:hover:not(:disabled) { filter: brightness(1.06); }
 @keyframes confirm-in { from { opacity: 0; transform: translateY(8px) scale(0.97); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .confirm-scrim, .confirm-card { animation: none; } }
+
+/* A screen that threw while drawing (ErrorBoundary): a calm card in its place, never a blank window. */
+.error-card { width: min(460px, calc(100% - 2 * var(--space-4))); margin: var(--space-10) auto; padding: var(--space-6); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); color: var(--text); box-shadow: var(--shadow-card); }
+.error-card-title { margin: 0; font: var(--text-h2); }
+.error-card-text { margin: var(--space-2) 0 0; font: var(--text-small); color: var(--text-2); }
+.error-card-detail { margin: var(--space-3) 0 0; font: 12.5px/1.45 var(--font-mono); color: var(--text-3); overflow-wrap: anywhere; max-height: 6em; overflow: auto; }
+.error-card-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-6); }

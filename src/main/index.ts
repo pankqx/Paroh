@@ -18,6 +18,7 @@ import { registerEntriesIpc } from './ipc/entries.ipc';
 import { registerVaultIpc } from './ipc/vault.ipc';
 import { appImageNeedsNoSandbox } from './linuxSandbox';
 import { attachContextMenu } from './contextMenu';
+import { installCrashGuard } from './crashGuard';
 import { installDictionaries, NO_DOWNLOADS, spellLanguage } from './spellcheck';
 import { UpdateService, type Updater } from './updates';
 import { windowIcon } from './windowIcon';
@@ -49,6 +50,9 @@ import { registerLocalAiIpc } from './ipc/localAi.ipc';
 import { broadcastNotesChanged, openQuickNote, registerQuickNote, unregisterQuickNote, wantsQuickNote } from './quickNote';
 import { openTodayPanel, registerTopBarIpc, showTray, wantsToday, writeFeed } from './topBar';
 import { OllamaClient } from './ai/OllamaClient';
+
+// First of all, so an error anywhere below is logged instead of closing the app (crashGuard.ts).
+installCrashGuard();
 
 let service: EntryService;
 let stores: DailyStores & PageStores;
@@ -346,6 +350,11 @@ app.whenReady().then(async () => {
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
+}).catch((e: unknown) => {
+  // Paroh could not start (the vault folder can't be opened, say). Quit rather than keep running with no window,
+  // which would also stop the next launch, since only one Paroh runs at a time.
+  console.error('Paroh could not start:', e);
+  if (BrowserWindow.getAllWindows().length === 0) app.quit();
 });
 
 app.on('window-all-closed', () => {

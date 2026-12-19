@@ -33,6 +33,7 @@ import './styles/timeline.css';
 import './styles/today.css';
 import { App } from './app/App';
 import { ConfirmHost } from './components/ConfirmHost';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { applyAppearance } from './app/theme';
 import { QuickNote } from './features/notepad/QuickNote';
 import { TodayPanel } from './features/today/TodayPanel';
@@ -49,7 +50,8 @@ if (todayPanel) document.documentElement.classList.add('is-today-panel');
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {quick ? <QuickNote /> : todayPanel ? <TodayPanel /> : <App />}
+    {/* The last net: anything that throws outside a screen's own boundary shows a card, not a blank window. */}
+    <ErrorBoundary where="Paroh">{quick ? <QuickNote /> : todayPanel ? <TodayPanel /> : <App />}</ErrorBoundary>
     <ConfirmHost />
   </StrictMode>,
 );

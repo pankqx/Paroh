@@ -39,6 +39,7 @@ import { TopBar } from './TopBar';
 import { WindowControls, useOwnWindowFrame } from './WindowControls';
 import { UpdateReadyCard } from './UpdateReadyCard';
 import { LayoutToggles } from './LayoutToggles';
+import { ErrorBoundary } from '../components/ErrorBoundary';
 import { panelShortcut, screenOf, setFocusMode, toggleFocusMode, toggleNav, togglePanel, PANELS, useFocusMode, useNavHidden } from './panels';
 
 // On macOS the system's traffic lights sit inside the window (main/windowFrame.ts); the frame leaves them room.
@@ -254,51 +255,54 @@ export function App() {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                   >
-                    {view.name === 'canvas' && (
-                      // The footer (the big Paroh mark, links and the vault path) lives on the Settings page only.
-                      <HomeCanvas today={today} entries={entries} loadError={error} onOpenEntry={openEntry} onEntriesChanged={refreshList} onNavigate={navigate} />
-                    )}
-                    {view.name === 'prompts' && <HealingPromptsPage today={today} entryDates={entries.map((e) => e.date)} onOpenEntry={openEntry} onChanged={refreshList} />}
-                    {view.name === 'chapters' && <ChaptersPage today={today} onOpenEntry={openEntry} onOpenRange={(from, to) => navigate({ name: 'entries', query: '', from, to })} switcher={<LookBackSwitch value="chapters" onChange={(name) => navigate({ name })} />} />}
-                    {view.name === 'horizons' && <HorizonsPage today={today} entries={entries} onOpenEntry={openEntry} switcher={<LookBackSwitch value="horizons" onChange={(name) => navigate({ name })} />} />}
-                    {view.name === 'settings' && (
-                      <>
-                        <SettingsPage onVaultChanged={refreshList} />
-                        <AppFooter today={today} vaultPath={vault.path} onNavigate={navigate} />
-                      </>
-                    )}
-                    {view.name === 'habits' && <HabitsPage today={today} />}
-                    {view.name === 'todo' && <TodoPage today={today} />}
-                    {view.name === 'money' && <MoneyPage today={today} />}
-                    {view.name === 'boards' && <BoardsPage today={today} openId={view.id} />}
-                    {view.name === 'library' && <LibraryPage onNavigate={navigate} />}
-                    {(view.name === 'notepad' || view.name === 'pages') && (
-                      <NotepadPage
-                        openId={view.name === 'notepad' ? view.id : undefined}
-                        page={view.name === 'pages' ? { id: view.id } : undefined}
-                        onOpen={(id) => setView({ name: 'notepad', id })}
-                        onOpenPage={(id) => setView({ name: 'pages', id })}
-                        onNavigate={navigate}
-                      />
-                    )}
-                    {view.name === 'planner' && <PlannerPage today={today} entries={entries} onOpenEntry={openEntry} />}
-                    {view.name === 'audio' && <AudioLogsPage today={today} onOpenEntry={openEntry} />}
-                    {view.name === 'timeline' && <TimelinePage today={today} entries={entries} onOpenEntry={openEntry} />}
-                    {view.name === 'calendar' && <CalendarPage today={today} entries={entries} onOpenEntry={openEntry} />}
-                    {view.name === 'entries' && <AllEntriesPage key={`${view.from ?? ''}:${view.to ?? ''}`} query={view.query} initialFrom={view.from} initialTo={view.to} onQuery={(query) => setView({ ...view, query })} onOpenEntry={openEntry} />}
-                    {view.name === 'editor' && (
-                      <EditorPage
-                        key={view.date}
-                        date={view.date}
-                        entries={entries}
-                        onOpenEntry={openEntry}
-                        onOpenPage={(id) => navigate({ name: 'pages', id })}
-                        onOpenNote={(id) => navigate({ name: 'notepad', id })}
-                        onBack={() => navigate({ name: 'canvas' })}
-                        onSaved={refreshList}
-                        tabs={<SectionTabs view={view} today={today} onNavigate={navigate} />}
-                      />
-                    )}
+                    {/* A screen that throws shows a calm card here; the menu and top bar keep working. */}
+                    <ErrorBoundary onLeave={view.name === 'canvas' ? undefined : { label: 'Go home', run: () => navigate({ name: 'canvas' }) }}>
+                      {view.name === 'canvas' && (
+                        // The footer (the big Paroh mark, links and the vault path) lives on the Settings page only.
+                        <HomeCanvas today={today} entries={entries} loadError={error} onOpenEntry={openEntry} onEntriesChanged={refreshList} onNavigate={navigate} />
+                      )}
+                      {view.name === 'prompts' && <HealingPromptsPage today={today} entryDates={entries.map((e) => e.date)} onOpenEntry={openEntry} onChanged={refreshList} />}
+                      {view.name === 'chapters' && <ChaptersPage today={today} onOpenEntry={openEntry} onOpenRange={(from, to) => navigate({ name: 'entries', query: '', from, to })} switcher={<LookBackSwitch value="chapters" onChange={(name) => navigate({ name })} />} />}
+                      {view.name === 'horizons' && <HorizonsPage today={today} entries={entries} onOpenEntry={openEntry} switcher={<LookBackSwitch value="horizons" onChange={(name) => navigate({ name })} />} />}
+                      {view.name === 'settings' && (
+                        <>
+                          <SettingsPage onVaultChanged={refreshList} />
+                          <AppFooter today={today} vaultPath={vault.path} onNavigate={navigate} />
+                        </>
+                      )}
+                      {view.name === 'habits' && <HabitsPage today={today} />}
+                      {view.name === 'todo' && <TodoPage today={today} />}
+                      {view.name === 'money' && <MoneyPage today={today} />}
+                      {view.name === 'boards' && <BoardsPage today={today} openId={view.id} />}
+                      {view.name === 'library' && <LibraryPage onNavigate={navigate} />}
+                      {(view.name === 'notepad' || view.name === 'pages') && (
+                        <NotepadPage
+                          openId={view.name === 'notepad' ? view.id : undefined}
+                          page={view.name === 'pages' ? { id: view.id } : undefined}
+                          onOpen={(id) => setView({ name: 'notepad', id })}
+                          onOpenPage={(id) => setView({ name: 'pages', id })}
+                          onNavigate={navigate}
+                        />
+                      )}
+                      {view.name === 'planner' && <PlannerPage today={today} entries={entries} onOpenEntry={openEntry} />}
+                      {view.name === 'audio' && <AudioLogsPage today={today} onOpenEntry={openEntry} />}
+                      {view.name === 'timeline' && <TimelinePage today={today} entries={entries} onOpenEntry={openEntry} />}
+                      {view.name === 'calendar' && <CalendarPage today={today} entries={entries} onOpenEntry={openEntry} />}
+                      {view.name === 'entries' && <AllEntriesPage key={`${view.from ?? ''}:${view.to ?? ''}`} query={view.query} initialFrom={view.from} initialTo={view.to} onQuery={(query) => setView({ ...view, query })} onOpenEntry={openEntry} />}
+                      {view.name === 'editor' && (
+                        <EditorPage
+                          key={view.date}
+                          date={view.date}
+                          entries={entries}
+                          onOpenEntry={openEntry}
+                          onOpenPage={(id) => navigate({ name: 'pages', id })}
+                          onOpenNote={(id) => navigate({ name: 'notepad', id })}
+                          onBack={() => navigate({ name: 'canvas' })}
+                          onSaved={refreshList}
+                          tabs={<SectionTabs view={view} today={today} onNavigate={navigate} />}
+                        />
+                      )}
+                    </ErrorBoundary>
                   </motion.div>
                 </main>
               </div>

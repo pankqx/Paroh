@@ -122,6 +122,14 @@ const api: ParohApi = {
     close: () => ipcRenderer.invoke(IPC.quickNoteClose),
     status: () => ipcRenderer.invoke(IPC.quickNoteStatus),
   },
+  topBar: {
+    openToday: () => ipcRenderer.invoke(IPC.todayOpen),
+    closeToday: () => ipcRenderer.invoke(IPC.todayClose),
+    setTray: (on) => ipcRenderer.invoke(IPC.topBarSetTray, on),
+    calendarStatus: () => ipcRenderer.invoke(IPC.ubuntuCalendarStatus),
+    connectCalendar: () => ipcRenderer.invoke(IPC.ubuntuCalendarConnect),
+    disconnectCalendar: () => ipcRenderer.invoke(IPC.ubuntuCalendarDisconnect),
+  },
   horizons: {
     list: () => ipcRenderer.invoke(IPC.horizonsList),
     save: (input, id) => ipcRenderer.invoke(IPC.horizonsSave, input, id),

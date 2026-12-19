@@ -15,6 +15,8 @@ export interface AppSettings {
   reminderTime?: string;
   /** Ask GitHub for new releases; absent means off. */
   checkForUpdates?: boolean;
+  /** Paroh's icon in Ubuntu's top bar; absent means on. */
+  trayIcon?: boolean;
 }
 
 const settingsPath = () => join(app.getPath('userData'), 'settings.json');

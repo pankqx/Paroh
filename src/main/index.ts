@@ -43,6 +43,7 @@ import { MeaningIndex } from './ai/MeaningIndex';
 import { vaultSources } from './ai/vaultSources';
 import { registerLocalAiIpc } from './ipc/localAi.ipc';
 import { broadcastNotesChanged, openQuickNote, registerQuickNote, unregisterQuickNote, wantsQuickNote } from './quickNote';
+import { openTodayPanel, registerTopBarIpc, showTray, wantsToday, writeFeed } from './topBar';
 import { OllamaClient } from './ai/OllamaClient';
 
 let service: EntryService;
@@ -85,7 +86,22 @@ async function openVault(path: string): Promise<void> {
   setTimeout(() => {
     if (stores !== warm) return;
     void warm.notes.list().then(() => warm.pages.list());
+    refreshFeed();
   }, 1500);
+}
+
+/** Writes the plans out for Ubuntu's own calendar again, a moment after the last change. */
+let feedTimer: ReturnType<typeof setTimeout> | undefined;
+function refreshFeed(): void {
+  clearTimeout(feedTimer);
+  feedTimer = setTimeout(() => {
+    const s = stores;
+    const root = service?.root;
+    if (!s || !root) return;
+    void Promise.all([s.planner.list(), s.tasks.list()]).then(([p, t]) => {
+      if (p.ok && t.ok) return writeFeed(root, p.value.events, t.value).catch((e: Error) => console.error('Could not write the calendar file:', e.message));
+    });
+  }, 600);
 }
 
 let mainWindow: BrowserWindow | null = null;
@@ -135,11 +151,27 @@ function quickNote(): void {
   openQuickNote(PRELOAD, process.env.ELECTRON_RENDERER_URL, RENDERER_FILE);
 }
 
+/** The Today panel: the day's calendar and tasks down the right of the screen (`paroh --today`, or the top bar icon). */
+function today(): void {
+  openTodayPanel(PRELOAD, process.env.ELECTRON_RENDERER_URL, RENDERER_FILE);
+}
+
+function focusMain(): void {
+  const win = mainWindow;
+  if (!win) return createWindow();
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
+
+const trayActions = { today: () => today(), openMain: () => focusMain(), quickNote: () => quickNote() };
+
 // One Paroh at a time: a second launch focuses the open window instead of opening the vault twice.
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', (_e, argv) => {
   // `paroh --quick-note` (a custom keyboard shortcut) opens the floating note, not the main window.
   if (wantsQuickNote(argv)) return quickNote();
+  if (wantsToday(argv)) return today();
   const win = mainWindow;
   if (!win) return createWindow();
   if (win.isMinimized()) win.restore();
@@ -272,9 +304,18 @@ app.whenReady().then(async () => {
   void updates.start();
 
   registerEntriesIpc(() => service);
-  registerDailyIpc(() => stores, broadcastNotesChanged);
+  registerDailyIpc(() => stores, broadcastNotesChanged, refreshFeed);
   registerPagesIpc(() => stores, (keys) => (service ? service.entriesLinkingTo(keys) : null));
   registerQuickNote(quickNote);
+  registerTopBarIpc(
+    () => service.root,
+    today,
+    (on) => {
+      void updateSettings({ trayIcon: on });
+      showTray(on, trayActions);
+    },
+  );
+  showTray((await readSettings()).trayIcon !== false, trayActions);
   const reminders = new ReminderScheduler();
   reminders.set((await readSettings()).reminderTime);
   registerVaultIpc(
@@ -288,6 +329,7 @@ app.whenReady().then(async () => {
   );
 
   if (wantsQuickNote(process.argv)) quickNote();
+  else if (wantsToday(process.argv)) today();
   else createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

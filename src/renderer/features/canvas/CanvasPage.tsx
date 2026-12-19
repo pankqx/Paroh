@@ -1,19 +1,16 @@
-import { ArrowRight, Mic, NotebookPen, PenLine } from 'lucide-react';
+import { ArrowRight, Mic, NotebookPen, PenLine, Waypoints } from 'lucide-react';
+import type { PointerEvent as ReactPointerEvent } from 'react';
 import { openNewNote } from '../notepad/newNote';
 import type { EntrySummary } from '../../../shared/types/Entry';
 import type { Navigate } from '../../app/App';
 import { fromEntryDate } from '../../domain/dates';
 import { greeting, journalStreak } from '../../domain/journalStreak';
-import { AudioLogsCard } from './AudioLogsCard';
-import { HealingPromptCard } from '../healing/HealingPromptCard';
 import { HabitsCard } from './HabitsCard';
-import { HeroOpenerCard } from './HeroOpenerCard';
-import { MiniCalendarCard } from './MiniCalendarCard';
 import { MoodCheckInCard } from './MoodCheckInCard';
 import { RecentEntriesRow } from './RecentEntriesRow';
 import { TasksCard } from './TasksCard';
-import { HomeTiles } from '../home/HomeTiles';
 import { WeekOrbit } from '../home/WeekOrbit';
+import { HomeAurora } from '../home/HomeAurora';
 
 interface Props {
   today: string;
@@ -36,48 +33,58 @@ export function CanvasPage({ today, entries, loadError, onOpenEntry, onEntriesCh
     today,
   );
 
+  // A light that follows the pointer across the sky, set as two CSS variables (no re-render).
+  const onPointer = (e: ReactPointerEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--px', `${((e.clientX - r.left) / r.width) * 100}%`);
+    e.currentTarget.style.setProperty('--py', `${((e.clientY - r.top) / r.height) * 100}%`);
+  };
+
   return (
-    <div className="canvas stagger">
-      <header className="home-hero">
-        <div className="home-hero-text">
-          <div className="page-kicker">{greeting(new Date().getHours())}</div>
-          <h1 className="home-title">
-            {weekday}, <span className="italic-accent">{dayMonth}</span>
+    <div className="canvas home2">
+      {/* The sky: the theme's colours drifting like light through water, the day in large type, one way in. */}
+      <header className="home2-sky" onPointerMove={onPointer}>
+        <HomeAurora />
+        <div className="home2-glow" aria-hidden="true" />
+        <div className="home2-hero">
+          <div className="home2-greet">{greeting(new Date().getHours())}</div>
+          <h1 className="home2-date">
+            <span className="home2-weekday">{weekday}</span>
+            <span className="home2-day">{dayMonth}</span>
           </h1>
-          <p className="home-ask">What’s on your mind?</p>
-          <div className="home-hero-actions">
-            <button className="btn btn-primary btn-large" onClick={() => onOpenEntry(today)}>
-              <PenLine size={17} strokeWidth={2} aria-hidden="true" />
-              {todayEntry ? 'Keep writing today' : 'Write today’s entry'}
-            </button>
+          <button className="home2-ask" onClick={() => onOpenEntry(today)}>
+            <PenLine size={18} strokeWidth={1.9} aria-hidden="true" />
+            <span>{todayEntry ? 'Keep writing today’s page' : 'What’s on your mind?'}</span>
+          </button>
+          <div className="home2-actions">
             {onVoice && (
-              <button className="btn btn-large" onClick={onVoice}>
-                <Mic size={17} strokeWidth={2} aria-hidden="true" />
-                Voice note
+              <button className="home2-pill" onClick={onVoice}>
+                <Mic size={15} strokeWidth={2} aria-hidden="true" />
+                Speak
               </button>
             )}
-            <button className="btn btn-large" onClick={() => void openNewNote(onNavigate)}>
-              <NotebookPen size={17} strokeWidth={2} aria-hidden="true" />
+            <button className="home2-pill" onClick={() => void openNewNote(onNavigate)}>
+              <NotebookPen size={15} strokeWidth={2} aria-hidden="true" />
               Quick note
             </button>
+            <button className="home2-pill" onClick={() => onNavigate({ name: 'notepad' })}>
+              <Waypoints size={15} strokeWidth={2} aria-hidden="true" />
+              Your notes
+            </button>
+          </div>
+          <div className="home2-mood">
+            <MoodCheckInCard today={today} mood={todayEntry?.mood} onSaved={onEntriesChanged} />
           </div>
         </div>
-        <WeekOrbit today={today} entries={entries} streak={streak} />
+        <div className="home2-orbit">
+          <WeekOrbit today={today} entries={entries} streak={streak} />
+        </div>
       </header>
       {loadError && <div className="banner-error">Some entries could not be read: {loadError}</div>}
-      <div className="canvas-grid">
-        <HeroOpenerCard today={today} hasEntry={Boolean(todayEntry)} onWrite={() => onOpenEntry(today)} />
-        <div className="canvas-stack">
-          <MoodCheckInCard today={today} mood={todayEntry?.mood} onSaved={onEntriesChanged} />
-          <HealingPromptCard
-            today={today}
-            entryDates={entries.map((e) => e.date)}
-            onOpenEntry={onOpenEntry}
-            onChanged={onEntriesChanged}
-            onOpenPage={() => onNavigate({ name: 'prompts' })}
-          />
-        </div>
-        <MiniCalendarCard today={today} entries={entries} onOpenEntry={onOpenEntry} />
+      {/* Below the sky, only today: tasks, habits, and the last pages you wrote. */}
+      <div className="home2-today">
+        <TasksCard today={today} onOpenPage={() => onNavigate({ name: 'todo' })} />
+        <HabitsCard today={today} onOpenPage={() => onNavigate({ name: 'habits' })} />
       </div>
       <section className="home-section" aria-labelledby="recent-title">
         <div className="home-section-head">
@@ -92,12 +99,6 @@ export function CanvasPage({ today, entries, loadError, onOpenEntry, onEntriesCh
         </div>
         <RecentEntriesRow entries={entries} onOpenEntry={onOpenEntry} onWrite={() => onOpenEntry(today)} />
       </section>
-      <HomeTiles today={today} onNavigate={onNavigate} />
-      <div className="canvas-row">
-        <HabitsCard today={today} onOpenPage={() => onNavigate({ name: 'habits' })} />
-        <TasksCard today={today} onOpenPage={() => onNavigate({ name: 'todo' })} />
-        <AudioLogsCard onOpenPage={() => onNavigate({ name: 'audio' })} />
-      </div>
     </div>
   );
 }

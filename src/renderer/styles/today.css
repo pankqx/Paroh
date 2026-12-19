@@ -1,0 +1,57 @@
+/* The Today panel: a slim white window down the right of the screen, like Planzer's calendar. */
+.is-today-panel body { overflow: hidden; background: #ffffff; }
+.tp {
+  --tp-ink: #111111;
+  --tp-muted: #5f5f5c;
+  --tp-line: #e6e5e1;
+  --tp-soft: #f4f4f3;
+  height: 100vh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 18px 18px 20px;
+  overflow-y: auto;
+  background: #ffffff;
+  color: var(--tp-ink);
+  color-scheme: light;
+  font-family: 'Inter Variable', Inter, system-ui, sans-serif;
+  border: 1px solid var(--tp-line);
+  border-radius: 14px;
+  -webkit-app-region: no-drag;
+}
+.tp :focus-visible { outline: 2px solid var(--tp-ink); outline-offset: 2px; }
+.tp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; -webkit-app-region: drag; }
+.tp-head button { -webkit-app-region: no-drag; }
+.tp-weekday { font: 600 12px/1.2 Inter, system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: var(--tp-muted); }
+.tp-date { margin: 4px 0 0; font: 400 30px/1.05 'Instrument Serif', Georgia, serif; }
+.tp-icon { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--tp-muted); }
+.tp-icon:hover:not(:disabled) { background: var(--tp-soft); color: var(--tp-ink); }
+.tp-icon:disabled { opacity: 0.4; }
+.tp-month { padding: 12px; border: 1px solid var(--tp-line); border-radius: 14px; }
+.tp-month-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.tp-month-name { font: 400 20px/1 'Instrument Serif', Georgia, serif; color: var(--month); }
+.tp-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.tp-wd { padding: 4px 0; text-align: center; font: 600 10.5px/1 Inter, system-ui, sans-serif; color: var(--tp-muted); }
+.tp-day { position: relative; height: 34px; padding: 0; border: 0; border-radius: 9px; background: none; color: var(--tp-ink); font: 500 13px/1 Inter, system-ui, sans-serif; }
+.tp-day:hover { background: var(--tp-soft); }
+.tp-day.today { background: var(--tp-ink); color: #ffffff; }
+.tp-day.picked:not(.today) { box-shadow: inset 0 0 0 1.5px var(--tp-ink); }
+.tp-dot { position: absolute; left: 50%; bottom: 4px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--month); }
+.tp-day.today .tp-dot { background: #ffffff; }
+.tp-block { display: flex; flex-direction: column; gap: 8px; }
+.tp-title { margin: 0; font: 600 12px/1.2 Inter, system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: var(--tp-muted); }
+.tp-empty { margin: 0; font: 400 13.5px/1.4 Inter, system-ui, sans-serif; color: var(--tp-muted); }
+.tp-plans { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.tp-plan { display: flex; align-items: baseline; gap: 10px; padding: 9px 12px; border-radius: 10px; background: var(--tp-soft); box-shadow: inset 3px 0 0 var(--area, var(--tp-ink)); font: 500 14px/1.35 Inter, system-ui, sans-serif; }
+.tp-plan-time { flex: none; min-width: 58px; font: 500 12px/1.35 'Geist Mono Variable', monospace; color: var(--tp-muted); }
+.tp-plan.area-personal { --area: #c94d6d; }
+.tp-plan.area-work { --area: #357fae; }
+.tp-plan.area-health { --area: #4f9160; }
+.tp-plan.area-learning { --area: #8b5cb0; }
+.tp-plan.area-travel { --area: #23918f; }
+.tp-plan.area-money { --area: #b0862a; }
+.tp-plan.area-people { --area: #d9692f; }
+.tp-add { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 12px; border: 1px solid var(--tp-line); border-radius: 10px; }
+.tp-add input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--tp-ink); font: 400 14px/1 Inter, system-ui, sans-serif; }
+.tp .check-list { color: var(--tp-ink); }

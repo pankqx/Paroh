@@ -28,9 +28,11 @@ import './styles/pages.css';
 import './styles/ask.css';
 import './styles/library.css';
 import './styles/timeline.css';
+import './styles/today.css';
 import { App } from './app/App';
 import { applyAppearance } from './app/theme';
 import { QuickNote } from './features/notepad/QuickNote';
+import { TodayPanel } from './features/today/TodayPanel';
 
 applyAppearance();
 
@@ -38,4 +40,8 @@ applyAppearance();
 const quick = window.location.hash === '#quick-note';
 if (quick) document.documentElement.classList.add('is-quick-note');
 
-createRoot(document.getElementById('root')!).render(<StrictMode>{quick ? <QuickNote /> : <App />}</StrictMode>);
+// The Today panel (Paroh's icon in Ubuntu's top bar, or `paroh --today`) opens at #today-panel.
+const todayPanel = window.location.hash === '#today-panel';
+if (todayPanel) document.documentElement.classList.add('is-today-panel');
+
+createRoot(document.getElementById('root')!).render(<StrictMode>{quick ? <QuickNote /> : todayPanel ? <TodayPanel /> : <App />}</StrictMode>);

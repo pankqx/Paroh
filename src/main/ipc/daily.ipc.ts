@@ -33,7 +33,9 @@ export interface DailyStores {
 }
 
 /** Habits, tasks, audio (feature-specifications.md §6–8) and Horizons (§10): the stores beside the entries. */
-export function registerDailyIpc(stores: () => DailyStores, onNotesChanged: (senderId: number) => void = () => {}): void {
+export function registerDailyIpc(stores: () => DailyStores, onNotesChanged: (senderId: number) => void = () => {}, onPlansChanged: () => void = () => {}): void {
+  // Plans and dated tasks also live in Ubuntu's calendar file, which is written again after each change.
+  const plans = <T>(p: Promise<T>): Promise<T> => p.then((r) => (onPlansChanged(), r));
   ipcMain.handle(IPC.habitsList, () => stores().habits.list());
   ipcMain.handle(IPC.habitsCreate, (_e, input: HabitInput) => stores().habits.create(input));
   ipcMain.handle(IPC.habitsUpdate, (_e, id: string, input: HabitInput) => stores().habits.update(id, input));
@@ -46,17 +48,17 @@ export function registerDailyIpc(stores: () => DailyStores, onNotesChanged: (sen
   ipcMain.handle(IPC.horizonsAddArea, (_e, name: string) => stores().horizons.addArea(name));
 
   ipcMain.handle(IPC.tasksList, () => stores().tasks.list());
-  ipcMain.handle(IPC.tasksCreate, (_e, input: TaskInput) => stores().tasks.create(input));
-  ipcMain.handle(IPC.tasksUpdate, (_e, id: string, input: TaskInput) => stores().tasks.update(id, input));
-  ipcMain.handle(IPC.tasksToggle, (_e, id: string) => stores().tasks.toggle(id));
-  ipcMain.handle(IPC.tasksResolveNudge, (_e, id: string, action: NudgeAction, reflection?: string) => stores().tasks.resolveNudge(id, action, reflection));
+  ipcMain.handle(IPC.tasksCreate, (_e, input: TaskInput) => plans(stores().tasks.create(input)));
+  ipcMain.handle(IPC.tasksUpdate, (_e, id: string, input: TaskInput) => plans(stores().tasks.update(id, input)));
+  ipcMain.handle(IPC.tasksToggle, (_e, id: string) => plans(stores().tasks.toggle(id)));
+  ipcMain.handle(IPC.tasksResolveNudge, (_e, id: string, action: NudgeAction, reflection?: string) => plans(stores().tasks.resolveNudge(id, action, reflection)));
   ipcMain.handle(IPC.tasksComment, (_e, id: string, text: string) => stores().tasks.comment(id, text));
   ipcMain.handle(IPC.tasksUncomment, (_e, id: string, commentId: string) => stores().tasks.uncomment(id, commentId));
-  ipcMain.handle(IPC.tasksRemove, (_e, id: string) => stores().tasks.remove(id));
+  ipcMain.handle(IPC.tasksRemove, (_e, id: string) => plans(stores().tasks.remove(id)));
 
   ipcMain.handle(IPC.plannerList, () => stores().planner.list());
-  ipcMain.handle(IPC.plannerSaveEvent, (_e, input: PlanEventInput, id?: string) => stores().planner.saveEvent(input, id ?? undefined));
-  ipcMain.handle(IPC.plannerRemoveEvent, (_e, id: string) => stores().planner.removeEvent(String(id ?? '')));
+  ipcMain.handle(IPC.plannerSaveEvent, (_e, input: PlanEventInput, id?: string) => plans(stores().planner.saveEvent(input, id ?? undefined)));
+  ipcMain.handle(IPC.plannerRemoveEvent, (_e, id: string) => plans(stores().planner.removeEvent(String(id ?? ''))));
   ipcMain.handle(IPC.plannerSaveGoal, (_e, input: PlanGoalInput, id?: string) => stores().planner.saveGoal(input, id ?? undefined));
   ipcMain.handle(IPC.plannerRemoveGoal, (_e, id: string) => stores().planner.removeGoal(String(id ?? '')));
   ipcMain.handle(IPC.boardsList, () => stores().boards.list());

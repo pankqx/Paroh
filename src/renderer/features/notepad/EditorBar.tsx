@@ -1,4 +1,4 @@
-import { LayoutGrid, SlidersHorizontal, X } from 'lucide-react';
+import { LayoutGrid, SlidersHorizontal, Waypoints, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { MARGIN_INKS, marginCss, setEditorMode, setLineNumbers, setMarginColor, setMarginLine, setWidePage, useEditorMode, useLineNumbers, useMarginColor, useMarginLine, useWidePage, type EditorMode } from './notePrefs';
 
@@ -14,6 +14,8 @@ interface Props {
   onClose: (id: string) => void;
   /** Opens the board of every note, folder by folder. */
   onBoard: () => void;
+  /** Opens the graph: folders, notes and pages as boxes and lines. */
+  onGraph: () => void;
 }
 
 const MODES: { id: EditorMode; label: string; tip: string }[] = [
@@ -26,7 +28,7 @@ const MODES: { id: EditorMode; label: string; tip: string }[] = [
  * The bar above a note, like a code editor's: a tab for each open note, then Live, Source and Split, and
  * the page options (line numbers, the margin line and its colour, the width).
  */
-export function EditorBar({ tabs, active, onOpen, onClose, onBoard }: Props) {
+export function EditorBar({ tabs, active, onOpen, onClose, onBoard, onGraph }: Props) {
   const mode = useEditorMode();
   return (
     <div className="np-bar">
@@ -53,6 +55,9 @@ export function EditorBar({ tabs, active, onOpen, onClose, onBoard }: Props) {
         <PageOptions />
         <button className="icon-btn small" onClick={onBoard} aria-label="Board of all notes" title="Board: every note, folder by folder">
           <LayoutGrid size={16} aria-hidden="true" />
+        </button>
+        <button className="icon-btn small" onClick={onGraph} aria-label="Graph of all notes" title="Graph: folders, notes and pages as boxes and lines">
+          <Waypoints size={16} aria-hidden="true" />
         </button>
       </div>
     </div>

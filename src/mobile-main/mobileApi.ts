@@ -198,6 +198,15 @@ export async function createMobileApi(fs: VaultFs, version: string): Promise<Par
       close: async () => {},
       status: async () => ({ shortcut: false }),
     },
+    // The phone has no top bar to sit in.
+    topBar: {
+      openToday: async () => {},
+      closeToday: async () => {},
+      setTray: async () => {},
+      calendarStatus: async () => ({ connected: false, command: null, feed: '' }),
+      connectCalendar: async () => ({ connected: false, command: null, feed: '' }),
+      disconnectCalendar: async () => ({ connected: false, command: null, feed: '' }),
+    },
     horizons: {
       list: () => horizons.list(),
       save: (input, id) => horizons.save(input, id ?? undefined),
@@ -205,7 +214,7 @@ export async function createMobileApi(fs: VaultFs, version: string): Promise<Par
       addArea: (name) => horizons.addArea(name),
     },
     settings: {
-      get: async () => ({ vaultPath: fs.root, onboarded: readFlag(ONBOARDED_KEY), aiFeatures: {}, version, hasApiKey: false, apiKeyEncrypted: false }),
+      get: async () => ({ vaultPath: fs.root, onboarded: readFlag(ONBOARDED_KEY), aiFeatures: {}, version, hasApiKey: false, apiKeyEncrypted: false, trayIcon: false }),
       setAiFeature: () => desktopOnly(),
       setReminder: () => desktopOnly(),
       completeOnboarding: async () => {

@@ -520,11 +520,27 @@ describe('accessibility (axe-core)', () => {
     expect(await violations(<DailyWordsCard today="2026-10-02" />, 'main', [press('Next'), press('Seen in the last')], '.words-seen')).toEqual([]);
   });
 
-  it('Money page has no violations: totals, the add row, the list, the settled list and an entry being edited', async () => {
-    expect(await violations(<MoneyPage today="2026-10-02" />)).toEqual([]);
-    const click = (host: HTMLElement, label: string) => [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes(label) || b.getAttribute('aria-label')?.startsWith(label))!.click();
-    expect(await violations(<MoneyPage today="2026-10-02" />, 'main', (host) => click(host, 'Settled'), '.money-row.settled')).toEqual([]);
-    expect(await violations(<MoneyPage today="2026-10-02" />, 'main', (host) => click(host, 'Edit'), '.money-row.editing')).toEqual([]);
+  it('Money page has no violations: each tab, adding, editing, the budget, the settled list and a loan schedule', async () => {
+    const click = (label: string) => (host: HTMLElement) => [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes(label) || b.getAttribute('aria-label')?.startsWith(label))!.click();
+    const tab = (label: string) => (host: HTMLElement) => [...host.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((b) => b.textContent === label)!.click();
+    const page = () => <MoneyPage today="2026-10-02" />;
+    try {
+      // Spending is the first tab.
+      expect(await violations(page(), 'main', [], '.spend-bars')).toEqual([]);
+      expect(await violations(page(), 'main', click('Edit'), '.money-row.editing')).toEqual([]);
+      expect(await violations(page(), 'main', click('5,000 a month'), '#spend-budget-input')).toEqual([]);
+      // Owed: what others owe you and what you owe.
+      expect(await violations(page(), 'main', tab('Owed'), '.money-row.take')).toEqual([]);
+      expect(await violations(page(), 'main', [tab('Owed'), click('Settled')], '.money-row.settled')).toEqual([]);
+      expect(await violations(page(), 'main', [tab('Owed'), click('Edit')], '.money-row.editing')).toEqual([]);
+      // Loans: a loan card, its schedule, a payment, the add form and editing.
+      expect(await violations(page(), 'main', [tab('Loans'), click('Schedule')], '.loan-table')).toEqual([]);
+      expect(await violations(page(), 'main', [tab('Loans'), click('Add a payment')], '.loan-payment-form')).toEqual([]);
+      expect(await violations(page(), 'main', [tab('Loans'), click('Add a loan')], '.loan-form')).toEqual([]);
+      expect(await violations(page(), 'main', [tab('Loans'), click('Edit Bike loan')], '.loan-card.editing')).toEqual([]);
+    } finally {
+      localStorage.removeItem('paroh.money.tab');
+    }
   });
 
   it('Healing Prompts page has no violations', async () => {

@@ -3,7 +3,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { EntryService } from '../../../src/main/EntryService';
+import { BoardStore } from '../../../src/main/stores/BoardStore';
+import { DemoStore } from '../../../src/main/stores/DemoStore';
+import { HabitStore } from '../../../src/main/stores/HabitStore';
 import { LoanStore } from '../../../src/main/stores/LoanStore';
+import { NoteStore } from '../../../src/main/stores/NoteStore';
+import { PageStore } from '../../../src/main/stores/PageStore';
+import { TaskStore } from '../../../src/main/stores/TaskStore';
 import { SpendingStore } from '../../../src/main/stores/SpendingStore';
 import { parseLoans, serializeLoans } from '../../../src/shared/loansMarkdown';
 import { parseSpending, serializeSpending } from '../../../src/shared/spendingMarkdown';
@@ -164,6 +170,20 @@ describe('SpendingStore and LoanStore', () => {
 
     value(await store.remove(loan.id));
     expect(value(await store.list())).toEqual([]);
+  });
+
+  it('the demo adds a few spends and a loan, and takes exactly those away again', async () => {
+    const fs = service.fs;
+    const spending = new SpendingStore(fs, () => today);
+    const loans = new LoanStore(fs, () => today);
+    const demo = new DemoStore({ fs, pages: new PageStore(fs), notes: new NoteStore(fs), tasks: new TaskStore(fs), habits: new HabitStore(service), boards: new BoardStore(fs), spending, loans });
+    value(await demo.seedIfNew());
+    expect(value(await spending.list()).entries).toHaveLength(3);
+    expect(value(await loans.list()).map((l) => l.name)).toEqual(['Laptop loan (demo)']);
+    const mine = value(await spending.create({ date: today, amount: 40, category: 'Food' }));
+    value(await demo.setOn(false));
+    expect(value(await spending.list()).entries.map((e) => e.id)).toEqual([mine.id]);
+    expect(value(await loans.list())).toEqual([]);
   });
 
   it('reads a Loans.md edited by hand', async () => {

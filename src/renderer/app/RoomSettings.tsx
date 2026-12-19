@@ -4,7 +4,7 @@ import { OLLAMA_FEATURES, type AiFeatureId } from '../../shared/aiFeatures';
 import { CompactAppearance } from '../components/AppearancePicker';
 import { LocalModelsPanel } from '../features/settings/AiFeatureDetails';
 import { AiFeatureRow, ReminderField, useSettingsView } from '../features/settings/SettingRows';
-import { ROOM_SETTINGS } from './roomSettings';
+import { ROOM_SETTINGS } from './roomSettingsMenu';
 import type { ToolId } from './navigation';
 
 interface Props {

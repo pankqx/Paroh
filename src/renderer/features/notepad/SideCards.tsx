@@ -5,7 +5,7 @@ import type { Block, NoteVersion } from '../../../shared/types/Note';
 import { listTime } from './format';
 import type { SpeechModelStatus } from '../../../shared/speechModel';
 import { VOICE_MODEL, VOICES, type VoiceId } from '../../../shared/voiceModel';
-import { openRoomSettings } from '../../app/roomSettings';
+import { openRoomSettings } from '../../app/roomSettingsMenu';
 import { formatMegabytes, useAiFeature, useVoiceModel } from '../../hooks/useAiStatus';
 import { loadVoices, speechAvailable } from './readAloud';
 

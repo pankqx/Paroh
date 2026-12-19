@@ -32,7 +32,7 @@ import { RecorderProvider, useRecorder } from './RecorderContext';
 import { SectionTabs } from './SectionTabs';
 import { Sidebar } from './Sidebar';
 import { RoomSettings } from './RoomSettings';
-import { OPEN_ROOM_SETTINGS, type OpenRoomSettingsDetail } from './roomSettings';
+import { OPEN_ROOM_SETTINGS, type OpenRoomSettingsDetail } from './roomSettingsMenu';
 import { Splash } from './Splash';
 import { TopBar } from './TopBar';
 import { UpdateReadyCard } from './UpdateReadyCard';

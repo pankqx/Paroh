@@ -1,3 +1,4 @@
+// Named roomSettingsMenu (not roomSettings) so it never clashes with RoomSettings.tsx on Windows, where file names ignore case.
 import type { AiFeatureId } from '../../shared/aiFeatures';
 import type { ToolId } from './navigation';
 

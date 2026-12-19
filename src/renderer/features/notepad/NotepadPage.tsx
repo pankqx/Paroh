@@ -11,7 +11,7 @@ import { transcribeAudio } from '../transcription/transcribe';
 import { AiResultCard, AiToolsPanel, type AiApply, type AiRun } from './AiTools';
 import { BlockEditorView } from './BlockEditorView';
 import type { BlockEditor } from './blockEditor';
-import { openRoomSettings } from '../../app/roomSettings';
+import { openRoomSettings } from '../../app/roomSettingsMenu';
 import { DictationBar } from './DictationBar';
 import { agoShort, noteLabel, noteMeta } from './format';
 import { LiveDictation, openMicrophone, type DictationState } from './liveDictation';

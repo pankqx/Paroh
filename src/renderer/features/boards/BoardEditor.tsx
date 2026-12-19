@@ -35,7 +35,7 @@ import { acceptFor } from '../../../shared/media';
 import type { Board, BoardItem, BoardTone, ConnectorEnd, ConnectorStyle, ShapeKind } from '../../../shared/types/Board';
 import { formatLongDate } from '../../domain/dates';
 import { useAiFeature } from '../../hooks/useAiStatus';
-import { openRoomSettings } from '../../app/roomSettings';
+import { openRoomSettings } from '../../app/roomSettingsMenu';
 import { pickFiles, uploadMedia } from '../editor/mediaUpload';
 import { CameraDialog } from '../../components/CameraDialog';
 import { BoardItemView, pathFrom } from './BoardItemView';

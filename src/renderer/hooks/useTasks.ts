@@ -1,7 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { TaskInput } from '../../shared/ipc-contract';
+import type { SubtaskChange, TaskInput } from '../../shared/ipc-contract';
 import type { Result } from '../../shared/types/Result';
 import type { NudgeAction, Task } from '../../shared/types/Task';
+import { applySubtaskChange } from '../../shared/subtasks';
+
+/** The task as it will look once the change is saved; unchanged if the change can't apply (the save will say why). */
+function showSubtaskChange(task: Task, change: SubtaskChange): Task {
+  try {
+    if ((change.kind === 'add' || change.kind === 'rename') && !change.text.trim()) return task;
+    const subtasks = applySubtaskChange(task.subtasks ?? [], change, () => `pending-${Date.now()}`);
+    return { ...task, subtasks };
+  } catch {
+    return task;
+  }
+}
 
 export function useTasks() {
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -36,5 +48,10 @@ export function useTasks() {
     remove: (id: string) => run(() => window.paroh.tasks.remove(id)),
     comment: (id: string, text: string) => run(() => window.paroh.tasks.comment(id, text)),
     uncomment: (id: string, commentId: string) => run(() => window.paroh.tasks.uncomment(id, commentId)),
+    subtask: (id: string, change: SubtaskChange) => {
+      // The change shows at once; the saved list replaces it a moment later.
+      setTasks((list) => list.map((t) => (t.id === id ? showSubtaskChange(t, change) : t)));
+      return run(() => window.paroh.tasks.subtask(id, change));
+    },
   };
 }

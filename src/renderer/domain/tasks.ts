@@ -55,3 +55,10 @@ const PRIORITY_RANK = { high: 0, medium: 1, low: 2 } as const;
 export function byPriority(a: Task, b: Task): number {
   return (a.priority ? PRIORITY_RANK[a.priority] : 1.5) - (b.priority ? PRIORITY_RANK[b.priority] : 1.5);
 }
+
+/** How many of a task's steps are ticked, or null when it has none. */
+export function stepProgress(task: Task): { done: number; total: number } | null {
+  const total = task.subtasks?.length ?? 0;
+  if (!total) return null;
+  return { done: task.subtasks!.filter((s) => s.done).length, total };
+}

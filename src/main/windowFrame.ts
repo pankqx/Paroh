@@ -20,7 +20,7 @@ export function windowState(win: BrowserWindow): WindowState {
 /** Tells the page when the window is maximised, restored, focused or blurred, so the buttons can follow. */
 export function watchWindowState(win: BrowserWindow): void {
   const send = () => {
-    if (!win.isDestroyed()) win.webContents.send(IPC.windowChanged, windowState(win));
+    if (!win.isDestroyed() && !win.webContents.isDestroyed()) win.webContents.send(IPC.windowChanged, windowState(win));
   };
   for (const event of ['maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen', 'focus', 'blur', 'restore'] as const) win.on(event as 'focus', send);
 }

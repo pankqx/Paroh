@@ -3,6 +3,13 @@ name: Release
 # Push a tag such as v0.2.0, matching the version in package.json, to build the Ubuntu and Windows installers
 # and put them on a draft GitHub Release, together with the files installed copies read to update themselves
 # (latest-linux.yml, latest.yml). Nothing reaches anyone until the draft is published (docs/releasing.md).
+#
+# Two optional store steps run only once their settings exist in the repository (Settings → Secrets and variables
+# → Actions), so this workflow works the same before you have store accounts:
+# - Snap Store: secret SNAPCRAFT_STORE_CREDENTIALS (from `snapcraft export-login`). The snap goes to the `edge`
+#   channel only; you test it and promote it to stable yourself (docs/snap-store.md).
+# - Microsoft Store: variables MSSTORE_IDENTITY_NAME, MSSTORE_PUBLISHER and MSSTORE_PUBLISHER_DISPLAY_NAME (from
+#   Partner Center). The .appx is attached to the run as an artifact for you to upload (docs/microsoft-store.md).
 
 on:
   push:
@@ -67,3 +74,54 @@ jobs:
       - run: npx electron-builder --win nsis --x64 --publish always
         env:
           GH_TOKEN: ${{ github.token }}
+
+  # The Snap Store build. Always built and attached to the run; uploaded to the edge channel only when the
+  # store credentials secret exists. Promoting to stable stays a manual step.
+  snap:
+    needs: draft
+    runs-on: ubuntu-22.04
+    env:
+      SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build:snap
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paroh-snap
+          path: dist/*.snap
+      - name: Upload to the Snap Store (edge channel)
+        if: env.SNAPCRAFT_STORE_CREDENTIALS != ''
+        run: |
+          sudo snap install snapcraft --classic
+          snapcraft upload --release=edge dist/*.snap
+
+  # The Microsoft Store package (MSIX/.appx). Built only once the Partner Center identity is saved as repository
+  # variables; the Store signs it when you submit, so no certificate is needed here.
+  msstore:
+    needs: draft
+    if: vars.MSSTORE_IDENTITY_NAME != ''
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx electron-vite build
+      - name: Build the Store package with the Partner Center identity
+        shell: bash
+        run: >
+          npx electron-builder --win appx --x64 --publish never
+          -c.appx.identityName="${{ vars.MSSTORE_IDENTITY_NAME }}"
+          -c.appx.publisher="${{ vars.MSSTORE_PUBLISHER }}"
+          -c.appx.publisherDisplayName="${{ vars.MSSTORE_PUBLISHER_DISPLAY_NAME }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paroh-msstore
+          path: dist/*.appx

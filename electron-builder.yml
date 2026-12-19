@@ -77,6 +77,21 @@ win:
     - nsis
   icon: build/icon.png
   artifactName: ${productName}-Setup-${version}.${ext}
+# The Microsoft Store build (docs/microsoft-store.md): an MSIX package that the Store signs for you, so no paid
+# certificate is needed. identityName, publisher and publisherDisplayName must match Partner Center → your app →
+# Product management → Product identity. The Release workflow passes them from repository variables
+# (MSSTORE_IDENTITY_NAME, MSSTORE_PUBLISHER, MSSTORE_PUBLISHER_DISPLAY_NAME); for a local test build the
+# defaults below are fine. Tile logos are in build/appx. The Store updates this copy, so the updater stays off.
+appx:
+  applicationId: Paroh
+  displayName: Paroh
+  identityName: Paroh
+  publisherDisplayName: K S Pankaj
+  backgroundColor: transparent
+  showNameOnTiles: true
+  languages:
+    - en-US
+  artifactName: ${productName}-${version}-${arch}.${ext}
 nsis:
   # A normal per-user installer: no admin prompt, choose the folder, Start menu and desktop shortcuts.
   oneClick: false

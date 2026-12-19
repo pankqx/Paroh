@@ -12,9 +12,8 @@ import { TasksCard } from './TasksCard';
 import { WeekOrbit } from '../home/WeekOrbit';
 import { HomeAurora } from '../home/HomeAurora';
 import { DailyWordsCard } from '../home/DailyWordsCard';
-import { StickyField } from '../home/StickyField';
 import { BrandMark } from '../../components/BrandMark';
-import { useHomeNotes, useHomeWords } from '../../app/devicePrefs';
+import { useHomeWords } from '../../app/devicePrefs';
 
 /** Set once Home has been seen this session, so the brand moment plays only on the first visit. */
 const ARRIVED_KEY = 'paroh.home.arrived';
@@ -41,7 +40,6 @@ interface Props {
 export function CanvasPage({ today, entries, loadError, onOpenEntry, onEntriesChanged, onNavigate, onVoice }: Props) {
   const todayEntry = entries.find((e) => e.date === today);
   const showWords = useHomeWords();
-  const showNotes = useHomeNotes();
   // Read before the first paint; marked as seen after it, so a strict-mode double render still plays it once.
   const [arriving] = useState(() => !hasArrived());
   useEffect(() => {
@@ -71,7 +69,6 @@ export function CanvasPage({ today, entries, loadError, onOpenEntry, onEntriesCh
       {/* The sky: the theme's colours drifting like light through water, the day in large type, one way in. */}
       <header className="home2-sky" onPointerMove={onPointer}>
         <HomeAurora />
-        {showNotes && <StickyField className="in-sky" count={14} columns={5} seed={7} arriving={arriving} />}
         <div className="home2-glow" aria-hidden="true" />
         <div className="home2-hero">
           <div className="home2-greet">
@@ -118,7 +115,6 @@ export function CanvasPage({ today, entries, loadError, onOpenEntry, onEntriesCh
       </header>
       {/* Below the sky, only today: tasks, habits, and the last pages you wrote, with the notes floating behind. */}
       <div className="home2-below">
-        {showNotes && <StickyField className="on-page" count={26} columns={6} seed={23} arriving={arriving} />}
         {loadError && <div className="banner-error">Some entries could not be read: {loadError}</div>}
         <div className="home2-today">
           <TasksCard today={today} onOpenPage={() => onNavigate({ name: 'todo' })} />

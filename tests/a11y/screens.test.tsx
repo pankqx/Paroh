@@ -3,7 +3,7 @@ import axe from 'axe-core';
 import { act, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { ParohApi } from '../../src/shared/ipc-contract';
+import type { ParohApi, UbuntuCalendarStatus } from '../../src/shared/ipc-contract';
 import { CanvasPage } from '../../src/renderer/features/canvas/CanvasPage';
 import { MetadataRail } from '../../src/renderer/features/editor/MetadataRail';
 import { Sidebar } from '../../src/renderer/app/Sidebar';
@@ -60,6 +60,8 @@ import { UpdatesPanel } from '../../src/renderer/features/settings/UpdatesPanel'
 import { LibraryPage } from '../../src/renderer/features/library/LibraryPage';
 import { ReadAloudCard, readVoiceSettings } from '../../src/renderer/features/notepad/SideCards';
 import { CodeHelpBar } from '../../src/renderer/features/pages/CodeHelpBar';
+import { TodayPanel } from '../../src/renderer/features/today/TodayPanel';
+import { TopBarSetting } from '../../src/renderer/features/settings/TopBarSetting';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const plannerData: PlannerData = {
@@ -155,6 +157,7 @@ const notesList = () =>
         { id: '2026-12-08-100000-wxyz', title: '', text: 'Coffee beans, oats, curd', tags: [], pinned: false, archived: false, createdAt: '2026-12-08T10:00:00.000Z', updatedAt: '2026-12-08T10:00:00.000Z', spokenSeconds: 0, words: 4 },
       ];
 const story: LifeStory = { id: 'health/run-a-5k', schema_version: 1, title: 'Run a 5k', life_area: 'health', status: 'in-motion', created: '2026-06-01', when: '2027-Q2', linked_entries: ['2026-10-01'], why: 'To feel strong.' };
+let calStatus: UbuntuCalendarStatus = { connected: false, command: null, feed: '/home/me/Paroh/.paroh/calendar/paroh.ics' };
 window.paroh = {
   platform: 'desktop',
   entries: {
@@ -238,7 +241,7 @@ window.paroh = {
     addArea: async () => ({ ok: true, value: 'x' }),
   },
   settings: {
-    get: async () => ({ vaultPath: '/home/me/Paroh', onboarded: true, aiFeatures, reminderTime: '21:00', version: '0.1.0', hasApiKey: false, apiKeyEncrypted: true }),
+    get: async () => ({ vaultPath: '/home/me/Paroh', onboarded: true, aiFeatures, reminderTime: '21:00', version: '0.1.0', hasApiKey: false, apiKeyEncrypted: true, trayIcon: true }),
     setAiFeature: async () => ({ ok: true, value: undefined }),
     setReminder: async () => ({ ok: true, value: undefined }),
     completeOnboarding: async () => {},
@@ -287,6 +290,14 @@ window.paroh = {
     onChanged: () => () => {},
   },
   quickNote: { open: async () => {}, close: async () => {}, status: async () => ({ shortcut: true }) },
+  topBar: {
+    openToday: async () => {},
+    closeToday: async () => {},
+    setTray: async () => {},
+    calendarStatus: async () => calStatus,
+    connectCalendar: async () => calStatus,
+    disconnectCalendar: async () => calStatus,
+  },
   pages: {
     list: async () => ({ ok: true, value: pageList }),
     load: async (id) => ({ ok: true, value: { ...samplePage, id } }),
@@ -680,6 +691,24 @@ describe('accessibility (axe-core)', () => {
       expect(await violations(<UpdatePill onOpen={noop} />, 'div', undefined, '.update-pill')).toEqual([]);
     } finally {
       updateStatus = { ...base, phase: 'off' };
+    }
+  });
+
+  it('the Today panel and the Ubuntu top bar settings have no violations', async () => {
+    expect(await violations(<TodayPanel />, 'main', undefined, '.tp')).toEqual([]);
+    const settings = { vaultPath: '/home/me/Paroh', onboarded: true, aiFeatures, reminderTime: '21:00', version: '0.1.0', hasApiKey: false, apiKeyEncrypted: true, trayIcon: true };
+    const states: UbuntuCalendarStatus[] = [
+      { connected: false, command: null, feed: '/x.ics' },
+      { connected: true, command: null, feed: '/x.ics' },
+      { connected: null, command: "mkdir -p ~/.config/evolution/sources && cat > ~/.config/evolution/sources/paroh-calendar.source <<'EOF'\n[Data Source]\nEOF", feed: '/x.ics' },
+    ];
+    try {
+      for (const state of states) {
+        calStatus = state;
+        expect(await violations(<TopBarSetting settings={settings} onChanged={() => {}} />, 'main', undefined, '#set-topbar')).toEqual([]);
+      }
+    } finally {
+      calStatus = { connected: false, command: null, feed: '/x.ics' };
     }
   });
 });

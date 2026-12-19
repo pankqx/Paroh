@@ -103,6 +103,12 @@ export const IPC = {
   dbRemove: 'databases:remove',
   quickNoteClose: 'quickNote:close',
   quickNoteStatus: 'quickNote:status',
+  todayOpen: 'today:open',
+  todayClose: 'today:close',
+  topBarSetTray: 'topBar:setTray',
+  ubuntuCalendarStatus: 'ubuntuCalendar:status',
+  ubuntuCalendarConnect: 'ubuntuCalendar:connect',
+  ubuntuCalendarDisconnect: 'ubuntuCalendar:disconnect',
   horizonsList: 'horizons:list',
   horizonsSave: 'horizons:save',
   horizonsRemove: 'horizons:remove',
@@ -183,6 +189,18 @@ export interface SettingsView {
   hasApiKey: boolean;
   /** False when the OS has no keyring, so the stored key is only obscured, not encrypted. */
   apiKeyEncrypted: boolean;
+  /** Paroh's icon in Ubuntu's top bar (on unless turned off). */
+  trayIcon: boolean;
+}
+
+/** Whether Ubuntu's own calendar reads Paroh's plans. */
+export interface UbuntuCalendarStatus {
+  /** null inside a Snap, which can't look in ~/.config. */
+  connected: boolean | null;
+  /** Inside a Snap: the one command that connects it. */
+  command: string | null;
+  /** Where Paroh keeps the calendar file. */
+  feed: string;
 }
 
 /** A draft from Claude, not yet saved anywhere (architecture.md: nothing is written until the person accepts it). */
@@ -369,6 +387,17 @@ export interface ParohApi {
     close(): Promise<void>;
     /** Whether Ctrl+Alt+N could be claimed for the whole desktop. */
     status(): Promise<{ shortcut: boolean }>;
+  };
+  /** Paroh in Ubuntu's top bar: the Today panel, the icon, and plans in Ubuntu's own calendar. */
+  topBar: {
+    /** Opens the Today panel on the right of the screen (or hides it if it is in front). */
+    openToday(): Promise<void>;
+    /** Hides the Today panel this is called from. */
+    closeToday(): Promise<void>;
+    setTray(on: boolean): Promise<void>;
+    calendarStatus(): Promise<UbuntuCalendarStatus>;
+    connectCalendar(): Promise<UbuntuCalendarStatus>;
+    disconnectCalendar(): Promise<UbuntuCalendarStatus>;
   };
   horizons: {
     list(): Promise<Result<HorizonsData>>;

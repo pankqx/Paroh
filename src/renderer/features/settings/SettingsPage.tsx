@@ -4,6 +4,7 @@ import { SupportLine } from '../../components/SupportLine';
 import { AppearancePicker } from '../../components/AppearancePicker';
 import { chooseVaultFolder } from '../../hooks/useVault';
 import { UpdatesPanel } from './UpdatesPanel';
+import { TopBarSetting, isLinux } from './TopBarSetting';
 import { LocalModelsPanel } from './AiFeatureDetails';
 import { AiFeatureRow, ReminderField, useSettingsView } from './SettingRows';
 import { LABS_KEY, SIDEBAR_SLIM_KEY, setFlag, setNavStyle, useLabs, useNavStyle, useSidebarSlim, type NavStyle } from '../../app/devicePrefs';
@@ -139,6 +140,8 @@ export function SettingsPage({ onVaultChanged }: Props) {
               </button>
             </div>
           </section>
+
+          {isLinux() && <TopBarSetting settings={settings} onChanged={() => void load()} />}
 
           <section className="card settings-section" aria-labelledby="set-reminder">
             <h2 className="card-title" id="set-reminder">

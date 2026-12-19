@@ -103,6 +103,7 @@ export function registerVaultIpc(
       version: app.getVersion(),
       hasApiKey: await apiKey.has(),
       apiKeyEncrypted: apiKey.strong(),
+      trayIcon: s.trayIcon !== false,
     };
   });
 

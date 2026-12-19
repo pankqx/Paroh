@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Paroh can update itself. With **Settings → Updates → Check for new versions**
+  on, **Update by itself** downloads a new version in the background and shows a
+  small "ready" card with Restart now and Later. The AppImage and Windows builds
+  also install it when Paroh closes; the .deb installs on restart, after Ubuntu's
+  password prompt. Store copies are still updated by their store.
+- Microsoft Store package: `npm run build:msstore` builds the MSIX (.appx), and
+  the Release workflow builds it with the Partner Center identity once that is
+  saved as repository variables. The Release workflow also uploads the snap to
+  the Snap Store's edge channel once its credentials secret exists.
+- New guides: `docs/install-and-test.md`, `docs/publishing.md`,
+  `docs/microsoft-store.md`.
+
 - Photos, the camera and videos everywhere you write. Pages, Notepad notes,
   journal days and Boards can take photos and videos from the computer, a
   photo or video from the camera (Boards: photos), or a paste or drop. Each

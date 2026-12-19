@@ -1,4 +1,4 @@
-import { cloneBlocks, newBlock, isListType } from '../../shared/noteBlocks';
+import { cloneBlocks, newBlock, isListType, isObjectType } from '../../shared/noteBlocks';
 import type { Block, BlockType } from '../../shared/types/Note';
 
 /**
@@ -346,7 +346,7 @@ class Writer {
     const cur = this.cur;
     this.auto = null;
     // In a photo's caption, any break starts a new line after the photo.
-    if (cur.type === 'media') {
+    if (isObjectType(cur.type)) {
       this.offset = cur.text.length;
       this.split(name === 'line' || name === 'para' || name === 'next' ? 'p' : name);
       return;

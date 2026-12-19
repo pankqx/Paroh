@@ -4,7 +4,10 @@ import type { Block, BlockType } from './types/Note';
 /** The block model shared by the Notepad editor, dictation, the AI tools and the notes store. */
 export const TEXT_BLOCK_TYPES: readonly BlockType[] = ['p', 'h', 'ol', 'ul', 'todo', 'quote'];
 /** Text lines, plus `media`: a photo or video on a line of its own, with a caption. */
-export const BLOCK_TYPES: readonly BlockType[] = [...TEXT_BLOCK_TYPES, 'media'];
+export const BLOCK_TYPES: readonly BlockType[] = [...TEXT_BLOCK_TYPES, 'media', 'flow', 'board'];
+/** Lines that hold a thing rather than words (a photo, a flow diagram, a board card), with a caption. */
+export const OBJECT_TYPES: readonly BlockType[] = ['media', 'flow', 'board'];
+export const isObjectType = (type: BlockType): boolean => OBJECT_TYPES.includes(type);
 export const LIST_TYPES: readonly BlockType[] = ['ol', 'ul', 'todo'];
 
 let counter = 0;
@@ -18,7 +21,7 @@ export function newBlock(type: BlockType = 'p', text = '', extra: Partial<Pick<B
   const block: Block = { id: blockId(), type, text };
   if (type === 'todo') block.checked = extra.checked ?? false;
   if (extra.ai) block.ai = true;
-  if (type === 'media' && extra.src) block.src = extra.src;
+  if (isObjectType(type) && extra.src !== undefined) block.src = extra.src;
   return block;
 }
 
@@ -32,8 +35,10 @@ export function isMediaBlock(b: Block): b is Block & { type: 'media'; src: strin
  * any that the new blocks no longer hold go back at the end.
  */
 export function keepMedia(before: readonly Block[], after: readonly Block[]): Block[] {
-  const have = new Set(after.filter(isMediaBlock).map((b) => b.src));
-  return [...after, ...before.filter((b) => isMediaBlock(b) && !have.has(b.src)).map((b) => ({ ...b }))];
+  // Flow diagrams and board cards are kept the same way: the model only rewrites words.
+  const key = (b: Block) => `${b.type}\u0000${b.src ?? ''}`;
+  const have = new Set(after.filter((b) => isObjectType(b.type)).map(key));
+  return [...after, ...before.filter((b) => isObjectType(b.type) && (b.type !== 'media' || isMediaBlock(b)) && !have.has(key(b))).map((b) => ({ ...b }))];
 }
 
 export function cloneBlocks(blocks: readonly Block[]): Block[] {
@@ -68,6 +73,7 @@ export function plainText(blocks: readonly Block[]): string {
       if (b.type === 'ul') return `• ${b.text}`;
       if (b.type === 'todo') return `${b.checked ? '[x]' : '[ ]'} ${b.text}`;
       if (b.type === 'quote') return `“${b.text}”`;
+      if (b.type === 'board') return `Board: ${b.text}`;
       // A photo or video counts for its caption only.
       return b.text;
     })

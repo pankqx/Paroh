@@ -453,3 +453,7 @@
 @media (max-width: 1240px) {
   .pages.embedded, .pages.embedded.no-aside { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* A ```flow code block shows its drawing above the text (editor/flowPreview.ts). */
+.pg-editor .pg-flow { margin: 0.9em 0 0.35em; border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: 0; }
+.pg-editor .pg-flow + pre { margin-top: 0 !important; border-top-left-radius: 0; border-top-right-radius: 0; }

@@ -262,6 +262,14 @@ function PageBody({ page, env, focused, save, databases, update, onMeta, onFocus
       openSubPage: (id) => env.openFresh(id),
       databases: () => databases,
       boards: () => env.boards,
+      newBoard: async () => {
+        const r = await window.paroh.boards.create('Untitled board');
+        if (!r.ok) {
+          setMessage(r.error);
+          return null;
+        }
+        return { id: r.value.id, title: r.value.title };
+      },
       notes: () => env.notes,
       pickImage: () => void pickFiles(PHOTO_OR_VIDEO).then((files) => insertFiles.current(files)),
       openCamera: () => setCamera(true),

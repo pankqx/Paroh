@@ -1,7 +1,8 @@
 import { mediaType } from '../../../shared/media';
 import { cloneBlocks, marker, newBlock } from '../../../shared/noteBlocks';
 import type { Block, BlockType } from '../../../shared/types/Note';
-import { backspaceAtStart, deleteAtEnd, insertMediaBlocks, pasteLines, removeMedia, setBlockType, splitBlock, toggleChecked, typeInto, type Caret, type Edit } from '../../domain/noteEditing';
+import { flowSvg, FLOW_EXAMPLE } from '../../../shared/flowDiagram';
+import { backspaceAtStart, deleteAtEnd, insertMediaBlocks, insertObjectBlocks, pasteLines, removeMedia, setBlockType, splitBlock, toggleChecked, typeInto, type Caret, type Edit } from '../../domain/noteEditing';
 import { mediaUrl } from '../../hooks/useMediaUrl';
 export type { Caret, Edit };
 
@@ -18,7 +19,12 @@ export interface BlockEditorOptions {
   placeholder?: string;
   /** Photos or videos pasted or dropped into the note; the page saves them and calls `insertMedia`. */
   onFiles?: (files: File[]) => void;
+  /** A board card in the note was opened. */
+  onOpenBoard?: (id: string) => void;
 }
+
+/** Inside a flow diagram's own text box the browser handles the keys, not the note's rules. */
+const inObjectInput = (e: Event) => !!(e.target as HTMLElement | null)?.closest?.('.np-obj-input');
 
 interface Snapshot {
   blocks: Block[];
@@ -47,6 +53,8 @@ export class BlockEditor {
   /** Where the cursor last was in this note, kept while focus is elsewhere (the title, the dock). */
   private lastCaret: Caret | null = null;
   private liveState: 'hearing' | 'writing' | null = null;
+  /** The flow diagram whose text box is open. */
+  private editingFlow: string | null = null;
   private readonly listeners: [string, EventListener][] = [];
   private readonly onSelection = () => {
     const sel = window.getSelection();
@@ -162,6 +170,20 @@ export class BlockEditor {
     this.changed();
   }
 
+  /** A flow diagram or a board card after the line with the cursor, as one undo step. */
+  insertObject(block: Block): void {
+    const edit = insertObjectBlocks(this.blocks, this.insertionPoint(), [block]);
+    if (!edit) return;
+    this.remember(this.insertionPoint());
+    this.blocks = edit.blocks;
+    // A new diagram opens with its text box ready to type in.
+    if (block.type === 'flow') this.editingFlow = block.id;
+    this.render();
+    if (block.type === 'flow') this.root.querySelector<HTMLTextAreaElement>(`.np-blk[data-id="${block.id}"] .np-obj-input`)?.focus();
+    else this.placeCaret(edit.caret);
+    this.changed();
+  }
+
   /** Enter in the title: a fresh first line to write on, or the empty one already there. */
   openFirstLine(): void {
     const first = this.blocks[0];
@@ -236,7 +258,7 @@ export class BlockEditor {
   }
 
   private keydown(e: KeyboardEvent): void {
-    if (this.readOnly) return;
+    if (this.readOnly || inObjectInput(e)) return;
     const mod = e.ctrlKey || e.metaKey;
     const key = e.key.toLowerCase();
     if (mod && key === 'z') {
@@ -294,6 +316,7 @@ export class BlockEditor {
   }
 
   private beforeInput(e: InputEvent): void {
+    if (inObjectInput(e)) return;
     if (e.inputType === 'historyUndo' || e.inputType === 'historyRedo') {
       e.preventDefault();
       if (e.inputType === 'historyUndo') this.undo();
@@ -302,6 +325,8 @@ export class BlockEditor {
   }
 
   private input(e: Event): void {
+    const flowBox = (e.target as HTMLElement).closest?.('.np-obj-input') as HTMLTextAreaElement | null;
+    if (flowBox) return this.flowInput(flowBox);
     const span = (e.target as HTMLElement).closest?.('.np-txt') as HTMLElement | null;
     const id = span?.closest<HTMLElement>('.np-blk')?.dataset.id;
     if (!span || !id) return;
@@ -328,6 +353,107 @@ export class BlockEditor {
     this.changed();
   }
 
+  /** Typing in a flow diagram's text box: the drawing follows at once; one undo step per burst. */
+  private flowInput(box: HTMLTextAreaElement): void {
+    const id = box.closest<HTMLElement>('.np-blk')?.dataset.id;
+    const i = this.blocks.findIndex((b) => b.id === id);
+    if (!id || i === -1) return;
+    const now = Date.now();
+    if (now - this.lastTypeAt > TYPING_BURST_MS || this.lastTypeId !== id) this.remember({ id, offset: 0 });
+    this.lastTypeAt = now;
+    this.lastTypeId = id;
+    this.blocks[i] = { ...this.blocks[i], src: box.value };
+    const pic = box.closest('.np-flow')?.querySelector('.np-flow-pic');
+    if (pic) this.drawFlow(pic as HTMLElement, box.value, this.blocks[i].text);
+    this.opts.onChange(cloneBlocks(this.blocks));
+  }
+
+  private drawFlow(pic: HTMLElement, source: string, caption: string): void {
+    const { svg, empty } = flowSvg(source, caption || 'Flow diagram');
+    if (empty) {
+      pic.textContent = 'Type boxes and arrows below, like: Idea -> Plan -> Build';
+      pic.classList.add('empty');
+    } else {
+      // The SVG is built from escaped text only (flowDiagram.ts), never from markup the user typed.
+      pic.innerHTML = svg;
+      pic.classList.remove('empty');
+    }
+  }
+
+  private flowFigure(b: Block): HTMLElement {
+    const fig = document.createElement('figure');
+    fig.className = 'np-flow';
+    fig.contentEditable = 'false';
+    const pic = document.createElement('div');
+    pic.className = 'np-flow-pic';
+    this.drawFlow(pic, b.src ?? '', b.text);
+    fig.append(pic);
+    if (!this.readOnly) {
+      const tools = document.createElement('div');
+      tools.className = 'np-flow-tools';
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'np-flow-toggle';
+      const open = this.editingFlow === b.id || !(b.src ?? '').trim();
+      edit.textContent = open ? 'Done' : 'Edit diagram';
+      edit.setAttribute('aria-expanded', String(open));
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'np-media-remove';
+      remove.setAttribute('aria-label', 'Remove this diagram');
+      remove.title = 'Remove (Ctrl+Z brings it back)';
+      remove.textContent = '×';
+      tools.append(edit);
+      fig.append(tools, remove);
+      if (open) {
+        const box = document.createElement('textarea');
+        box.className = 'np-obj-input';
+        box.value = b.src ?? '';
+        box.placeholder = FLOW_EXAMPLE;
+        box.rows = Math.min(10, Math.max(3, (b.src ?? '').split('\n').length + 1));
+        box.spellcheck = false;
+        box.setAttribute('aria-label', 'Diagram text: one arrow chain per line, like Idea -> Plan -> Build');
+        const help = document.createElement('p');
+        help.className = 'np-flow-help';
+        help.textContent = 'One chain per line. [Box], (Round), {Question?}. Label an arrow like -yes->. Start with "right" to draw it sideways.';
+        fig.append(box, help);
+      }
+    }
+    return fig;
+  }
+
+  private boardCard(b: Block): HTMLElement {
+    const fig = document.createElement('figure');
+    fig.className = 'np-board';
+    fig.contentEditable = 'false';
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.className = 'np-board-open';
+    const icon = document.createElement('span');
+    icon.className = 'np-board-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = '▦';
+    const label = document.createElement('span');
+    label.className = 'np-board-label';
+    label.textContent = 'Board';
+    const hint = document.createElement('span');
+    hint.className = 'np-board-hint';
+    hint.textContent = 'Open the board →';
+    open.append(icon, label, hint);
+    open.setAttribute('aria-label', `Open the board ${b.text || ''}`.trim());
+    fig.append(open);
+    if (!this.readOnly) {
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'np-media-remove';
+      remove.setAttribute('aria-label', 'Remove this board card');
+      remove.title = 'Remove the card (the board itself stays)';
+      remove.textContent = '×';
+      fig.append(remove);
+    }
+    return fig;
+  }
+
   private focusIn(e: Event): void {
     const id = (e.target as HTMLElement).closest?.<HTMLElement>('.np-blk')?.dataset.id;
     if (!id) return;
@@ -336,6 +462,22 @@ export class BlockEditor {
   }
 
   private click(e: MouseEvent): void {
+    const target = e.target as HTMLElement;
+    const objId = target.closest?.<HTMLElement>('.np-blk')?.dataset.id;
+    if (objId && target.closest?.('.np-flow-toggle')) {
+      e.preventDefault();
+      this.editingFlow = this.editingFlow === objId ? null : objId;
+      this.render();
+      if (this.editingFlow) this.root.querySelector<HTMLTextAreaElement>(`.np-blk[data-id="${objId}"] .np-obj-input`)?.focus();
+      return;
+    }
+    const boardBtn = target.closest?.<HTMLElement>('.np-board-open');
+    if (objId && boardBtn) {
+      e.preventDefault();
+      const b = this.blocks.find((x) => x.id === objId);
+      if (b?.src) this.opts.onOpenBoard?.(b.src);
+      return;
+    }
     const remove = (e.target as HTMLElement).closest?.('.np-media-remove');
     const mediaId = remove?.closest<HTMLElement>('.np-blk')?.dataset.id;
     if (remove && mediaId && !this.readOnly) {
@@ -351,7 +493,7 @@ export class BlockEditor {
   }
 
   private paste(e: ClipboardEvent): void {
-    if (this.readOnly) return;
+    if (this.readOnly || inObjectInput(e)) return;
     const files = mediaFiles(e.clipboardData?.files);
     if (files.length && this.opts.onFiles) {
       e.preventDefault();
@@ -461,13 +603,16 @@ export class BlockEditor {
         row.append(tick);
       }
       if (b.type === 'media') row.append(this.mediaFigure(b));
+      if (b.type === 'flow') row.append(this.flowFigure(b));
+      if (b.type === 'board') row.append(this.boardCard(b));
       const txt = document.createElement('span');
       txt.className = 'np-txt';
       txt.textContent = b.text;
       txt.spellcheck = true;
       txt.setAttribute('role', 'textbox');
-      txt.setAttribute('aria-label', b.type === 'h' ? 'Heading' : b.type === 'todo' ? 'Checklist item' : b.type === 'p' ? 'Text' : b.type === 'media' ? 'Caption' : 'List item');
-      if (b.type === 'media') txt.dataset.caption = 'Add a caption';
+      const object = b.type === 'media' || b.type === 'flow' || b.type === 'board';
+      txt.setAttribute('aria-label', b.type === 'h' ? 'Heading' : b.type === 'todo' ? 'Checklist item' : b.type === 'p' ? 'Text' : b.type === 'board' ? 'Board name' : object ? 'Caption' : 'List item');
+      if (object) txt.dataset.caption = b.type === 'board' ? 'Name this board card' : 'Add a caption';
       if (!this.readOnly) txt.contentEditable = PLAIN ? 'plaintext-only' : 'true';
       else txt.setAttribute('aria-readonly', 'true');
       if (only && this.opts.placeholder) {

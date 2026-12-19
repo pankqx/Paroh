@@ -15,6 +15,7 @@ import { OnboardingPage } from '../features/onboarding/OnboardingPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { HealingPromptsPage } from '../features/healing/HealingPromptsPage';
 import { TodoPage } from '../features/todo/TodoPage';
+import { MoneyPage } from '../features/money/MoneyPage';
 import { BoardsPage } from '../features/boards/BoardsPage';
 import { PlannerPage } from '../features/planner/PlannerPage';
 import { NotepadPage } from '../features/notepad/NotepadPage';
@@ -47,6 +48,8 @@ export type View =
   | { name: 'editor'; date: string }
   | { name: 'habits' }
   | { name: 'todo' }
+  /** Money to take and to give. */
+  | { name: 'money' }
   | { name: 'audio' }
   | { name: 'prompts' }
   | { name: 'chapters' }
@@ -261,6 +264,7 @@ export function App() {
                     )}
                     {view.name === 'habits' && <HabitsPage today={today} />}
                     {view.name === 'todo' && <TodoPage today={today} />}
+                    {view.name === 'money' && <MoneyPage today={today} />}
                     {view.name === 'boards' && <BoardsPage today={today} openId={view.id} />}
                     {view.name === 'library' && <LibraryPage onNavigate={navigate} />}
                     {(view.name === 'notepad' || view.name === 'pages') && (

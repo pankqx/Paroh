@@ -13,6 +13,7 @@ import { TimelinePage } from '../../src/renderer/features/timeline/TimelinePage'
 import type { EntrySummary } from '../../src/shared/types/Entry';
 import type { Habit } from '../../src/shared/types/Habit';
 import type { Task } from '../../src/shared/types/Task';
+import type { MoneyEntry } from '../../src/shared/types/Money';
 import { RecorderProvider } from '../../src/renderer/app/RecorderContext';
 import { HabitsPage } from '../../src/renderer/features/habits/HabitsPage';
 import { BoardEditor } from '../../src/renderer/features/boards/BoardEditor';
@@ -24,6 +25,8 @@ import type { PlannerData } from '../../src/shared/types/Planner';
 import { PlannerPage } from '../../src/renderer/features/planner/PlannerPage';
 import { TaskDetail } from '../../src/renderer/features/todo/TaskDetail';
 import { TodoPage } from '../../src/renderer/features/todo/TodoPage';
+import { MoneyPage } from '../../src/renderer/features/money/MoneyPage';
+import { DailyWordsCard } from '../../src/renderer/features/home/DailyWordsCard';
 import { AudioLogsPage } from '../../src/renderer/features/audio-logs/AudioLogsPage';
 import { ChaptersPage } from '../../src/renderer/features/chapters/ChaptersPage';
 import { HorizonsPage } from '../../src/renderer/features/horizons/HorizonsPage';
@@ -37,6 +40,9 @@ import { NotepadPage } from '../../src/renderer/features/notepad/NotepadPage';
 import { LayoutToggles } from '../../src/renderer/app/LayoutToggles';
 import { NoteBoard } from '../../src/renderer/features/notepad/NoteBoard';
 import { NoteGraph } from '../../src/renderer/features/notepad/NoteGraph';
+import { NoteFiles } from '../../src/renderer/features/notepad/NoteFiles';
+import { NotePreview } from '../../src/renderer/features/notepad/NotePreview';
+import { newBlock } from '../../src/shared/noteBlocks';
 import type { Note } from '../../src/shared/types/Note';
 import type { Page, PageSummary } from '../../src/shared/types/Page';
 import type { Database } from '../../src/shared/types/Database';
@@ -79,6 +85,11 @@ const habits: Habit[] = [{ id: 'walk', name: 'Walk outside', frequency: 'daily',
 const tasks: Task[] = [
   { id: 't1', text: 'Call mom', createdDate: '2026-09-30', dueDate: '2026-09-30', done: false },
   { id: 't2', text: 'Finish chapter 3', createdDate: '2026-10-02', dueDate: '2026-10-02', done: false, recurring: 'daily' },
+];
+const moneyEntries: MoneyEntry[] = [
+  { id: 'm1', kind: 'take', person: 'Ravi', amount: 250, note: 'Lunch', date: '2026-10-01', dueDate: '2026-10-05', settled: false },
+  { id: 'm2', kind: 'give', person: 'Merel', amount: 600, date: '2026-09-28', settled: false },
+  { id: 'm3', kind: 'take', person: 'Ravi', amount: 90, date: '2026-09-20', settled: true, settledDate: '2026-09-25' },
 ];
 let aiFeatures: Record<string, boolean> = {};
 let updateStatus: UpdateStatus = { phase: 'off', current: '0.1.0', installer: 'deb', auto: true };
@@ -191,6 +202,13 @@ window.paroh = {
     remove: async () => ({ ok: true, value: undefined }),
     comment: async () => ({ ok: true, value: tasks[0] }),
     uncomment: async () => ({ ok: true, value: tasks[0] }),
+  },
+  money: {
+    list: async () => ({ ok: true, value: moneyEntries }),
+    create: async () => ({ ok: true, value: moneyEntries[0] }),
+    update: async () => ({ ok: true, value: moneyEntries[0] }),
+    toggle: async () => ({ ok: true, value: moneyEntries[0] }),
+    remove: async () => ({ ok: true, value: undefined }),
   },
   audio: {
     begin: async () => ({ ok: true, value: { id: 'x' } }),
@@ -457,6 +475,19 @@ describe('accessibility (axe-core)', () => {
     expect(await violations(<AudioLogsPage today="2026-10-02" onOpenEntry={noop} />)).toEqual([]);
   });
 
+  it('Daily English has no violations: today, a peek ahead, and the words seen in the last two weeks', async () => {
+    const press = (label: string) => (host: HTMLElement) => [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes(label))!.click();
+    expect(await violations(<DailyWordsCard today="2026-10-02" />)).toEqual([]);
+    expect(await violations(<DailyWordsCard today="2026-10-02" />, 'main', [press('Next'), press('Seen in the last')], '.words-seen')).toEqual([]);
+  });
+
+  it('Money page has no violations: totals, the add row, the list, the settled list and an entry being edited', async () => {
+    expect(await violations(<MoneyPage today="2026-10-02" />)).toEqual([]);
+    const click = (host: HTMLElement, label: string) => [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes(label) || b.getAttribute('aria-label')?.startsWith(label))!.click();
+    expect(await violations(<MoneyPage today="2026-10-02" />, 'main', (host) => click(host, 'Settled'), '.money-row.settled')).toEqual([]);
+    expect(await violations(<MoneyPage today="2026-10-02" />, 'main', (host) => click(host, 'Edit'), '.money-row.editing')).toEqual([]);
+  });
+
   it('Healing Prompts page has no violations', async () => {
     const noop = () => {};
     expect(await violations(<HealingPromptsPage today="2026-10-02" entryDates={entries.map((e) => e.date)} onOpenEntry={noop} onChanged={noop} />)).toEqual([]);
@@ -563,6 +594,16 @@ describe('accessibility (axe-core)', () => {
     localStorage.setItem('paroh.notes.graph.tags', 'on');
     expect(await violations(<NoteGraph items={items} pages={[]} folders={['Uni', 'Uni/Semester 3']} onOpenNote={noop} onOpenPage={noop} onOpenFolder={noop} onBoard={noop} />)).toEqual([]);
     localStorage.removeItem('paroh.notes.graph.tags');
+    // The folder view, at the top and inside a folder, as tiles and as a list.
+    const files = <NoteFiles items={items} pages={[]} folders={['Uni', 'Uni/Semester 3']} onOpenNote={noop} onOpenPage={noop} onMoveNote={noop} onMovePage={noop} onAddFolder={noop} onNewNote={noop} onBoard={noop} onGraph={noop} />;
+    expect(await violations(files)).toEqual([]);
+    localStorage.setItem('paroh.notes.files.path', 'Uni');
+    localStorage.setItem('paroh.notes.files.look', 'list');
+    expect(await violations(files)).toEqual([]);
+    localStorage.removeItem('paroh.notes.files.path');
+    localStorage.removeItem('paroh.notes.files.look');
+    // A flow diagram and a board card in the finished note.
+    expect(await violations(<NotePreview blocks={[newBlock('p', 'Plan'), newBlock('flow', 'How it ships', { src: 'Idea -> {Ready?}\n{Ready?} -yes-> (Ship)' }), newBlock('board', 'Trip wall', { src: 'b1' })]} />)).toEqual([]);
   });
 
   it('Pages has no violations: the tree, a page with blocks, the right column, and every database view', async () => {

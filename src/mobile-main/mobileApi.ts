@@ -14,6 +14,7 @@ import { DemoStore } from '../main/stores/DemoStore';
 import { DatabaseStore } from '../main/stores/DatabaseStore';
 import { collectBacklinks, linkKeys } from '../main/pageLinks';
 import { TaskStore } from '../main/stores/TaskStore';
+import { MoneyStore } from '../main/stores/MoneyStore';
 import { VaultService } from '../main/VaultService';
 import type { VaultFs } from '../shared/fs/VaultFs';
 
@@ -42,6 +43,7 @@ export async function createMobileApi(fs: VaultFs, version: string): Promise<Par
   const service = await VaultService.create(fs, new MemoryIndex());
   const habits = new HabitStore(service);
   const tasks = new TaskStore(fs);
+  const money = new MoneyStore(fs);
   const audio = new AudioStore(service);
   const horizons = new HorizonStore(fs);
   const boards = new BoardStore(fs);
@@ -51,7 +53,7 @@ export async function createMobileApi(fs: VaultFs, version: string): Promise<Par
   const pages = new PageStore(fs);
   notes.linkFolders(pages);
   const databases = new DatabaseStore(fs);
-  const demo = new DemoStore({ fs, pages, notes, tasks, habits, boards });
+  const demo = new DemoStore({ fs, pages, notes, tasks, habits, boards, money });
   await audio.syncTranscriptIndex();
   await demo.seedIfNew();
 
@@ -103,6 +105,13 @@ export async function createMobileApi(fs: VaultFs, version: string): Promise<Par
       comment: (id, text) => tasks.comment(id, text),
       uncomment: (id, commentId) => tasks.uncomment(id, commentId),
       remove: (id) => tasks.remove(id),
+    },
+    money: {
+      list: () => money.list(),
+      create: (input) => money.create(input),
+      update: (id, input) => money.update(String(id ?? ''), input),
+      toggle: (id) => money.toggle(String(id ?? '')),
+      remove: (id) => money.remove(String(id ?? '')),
     },
     audio: {
       begin: () => audio.begin(),

@@ -3,7 +3,7 @@
  * any editor. What Markdown can't hold (the original dictation, earlier versions, the AI summary) lives
  * beside it in `<vault>/.paroh/notes/<id>.json`.
  */
-export type BlockType = 'p' | 'h' | 'ol' | 'ul' | 'todo' | 'quote' | 'media';
+export type BlockType = 'p' | 'h' | 'ol' | 'ul' | 'todo' | 'quote' | 'media' | 'flow' | 'board';
 
 /** One line of a note. Notes are flat: a list is a run of list blocks, never nested. */
 export interface Block {
@@ -14,7 +14,10 @@ export interface Block {
   checked?: boolean;
   /** Written by the local AI; shown with ✦ until you edit it into your own words. */
   ai?: boolean;
-  /** Only on `media`: the photo or video, as a vault path (`media/notes/<id>/…`). Its `text` is the caption. */
+  /**
+   * On `media`: the photo or video, as a vault path (`media/notes/<id>/…`). On `flow`: the diagram's own
+   * text (`A -> B`). On `board`: the board's id. For all three, `text` is the caption.
+   */
   src?: string;
 }
 

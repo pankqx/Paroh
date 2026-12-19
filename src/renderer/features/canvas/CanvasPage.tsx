@@ -11,6 +11,8 @@ import { RecentEntriesRow } from './RecentEntriesRow';
 import { TasksCard } from './TasksCard';
 import { WeekOrbit } from '../home/WeekOrbit';
 import { HomeAurora } from '../home/HomeAurora';
+import { DailyWordsCard } from '../home/DailyWordsCard';
+import { useHomeWords } from '../../app/devicePrefs';
 
 interface Props {
   today: string;
@@ -25,6 +27,7 @@ interface Props {
 
 export function CanvasPage({ today, entries, loadError, onOpenEntry, onEntriesChanged, onNavigate, onVoice }: Props) {
   const todayEntry = entries.find((e) => e.date === today);
+  const showWords = useHomeWords();
   const d = fromEntryDate(today);
   const weekday = d.toLocaleDateString(undefined, { weekday: 'long' });
   const dayMonth = d.toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
@@ -86,6 +89,8 @@ export function CanvasPage({ today, entries, loadError, onOpenEntry, onEntriesCh
         <TasksCard today={today} onOpenPage={() => onNavigate({ name: 'todo' })} />
         <HabitsCard today={today} onOpenPage={() => onNavigate({ name: 'habits' })} />
       </div>
+      {/* A word and a Gen Z word for the day; Settings → Home can hide it. */}
+      {showWords && <DailyWordsCard today={today} />}
       <section className="home-section" aria-labelledby="recent-title">
         <div className="home-section-head">
           <h2 className="home-section-title" id="recent-title">

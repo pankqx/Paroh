@@ -1,5 +1,5 @@
-import { Archive, ChevronRight, FilePlus, FileText, Folder, FolderOpen, FolderPlus, Hash, LayoutGrid, Mic, NotebookPen, Pencil, Pin, Search, Star, Trash2, Waypoints } from 'lucide-react';
-import { memo, useMemo, useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { Archive, ChevronRight, Ellipsis, FilePlus, FileText, Folder, FolderOpen, FolderPlus, FolderTree, Hash, LayoutGrid, Mic, NotebookPen, Pencil, Pin, PinOff, Plus, Search, Star, Trash2, Waypoints } from 'lucide-react';
+import { memo, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { inFolder, parentFolder } from '../../../shared/noteBlocks';
 import type { NoteListItem } from '../../../shared/types/Note';
 import type { PageSummary } from '../../../shared/types/Page';
@@ -20,7 +20,7 @@ interface Props {
   query: string;
   tag: string | null;
   /** Which overview is showing in place of the note, if any. */
-  overview: 'board' | 'graph' | null;
+  overview: 'board' | 'graph' | 'files' | null;
   onFolder: (folder: string | null) => void;
   onFilter: (f: LibraryFilter) => void;
   onQuery: (q: string) => void;
@@ -31,6 +31,15 @@ interface Props {
   onNewPage: () => void;
   onBoard: () => void;
   onGraph: () => void;
+  /** Opens the folder view: folders and files as big tiles, like a file manager. */
+  onFiles: () => void;
+  /** Deletes a note for good (asked first here). */
+  onDeleteNote: (id: string) => void;
+  /** Moves a page to the trash, where it can come back from. */
+  onTrashPage: (id: string) => void;
+  onPinNote: (id: string, on: boolean) => void;
+  /** Opens the trash of deleted pages. */
+  onOpenTrash: () => void;
   onAddFolder: (path: string) => void;
   onRenameFolder: (from: string, to: string) => void;
   onRemoveFolder: (path: string) => void;
@@ -66,6 +75,8 @@ export const NoteExplorer = memo(function NoteExplorer(p: Props) {
   const [confirm, setConfirm] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const [tagsOpen, setTagsOpen] = useState(false);
+  const [newOpen, setNewOpen] = useState(false);
+  const [menu, setMenu] = useState<RowMenuState | null>(null);
   const setOpen = (next: Set<string>) => {
     setOpenState(next);
     try {
@@ -143,8 +154,13 @@ export const NoteExplorer = memo(function NoteExplorer(p: Props) {
     const on = it.kind === 'note' ? it.id === selectedId : it.id === selectedPageId;
     const title = it.kind === 'note' ? noteLabel(it.note.title, it.note.text) : it.page.title.trim() || 'Untitled page';
     const Icon = it.kind === 'page' ? FileText : it.note.spokenSeconds > 0 ? Mic : NotebookPen;
+    const openMenu = (e: ReactMouseEvent, at?: DOMRect) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setMenu({ kind: it.kind, id: it.id, title, pinned: it.pinned, x: at ? at.right : e.clientX, y: at ? at.bottom : e.clientY, confirm: false });
+    };
     return (
-      <li key={key}>
+      <li key={key} className="nx-item-li" onContextMenu={(e) => openMenu(e)}>
         <button
           className={`nx-row nx-item ${on ? 'on' : ''}`}
           style={{ paddingLeft: 10 + depth * 14 }}
@@ -161,6 +177,9 @@ export const NoteExplorer = memo(function NoteExplorer(p: Props) {
           <span className="nx-name">{title}</span>
           {it.pinned && (it.kind === 'page' ? <Star size={12} aria-label="Starred" className="nx-ico" /> : <Pin size={12} aria-label="Pinned" className="nx-ico" />)}
         </button>
+        <button className="icon-btn small nx-more" aria-label={`More for ${title}`} aria-haspopup="menu" title="Pin, delete" onClick={(e) => openMenu(e, e.currentTarget.getBoundingClientRect())}>
+          <Ellipsis size={14} aria-hidden="true" />
+        </button>
       </li>
     );
   };
@@ -170,15 +189,14 @@ export const NoteExplorer = memo(function NoteExplorer(p: Props) {
       <div className="nx-head">
         <span className="nx-title">Notes</span>
         <span className="nx-head-tools">
-          <button className="icon-btn small" onClick={p.onNew} aria-label="New note" title={folder ? `New note in ${leaf(folder)}` : 'New note'}>
-            <NotebookPen size={15} aria-hidden="true" />
-          </button>
-          <button className="icon-btn small" onClick={p.onNewPage} aria-label="New page" title="New page: longer writing with tables and links">
-            <FilePlus size={15} aria-hidden="true" />
-          </button>
-          <button className="icon-btn small" onClick={() => setAdding(true)} aria-label="New folder" title={folder ? `New folder in ${leaf(folder)}` : 'New folder'}>
-            <FolderPlus size={15} aria-hidden="true" />
-          </button>
+          <NewMenu
+            open={newOpen}
+            setOpen={setNewOpen}
+            where={folder ? leaf(folder) : null}
+            onNote={p.onNew}
+            onPage={p.onNewPage}
+            onFolder={() => setAdding(true)}
+          />
         </span>
       </div>
       <label className="nx-search">
@@ -193,6 +211,10 @@ export const NoteExplorer = memo(function NoteExplorer(p: Props) {
         <button className={`nx-row nx-board ${overview === 'graph' ? 'on' : ''}`} onClick={p.onGraph} aria-pressed={overview === 'graph'} title="Folders, notes and pages as boxes joined by lines">
           <Waypoints size={14} aria-hidden="true" className="nx-ico" />
           <span className="nx-name">Graph</span>
+        </button>
+        <button className={`nx-row nx-board ${overview === 'files' ? 'on' : ''}`} onClick={p.onFiles} aria-pressed={overview === 'files'} title="Folders and files as big tiles, like a file manager">
+          <FolderTree size={14} aria-hidden="true" className="nx-ico" />
+          <span className="nx-name">Folders</span>
         </button>
       </div>
       {error && (
@@ -314,7 +336,22 @@ export const NoteExplorer = memo(function NoteExplorer(p: Props) {
             <Archive size={14} aria-hidden="true" className="nx-ico" />
             <span className="nx-name">Archived</span>
           </button>
+          <button className="nx-row nx-archived" onClick={p.onOpenTrash} title="Deleted pages, which can come back">
+            <Trash2 size={14} aria-hidden="true" className="nx-ico" />
+            <span className="nx-name">Trash</span>
+            <span className="nx-count">{pages?.filter((x) => x.trashedAt).length || ''}</span>
+          </button>
         </div>
+      )}
+      {menu && (
+        <RowMenu
+          state={menu}
+          onClose={() => setMenu(null)}
+          onConfirm={() => setMenu({ ...menu, confirm: true })}
+          onOpen={() => (menu.kind === 'note' ? p.onSelect(menu.id) : p.onOpenPage(menu.id))}
+          onPin={() => p.onPinNote(menu.id, !menu.pinned)}
+          onDelete={() => (menu.kind === 'note' ? p.onDeleteNote(menu.id) : p.onTrashPage(menu.id))}
+        />
       )}
     </aside>
   );
@@ -335,4 +372,120 @@ function tagRows(tags: TagNode[], depth: number, onTag: (tag: string) => void): 
       {t.children.length > 0 && <ul className="nx-list">{tagRows(t.children, depth + 1, onTag)}</ul>}
     </li>
   ));
+}
+
+interface RowMenuState {
+  kind: 'note' | 'page';
+  id: string;
+  title: string;
+  pinned: boolean;
+  x: number;
+  y: number;
+  /** A note is deleted for good, so the menu asks once more first. */
+  confirm: boolean;
+}
+
+/** The menu on a note or page row (right click, or the … button): open, pin, delete. */
+function RowMenu({ state, onClose, onConfirm, onOpen, onPin, onDelete }: { state: RowMenuState; onClose: () => void; onConfirm: () => void; onOpen: () => void; onPin: () => void; onDelete: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const close = (e: MouseEvent) => !box.current?.contains(e.target as Node) && onClose();
+    const key = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && onClose();
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', key);
+    box.current?.querySelector<HTMLButtonElement>('button')?.focus();
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', key);
+    };
+  }, [onClose]);
+  // Kept inside the window.
+  const left = Math.min(state.x, window.innerWidth - 240);
+  const top = Math.min(state.y, window.innerHeight - 170);
+  const run = (fn: () => void) => () => {
+    fn();
+    onClose();
+  };
+  return (
+    <div ref={box} className="nx-menu" role="menu" aria-label={`Actions for ${state.title}`} style={{ left, top }}>
+      {state.confirm ? (
+        <div className="nx-menu-confirm" role="alertdialog" aria-label="Delete this note">
+          <span className="small">Delete “{state.title}”, its photos and its earlier versions for good?</span>
+          <span>
+            <button className="btn btn-small btn-danger" onClick={run(onDelete)}>
+              Delete
+            </button>
+            <button className="btn btn-small" onClick={onClose}>
+              Keep it
+            </button>
+          </span>
+        </div>
+      ) : (
+        <>
+          <button role="menuitem" onClick={run(onOpen)}>
+            {state.kind === 'page' ? <FileText size={14} aria-hidden="true" /> : <NotebookPen size={14} aria-hidden="true" />} Open
+          </button>
+          {state.kind === 'note' && (
+            <button role="menuitem" onClick={run(onPin)}>
+              {state.pinned ? <PinOff size={14} aria-hidden="true" /> : <Pin size={14} aria-hidden="true" />} {state.pinned ? 'Unpin' : 'Pin to the top'}
+            </button>
+          )}
+          {state.kind === 'note' ? (
+            <button role="menuitem" className="danger" onClick={onConfirm}>
+              <Trash2 size={14} aria-hidden="true" /> Delete note…
+            </button>
+          ) : (
+            <button role="menuitem" className="danger" onClick={run(onDelete)} title="It stays in the Trash and can come back">
+              <Trash2 size={14} aria-hidden="true" /> Move page to the trash
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** One New button: a quick note, a page for longer writing, or a folder. */
+function NewMenu({ open, setOpen, where, onNote, onPage, onFolder }: { open: boolean; setOpen: (o: boolean) => void; where: string | null; onNote: () => void; onPage: () => void; onFolder: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [open, setOpen]);
+  const run = (fn: () => void) => () => {
+    setOpen(false);
+    fn();
+  };
+  return (
+    <div className="nx-new" ref={box} onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
+      <button className="btn btn-small nx-new-btn" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} title={where ? `New, in ${where}` : 'New note, page or folder'}>
+        <Plus size={14} aria-hidden="true" /> New
+      </button>
+      {open && (
+        <div className="nx-menu nx-new-menu" role="menu" aria-label="New">
+          <button role="menuitem" onClick={run(onNote)} autoFocus>
+            <NotebookPen size={14} aria-hidden="true" />
+            <span>
+              Note<small>Quick writing or talking</small>
+            </span>
+          </button>
+          <button role="menuitem" onClick={run(onPage)}>
+            <FilePlus size={14} aria-hidden="true" />
+            <span>
+              Page<small>Tables, diagrams, boards, links</small>
+            </span>
+          </button>
+          <button role="menuitem" onClick={run(onFolder)}>
+            <FolderPlus size={14} aria-hidden="true" />
+            <span>
+              Folder<small>{where ? `Inside ${where}` : 'At the top level'}</small>
+            </span>
+          </button>
+          {where && <p className="nx-new-where small muted">New notes and pages go into {where}.</p>}
+        </div>
+      )}
+    </div>
+  );
 }

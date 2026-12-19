@@ -16,6 +16,8 @@ interface Props {
   onNavigate: Navigate;
   /** Shown inside Notes: the page tree folds into a drawer, since the Notes list sits on the left. */
   embedded?: boolean;
+  /** In Notes the tab row above holds notes and pages together, so this page's own tabs hide. */
+  sharedTabs?: boolean;
   /** Told whenever the list of pages changes, so the Notes list keeps titles in step. */
   onPagesChange?: (pages: PageSummary[]) => void;
   /** Drawn at the end of the tab bar for the page in front (Notes puts its folder picker here). */
@@ -43,7 +45,7 @@ function readTabs(): { tabs: TabId[]; active: TabId | null } {
  * Pages (Make side): a Notion-like workspace. The tree on the left, tabs and an optional second page
  * beside the first, and the page's outline, backlinks, graph and history on the right.
  */
-export function PagesPage({ openId, onNavigate, embedded = false, onPagesChange, tabsExtra, aside = true }: Props) {
+export function PagesPage({ openId, onNavigate, embedded = false, sharedTabs = false, onPagesChange, tabsExtra, aside = true }: Props) {
   const [pages, setPages] = useState<PageSummary[] | null>(null);
   const [databases, setDatabases] = useState<DatabaseSummary[]>([]);
   const [boards, setBoards] = useState<{ id: string; title: string }[]>([]);
@@ -314,7 +316,7 @@ export function PagesPage({ openId, onNavigate, embedded = false, onPagesChange,
 
   return (
     <PagesContext.Provider value={env}>
-      <div className={`pages ${embedded ? 'embedded' : ''} ${showAside ? '' : 'no-aside'} ${treeOpen ? 'tree-open' : ''}`} onKeyDown={(e) => e.key === 'Escape' && treeOpen && setTreeOpen(false)}>
+      <div className={`pages ${embedded ? 'embedded' : ''} ${sharedTabs ? 'shared-tabs' : ''} ${showAside ? '' : 'no-aside'} ${treeOpen ? 'tree-open' : ''}`} onKeyDown={(e) => e.key === 'Escape' && treeOpen && setTreeOpen(false)}>
         {treeOpen && <button className="pg-tree-scrim" aria-label="Close the page list" onClick={() => setTreeOpen(false)} />}
         <PageTree
           pages={pages ?? []}

@@ -13,10 +13,14 @@ import type { Block, BlockType } from './types/Note';
 
 const AI = '✦ ';
 /** Starts that would read as structure if a paragraph line began with them. */
-const STRUCTURE_RE = /^\s{0,3}(#{1,6}\s|>|[-*+]\s|\d+[.)]\s)|^(\\|✦ )|^!\[/;
+const STRUCTURE_RE = /^\s{0,3}(#{1,6}\s|>|[-*+]\s|\d+[.)]\s)|^(\\|✦ )|^!\[|^```flow|^\[Board: /;
 /** A photo or video line: `![caption](media/notes/…/file.jpg)`. */
 const MEDIA_RE = /^!\[([^\]\n]*)\]\((media\/[^)\s]+)\)\s*$/;
 const CHECKBOX_RE = /^\[( |x|X)\]\s/;
+/** A board card: `[Board: caption](paroh:board/<id>)` on a line of its own. */
+const BOARD_RE = /^\[Board: ([^\]\n]*)\]\(paroh:board\/([\w-]+)\)\s*$/;
+/** A flow diagram starts with ```flow (and an optional caption after it) and ends at the next ```. */
+const FLOW_START_RE = /^```flow\b ?(.*)$/;
 
 function escapeText(text: string, inList: boolean): string {
   if (text.startsWith('\\') || text.startsWith(AI)) return `\\${text}`;
@@ -55,6 +59,17 @@ export function blocksToMarkdown(blocks: readonly Block[]): string {
       case 'quote':
         lines.forEach((line, n) => out.push(`> ${n === 0 ? lineText({ ...b, text: line }, false) : line}`.trimEnd()));
         break;
+      case 'flow': {
+        // A fence in the diagram's own text would end it early, so it is broken up.
+        const caption = b.text.replace(/\s*\n\s*/g, ' ').trim();
+        out.push(`\`\`\`flow${caption ? ` ${caption}` : ''}`);
+        for (const line of (b.src ?? '').split('\n')) out.push(line.replace(/^```/, '`\u200b``'));
+        out.push('```');
+        break;
+      }
+      case 'board':
+        out.push(`[Board: ${b.text.replace(/\s*\n\s*/g, ' ').replace(/\[/g, '(').replace(/\]/g, ')')}](paroh:board/${b.src ?? ''})`);
+        break;
       case 'media':
         // Square brackets would end the caption early, so they become round ones.
         out.push(`![${b.text.replace(/\s*\n\s*/g, ' ').replace(/\[/g, '(').replace(/\]/g, ')')}](${b.src ?? ''})`);
@@ -92,7 +107,29 @@ export function markdownToBlocks(markdown: string): Block[] {
     return block;
   };
 
+  let flow: Block | null = null;
+  let flowStarted = false;
   for (const line of lines) {
+    // Inside a flow diagram every line is the diagram's, blank ones too, until the closing fence.
+    if (flow) {
+      if (/^```\s*$/.test(line)) flow = null;
+      else flow.src = flowStarted ? `${flow.src ?? ''}\n${line}` : line;
+      if (flow) flowStarted = true;
+      continue;
+    }
+    let f: RegExpExecArray | null;
+    if ((f = FLOW_START_RE.exec(line))) {
+      flow = newBlock('flow', f[1].trim(), { src: '' });
+      flowStarted = false;
+      blocks.push(flow);
+      open = null;
+      continue;
+    }
+    if ((f = BOARD_RE.exec(line))) {
+      blocks.push(newBlock('board', f[1].trim(), { src: f[2] }));
+      open = null;
+      continue;
+    }
     if (!line.trim()) {
       open = null;
       continue;

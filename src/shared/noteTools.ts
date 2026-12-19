@@ -1,4 +1,5 @@
 import type { Block, BlockType } from './types/Note';
+import { OBJECT_TYPES } from './noteBlocks';
 
 /**
  * The Notepad's AI tools, run by a local model through Ollama. The renderer sends only the note's
@@ -70,5 +71,5 @@ export interface LocalAiStatus {
 
 export function toolInput(title: string, blocks: readonly Block[]): NoteToolInput {
   // The model reads words only: photo and video lines stay out (whole-note changes keep them, see keepMedia).
-  return { title, blocks: blocks.filter((b) => b.type !== 'media' && b.text.trim()).map((b) => ({ type: b.type, text: b.text, ...(b.type === 'todo' ? { checked: !!b.checked } : {}) })) };
+  return { title, blocks: blocks.filter((b) => !OBJECT_TYPES.includes(b.type) && b.text.trim()).map((b) => ({ type: b.type, text: b.text, ...(b.type === 'todo' ? { checked: !!b.checked } : {}) })) };
 }

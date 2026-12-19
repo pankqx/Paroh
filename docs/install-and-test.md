@@ -78,12 +78,20 @@ Remove a test copy with `sudo snap remove paroh` or `sudo apt remove paroh`; `~/
 - [ ] Line numbers and margin line colours.
 - [ ] Folder board: columns per folder, drill in, drag to refile.
 - [ ] Graph view stays readable with many notes.
+- [ ] Notes: the … menu on a note and on a page (and right click) pins and deletes; Trash brings a page back; the trash button on an open page works.
+- [ ] Notes and pages open in the same tab row; New offers note, page and folder.
+- [ ] Folders view: tiles and list, double click into a folder, path and Backspace back, drag a note onto a folder, new folder and note here.
+- [ ] Page style: text size slider, font, lines, dots, grid, A5 and Long, on a note and on a page. Journal Page menu has A5.
+- [ ] Flow diagram in a note (shapes button) and a page (`/flow`): edit the text, the drawing follows; reopen the note and it is still there.
+- [ ] Board card in a note: New board and a linked board; the card opens the board.
 - [ ] Nested tags, dictation, Ctrl+Alt+N quick note.
 
 ### Pages, Calendar, Tasks, Habits, Audio logs, Look back, Labs
 - [ ] Pages: `/` menu, `[[links]]`, database board, maths, image crop.
 - [ ] Calendar on white paper in every theme; the year rail jumps months and years.
 - [ ] Tasks and habits save to `Tasks.md` and `Habits.md`.
+- [ ] Money: add a take and a give entry, tick one settled, edit, delete; the totals and `Money.md` follow. Switch the currency sign.
+- [ ] Home: Daily English shows two words with examples; Next, Read aloud and the last two weeks work; Settings → Home hides it.
 - [ ] Audio logs: record, play, delete, Undo.
 - [ ] Look back: Month and Life stories.
 - [ ] Settings → Labs shows and hides Boards, Planner and Library.

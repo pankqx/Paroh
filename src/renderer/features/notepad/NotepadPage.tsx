@@ -18,6 +18,8 @@ import { LiveDictation, openMicrophone, type DictationState } from './liveDictat
 import { NoteExplorer } from './NoteExplorer';
 import { NoteBoard, setBoardScope } from './NoteBoard';
 import { NoteGraph } from './NoteGraph';
+import { NoteFiles } from './NoteFiles';
+import { InsertMenu } from './InsertMenu';
 import { EditorBar, type NoteTab } from './EditorBar';
 import { SourceEditor } from './SourceEditor';
 import { NotePreview } from './NotePreview';
@@ -33,6 +35,7 @@ import type { PageSummary } from '../../../shared/types/Page';
 import type { Navigate } from '../../app/App';
 import { PagesPage } from '../pages/PagesPage';
 import { useLocalAi } from './useLocalAi';
+import { useWritingStyle, writingStyleProps } from './writingStyle';
 import { useFocusMode, usePanel } from '../../app/panels';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 
@@ -412,6 +415,40 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
     onOpen(undefined);
   }
 
+  /** Deletes a note from the list's menu; the open note goes the same way as the Delete button. */
+  async function deleteNote(id: string) {
+    if (noteRef.current?.id === id) return remove();
+    const r = await window.paroh.notes.remove(id);
+    if (!r.ok) return setLoadError(r.error);
+    dropFromList(id);
+    dropTab(id);
+  }
+
+  /** Moves a page to the trash. It can come back from Trash at the bottom of the list. */
+  async function trashPage(id: string) {
+    const r = await window.paroh.pages.trash(id);
+    if (!r.ok) return setLoadError(r.error);
+    dropTab(`page:${id}`);
+    if (page?.id === id) onOpen(undefined);
+    await reloadPages();
+    flash('Moved to the trash. Open Trash at the bottom of the list to bring it back.');
+  }
+
+  async function pinNote(id: string, on: boolean) {
+    if (noteRef.current?.id === id) return update((n) => ({ ...n, pinned: on }), true);
+    const r = await window.paroh.notes.load(id);
+    if (!r.ok) return setLoadError(r.error);
+    const saved = await window.paroh.notes.save({ ...r.value, pinned: on });
+    if (!saved.ok) return setLoadError(saved.error);
+    patchList(saved.value);
+  }
+
+  /** A flow diagram or board card at the cursor; in Source or Split it goes at the end. */
+  function insertObject(block: Block) {
+    if (mode === 'live' && editorRef.current) editorRef.current.insertObject(block);
+    else update((n) => ({ ...n, blocks: [...n.blocks, block] }), true);
+  }
+
   async function copyText() {
     const n = noteRef.current;
     if (!n) return;
@@ -718,6 +755,7 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
       const p = id ? pages?.find((x) => x.id === id) : undefined;
       if (!p) return null;
       return (
+        <>
         <label className="np-folder-pick pg-folder-pick" title="The Notes folder this page is in">
           <Folder size={14} aria-hidden="true" />
           <select aria-label="Folder" value={p.folder ?? ''} onChange={(e) => onMovePage(p.id, e.target.value)}>
@@ -729,8 +767,14 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
             ))}
           </select>
         </label>
+        <button className="icon-btn small pg-trash-btn" onClick={() => void trashPage(p.id)} aria-label="Move this page to the trash" title="Move to the trash (it can come back from Trash)">
+          <Trash2 size={15} aria-hidden="true" />
+        </button>
+        </>
       );
     },
+    // trashPage is a plain function that only reads refs and setters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [pages, notes.folders, onMovePage],
   );
   // Line numbers are a reading preference for this computer, so they live with the window, not in the note.
@@ -754,11 +798,14 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
   const shownId = shown?.id;
   // The board: every note, folder by folder. Shown in place of the note; picking a card opens it.
   // The overview in place of the note: the board (folders as columns) or the graph (boxes and lines).
-  const [overview, setOverview] = useState<'board' | 'graph' | null>(null);
+  const [overview, setOverview] = useState<'board' | 'graph' | 'files' | null>(null);
   const boardOpen = overview !== null;
-  const setBoardOpen = useCallback((on: boolean) => setOverview(on ? 'board' : null), []);
+  const setBoardOpen = useCallback((on: boolean) => setOverview(on ? 'board' : null), [setOverview]);
   // The note in front always has a tab; the oldest tab gives way past eight.
-  const openTabs = useMemo(() => (shownId && !boardOpen && !tabs.includes(shownId) ? [...(tabs.length >= MAX_TABS ? tabs.slice(1) : tabs), shownId] : tabs), [shownId, boardOpen, tabs]);
+  // A page open here gets a tab in the same row, as `page:<id>`, so notes and pages sit side by side.
+  const pageTab = page?.id && page.id !== 'trash' ? `page:${page.id}` : null;
+  const frontId = pageTab ?? (boardOpen ? null : (shownId ?? null));
+  const openTabs = useMemo(() => (frontId && !tabs.includes(frontId) ? [...(tabs.length >= MAX_TABS ? tabs.slice(1) : tabs), frontId] : tabs), [frontId, tabs]);
   const tabsKey = openTabs.join('\n');
   useEffect(() => {
     try {
@@ -770,33 +817,55 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
   // A note that was deleted drops out of the tabs.
   const known = notes.items;
   const tabList: NoteTab[] = openTabs
-    .map((id) => {
+    .map((id): NoteTab | null => {
+      if (id.startsWith('page:')) {
+        const pg = pages?.find((x) => x.id === id.slice(5));
+        if (!pg || pg.trashedAt) return pages === null ? { id, title: 'Page', page: true } : null;
+        return { id, title: pg.title.trim() || 'Untitled page', page: true };
+      }
       const it = known?.find((n) => n.id === id);
       if (!it) return id === shownId && shown ? { id, title: shown.title.trim() || 'Untitled' } : null;
       return { id, title: id === shownId && shown ? shown.title.trim() || noteLabel(it.title, it.text) : noteLabel(it.title, it.text) };
     })
     .filter((t): t is NoteTab => t !== null);
+  const openTab = useCallback(
+    (id: string) => {
+      if (id.startsWith('page:')) {
+        setOverview(null);
+        onOpenPage(id.slice(5));
+      } else {
+        setOverview(null);
+        select(id);
+      }
+    },
+    [onOpenPage, select, setOverview],
+  );
   const closeTab = useCallback(
     (id: string) => {
       const i = openTabs.indexOf(id);
       const next = openTabs.filter((t) => t !== id);
       setTabsState(next);
-      if (id !== shownId) return;
+      if (id !== frontId) return;
       const neighbour = next[Math.min(i, next.length - 1)];
-      if (neighbour) select(neighbour);
-      // No tab left: the board, so a closed note doesn't come straight back.
-      else setBoardOpen(true);
+      if (neighbour) openTab(neighbour);
+      // No tab left: the folder view, so a closed note doesn't come straight back.
+      else {
+        if (page) onOpen(undefined);
+        setOverview('files');
+      }
     },
-    [openTabs, shownId, select, setBoardOpen],
+    [openTabs, frontId, openTab, page, onOpen, setOverview],
   );
+  const dropTab = useCallback((id: string) => setTabsState((list) => list.filter((t) => t !== id)), []);
   const openOverview = useCallback(
-    (which: 'board' | 'graph') => {
+    (which: 'board' | 'graph' | 'files') => {
       if (page) onOpen(undefined);
       setOverview((o) => (o === which && !page ? null : which));
     },
-    [page, onOpen],
+    [page, onOpen, setOverview],
   );
   const openBoard = useCallback(() => openOverview('board'), [openOverview]);
+  const openFiles = useCallback(() => openOverview('files'), [openOverview]);
   const openGraph = useCallback(() => openOverview('graph'), [openOverview]);
   const openFromBoard = useCallback(
     (id: string) => {
@@ -820,13 +889,15 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
       setDraft({ id: n.id, text, md: blocksToMarkdown(blocks) });
       update((x) => ({ ...x, blocks }));
     },
-    [update],
+    [update, setDraft],
   );
   const hasText = !!shown && wordCount(shown.blocks) > 0;
   const recording = live !== null;
+  // Text size, font, paper and sheet: one style for notes and for pages opened here.
+  const ws = writingStyleProps(useWritingStyle());
 
   return (
-    <div className={`notepad ${boardOpen && !page ? 'board-open' : ''} ${toolsOpen && !page && !focusMode ? 'tools-open' : ''} ${shown || openId || page || boardOpen ? 'has-note' : ''} ${listOpen && !focusMode ? '' : 'no-list'} ${sideOpen && !focusMode ? '' : 'no-side'}`}>
+    <div style={ws.style} className={`notepad ${ws.className} ${boardOpen && !page ? 'board-open' : ''} ${toolsOpen && !page && !focusMode ? 'tools-open' : ''} ${shown || openId || page || boardOpen ? 'has-note' : ''} ${listOpen && !focusMode ? '' : 'no-list'} ${sideOpen && !focusMode ? '' : 'no-side'}`}>
       <NoteExplorer
         items={notes.items}
         pages={pages}
@@ -849,6 +920,11 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
         onNewPage={onNewPageClick}
         onBoard={openBoard}
         onGraph={openGraph}
+        onFiles={openFiles}
+        onDeleteNote={(id) => void deleteNote(id)}
+        onTrashPage={(id) => void trashPage(id)}
+        onPinNote={(id, on) => void pinNote(id, on)}
+        onOpenTrash={() => onOpenPage('trash')}
         onAddFolder={onAddFolder}
         onRenameFolder={onRenameFolder}
         onRemoveFolder={onRemoveFolder}
@@ -857,13 +933,36 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
       />
 
       {page ? (
-        <div className="np-pages">
-          <PagesPage embedded aside={pageAside && !focusMode} openId={page.id} onNavigate={onNavigate} onPagesChange={adoptPages} tabsExtra={pageFolderPick} />
-        </div>
+        <section className="np-main np-main-page" aria-label="Page">
+          {pageTab && <EditorBar tabs={tabList} active={pageTab} page onOpen={openTab} onClose={closeTab} onBoard={openBoard} onGraph={openGraph} onFiles={openFiles} />}
+          <div className="np-pages">
+            <PagesPage embedded sharedTabs={!!pageTab} aside={pageAside && !focusMode} openId={page.id} onNavigate={onNavigate} onPagesChange={adoptPages} tabsExtra={pageFolderPick} />
+          </div>
+        </section>
       ) : (
       <>
       <section className="np-main" aria-label="Note">
-        {overview === 'graph' ? (
+        {overview === 'files' ? (
+          <NoteFiles
+            items={notes.items}
+            pages={pages}
+            folders={notes.folders}
+            onOpenNote={openFromBoard}
+            onOpenPage={(id) => {
+              setOverview(null);
+              onOpenPage(id);
+            }}
+            onMoveNote={onMoveNote}
+            onMovePage={onMovePage}
+            onAddFolder={(path) => void window.paroh.notes.addFolder(path).then(folderResult)}
+            onNewNote={(f) => {
+              setOverview(null);
+              void newNote(f);
+            }}
+            onBoard={() => setOverview('board')}
+            onGraph={() => setOverview('graph')}
+          />
+        ) : overview === 'graph' ? (
           <NoteGraph
             items={notes.items}
             pages={pages}
@@ -899,7 +998,7 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
           />
         ) : shown ? (
           <>
-          <EditorBar tabs={tabList} active={shown.id} onOpen={select} onClose={closeTab} onBoard={openBoard} onGraph={openGraph} />
+          <EditorBar tabs={tabList} active={shown.id} onOpen={openTab} onClose={closeTab} onBoard={openBoard} onGraph={openGraph} onFiles={openFiles} />
           <div className={`np-page ${wide ? 'wide' : ''} ${mode === 'split' ? 'split' : ''}`} style={{ '--np-margin': marginCss(marginColor) } as CSSProperties}>
             <div className="np-head">
               <button className="icon-btn np-back" onClick={() => onOpen(undefined)} aria-label="Back to the list">
@@ -924,6 +1023,7 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
                 <button className="icon-btn" onClick={() => void pickFiles(PHOTO_OR_VIDEO).then((files) => addMedia(files))} aria-label="Add photos or videos" title="Add photos or videos (or drop them on the note)">
                   <ImagePlus size={17} aria-hidden="true" />
                 </button>
+                <InsertMenu onFlow={() => insertObject(newBlock('flow', '', { src: '' }))} onBoard={(b) => insertObject(newBlock('board', b.title || 'Untitled board', { src: b.id }))} onError={(m) => setLoadError(m)} />
                 <button className="icon-btn" onClick={() => setCamera(true)} aria-label="Camera" title="Take a photo or video with the camera">
                   <Camera size={17} aria-hidden="true" />
                 </button>
@@ -1011,6 +1111,7 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
                   setFocusLine(id);
                 }}
                 onFiles={(files) => void addMedia(files)}
+                onOpenBoard={(id) => onNavigate({ name: 'boards', id })}
                 numbered={numbered}
               />
               </div>

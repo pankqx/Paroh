@@ -1,0 +1,26 @@
+/* Daily English on Home: two quiet columns, the word in large serif, examples in italics. */
+.words-card { display: flex; flex-direction: column; gap: var(--space-3); }
+.words-card .card-head { flex-wrap: wrap; margin-bottom: 0; }
+.words-when { margin-left: var(--space-1); }
+.words-nav { display: flex; gap: var(--space-2); }
+.words-nav .chip-btn { padding: 4px 12px; }
+.words-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.words-block { display: flex; flex-direction: column; gap: 6px; padding: var(--space-4); border-radius: var(--radius-md); background: var(--surface-2); border: 1px solid var(--border); }
+.words-block + .words-block { background: color-mix(in srgb, var(--tint-today) 8%, var(--surface)); }
+.words-kind { color: var(--text-3); text-transform: uppercase; letter-spacing: 0.06em; }
+.words-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.words-word { margin: 0; font: 500 28px/1.15 var(--font-serif); letter-spacing: -0.015em; color: var(--text); overflow-wrap: anywhere; }
+.words-meaning { margin: 0; font: 500 14.5px/1.5 var(--font-sans); color: var(--text); }
+.words-examples { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font: italic 400 15px/1.5 var(--font-serif); color: var(--text-2); }
+.words-examples li::marker { color: var(--text-3); }
+.words-seen-toggle { align-self: flex-start; }
+.words-seen { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px var(--space-3); }
+.words-seen-item { width: 100%; display: flex; align-items: baseline; gap: var(--space-2); padding: 4px 8px; border: 0; border-radius: var(--radius-sm); background: none; text-align: left; color: var(--text); font: 400 13.5px/1.4 var(--font-sans); }
+.words-seen-item:hover, .words-seen-item.on { background: var(--surface-3); }
+.words-seen-date { flex-shrink: 0; width: 52px; }
+.words-seen-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 760px) {
+  .words-pair { grid-template-columns: minmax(0, 1fr); }
+  .words-word { font-size: 24px; }
+}

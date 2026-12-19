@@ -31,6 +31,7 @@ import { BoardStore } from './stores/BoardStore';
 import { PlannerStore } from './stores/PlannerStore';
 import { HorizonStore } from './stores/HorizonStore';
 import { TaskStore } from './stores/TaskStore';
+import { MoneyStore } from './stores/MoneyStore';
 import { NoteStore } from './stores/NoteStore';
 import { PageStore } from './stores/PageStore';
 import { DatabaseStore } from './stores/DatabaseStore';
@@ -74,7 +75,7 @@ async function openVault(path: string): Promise<void> {
   next.watch((dates) => broadcast({ dates }));
   const previous = service;
   service = next;
-  const base = { habits: new HabitStore(next), tasks: new TaskStore(next.fs), audio: new AudioStore(next), horizons: new HorizonStore(next.fs), media: new MediaStore(next.fs), boards: new BoardStore(next.fs), planner: new PlannerStore(next.fs), notes: new NoteStore(next.fs), pages: new PageStore(next.fs), databases: new DatabaseStore(next.fs) };
+  const base = { habits: new HabitStore(next), tasks: new TaskStore(next.fs), money: new MoneyStore(next.fs), audio: new AudioStore(next), horizons: new HorizonStore(next.fs), media: new MediaStore(next.fs), boards: new BoardStore(next.fs), planner: new PlannerStore(next.fs), notes: new NoteStore(next.fs), pages: new PageStore(next.fs), databases: new DatabaseStore(next.fs) };
   base.notes.linkFolders(base.pages);
   stores = { ...base, demo: new DemoStore({ fs: next.fs, ...base }) };
   // A new, empty vault starts with the demo, so there is something to explore. It never touches a vault with writing in it.

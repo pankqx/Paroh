@@ -80,3 +80,7 @@ export const setNavStyle = (style: NavStyle) => setChoice(NAV_KEY, style);
 /** The sidebar folded down to icons only, for a wider page. */
 export const SIDEBAR_SLIM_KEY = 'paroh.sidebar.slim';
 export const useSidebarSlim = () => useFlag(SIDEBAR_SLIM_KEY, false);
+
+/** The Daily English card on Home (a word and a Gen Z word each day). On until switched off in Settings. */
+export const HOME_WORDS_KEY = 'paroh.home.words';
+export const useHomeWords = () => useFlag(HOME_WORDS_KEY, true);

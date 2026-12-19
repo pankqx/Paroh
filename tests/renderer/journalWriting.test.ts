@@ -27,7 +27,7 @@ describe('The journal page', () => {
     expect(parsePageStyle(null)).toEqual(DEFAULT_PAGE);
     expect(parsePageStyle('not json')).toEqual(DEFAULT_PAGE);
     const p = parsePageStyle(JSON.stringify({ width: 'huge', paper: 'dots', size: 99, leading: 1, focus: 'yes' }));
-    expect(p).toMatchObject({ width: 'wide', paper: 'dots', size: 24, leading: 1.4, focus: false });
+    expect(p).toMatchObject({ width: 'wide', paper: 'dots', size: 32, leading: 1.4, focus: false });
   });
 
   it('puts the style on the page as classes and CSS variables', () => {

@@ -3,6 +3,7 @@ import { PluginKey } from '@tiptap/pm/state';
 import Suggestion from '@tiptap/suggestion';
 import { renderSuggestion } from '../../editor/tiptap-extensions/renderSuggestion';
 import type { SuggestionItem } from '../../editor/tiptap-extensions/SuggestionList';
+import { FLOW_EXAMPLE } from '../../../../shared/flowDiagram';
 
 /** What the block menu needs from the page around it. */
 export interface SlashContext {
@@ -12,6 +13,8 @@ export interface SlashContext {
   openSubPage: (id: string) => void;
   databases: () => { id: string; title: string }[];
   boards: () => { id: string; title: string }[];
+  /** Makes a new board to link from the page. */
+  newBoard?: () => Promise<{ id: string; title: string } | null>;
   notes: () => { id: string; title: string }[];
   /** Photos and videos from the computer, kept in this page's own media folder. */
   pickImage: () => void;
@@ -40,6 +43,9 @@ function baseItems(ctx: SlashContext): SlashItem[] {
     { id: 'quote', label: 'Quote', hint: '>', run: (e, r) => clear(e, r).toggleBlockquote().run() },
     { id: 'hr', label: 'Divider', hint: '---', keywords: 'line rule', run: (e, r) => clear(e, r).setHorizontalRule().run() },
     { id: 'code', label: 'Code', hint: '```', run: (e, r) => clear(e, r).toggleCodeBlock().run() },
+    { id: 'flow', label: 'Flow diagram', hint: 'A -> B', keywords: 'chart flowchart arrows boxes diagram process', run: (e, r) => clear(e, r).insertContent({ type: 'codeBlock', attrs: { language: 'flow' }, content: [{ type: 'text', text: FLOW_EXAMPLE }] }).run() },
+    { id: 'newboard', label: 'Board', hint: 'new, linked here', keywords: 'whiteboard canvas draw embed board', run: (e, r) => newBoard(e, r, ctx) },
+    ...ctx.boards().slice(0, 3).map((b) => ({ id: `qboard:${b.id}`, label: `Board · ${b.title || 'Untitled'}`, hint: 'link', keywords: 'embed board whiteboard link', run: (e: Editor, r: Range) => clear(e, r).insertEmbed('board', b.id, b.title).run() })),
     { id: 'table', label: 'Table', hint: '3 × 3', keywords: 'grid rows columns', run: (e, r) => clear(e, r).insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
     { id: 'db', label: 'Database', hint: 'board · table · calendar · gallery', keywords: 'kanban tasks list', run: (e, r) => newDatabase(e, r, ctx) },
     { id: 'math', label: 'Math', hint: '$x$', keywords: 'formula latex equation', run: (e, r) => clear(e, r).insertMath('').run() },
@@ -78,6 +84,12 @@ async function newDatabase(e: Editor, r: Range, ctx: SlashContext) {
   if (db) e.chain().focus().insertDatabase(db.id).run();
 }
 
+async function newBoard(e: Editor, r: Range, ctx: SlashContext) {
+  clear(e, r).run();
+  const board = await ctx.newBoard?.();
+  if (board) e.chain().focus().insertEmbed('board', board.id, board.title).run();
+}
+
 async function newSubPage(e: Editor, r: Range, ctx: SlashContext) {
   clear(e, r).run();
   const page = await ctx.newSubPage();
@@ -99,7 +111,7 @@ export function slashItems(ctx: SlashContext, query: string): SlashItem[] {
   const q = query.trim().toLowerCase();
   const base = baseItems(ctx);
   // Linked things only show once you start typing, so the first menu stays short.
-  const all = q ? [...base, ...linkedItems(ctx)] : base;
+  const all = q ? [...base, ...linkedItems(ctx).filter((l) => !base.some((b) => b.label === l.label))] : base;
   // Every word must appear in the name or keywords, so "2 col" and "math block" both find their block.
   const words = q.split(/\s+/).filter(Boolean);
   return all.filter((i) => words.every((w) => `${i.label} ${i.keywords ?? ''}`.toLowerCase().includes(w))).slice(0, 30);

@@ -49,6 +49,7 @@ export function CommandPalette({ today, onClose, onNavigate, onSearch, onVoice }
       { id: 'quick-note', group: 'Create', label: 'Quick note (Ctrl+Alt+N)', run: done(() => void window.paroh.quickNote.open()) },
       { id: 'voice', group: 'Create', label: 'Start or stop a voice note', run: done(onVoice) },
       { id: 'new-task', group: 'Create', label: 'Add a task', run: done(() => onNavigate({ name: 'todo' })) },
+      { id: 'new-money', group: 'Create', label: 'Add money to take or give', run: done(() => onNavigate({ name: 'money' })) },
       ...(labs
         ? [
             { id: 'new-board', group: 'Create', label: 'Open boards', run: done(() => onNavigate({ name: 'boards' })) },

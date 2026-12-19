@@ -5,7 +5,7 @@ import { useSyncExternalStore, type CSSProperties } from 'react';
  * its size and spacing, and two calm modes (focus and typewriter). Saved in localStorage, never in the
  * entry, so the same words read well on a laptop and a phone.
  */
-export type PageWidth = 'column' | 'wide' | 'full';
+export type PageWidth = 'a5' | 'column' | 'wide' | 'full';
 export type PagePaper = 'plain' | 'lined' | 'dots' | 'grid';
 export type PageFont = 'serif' | 'sans' | 'mono' | 'hand';
 
@@ -24,6 +24,8 @@ export interface PageStyle {
 }
 
 export const PAGE_WIDTHS: { id: PageWidth; label: string; px: number | null }[] = [
+  // A sheet of A5 paper (148 × 210 mm), with a fold line at each page.
+  { id: 'a5', label: 'A5', px: 560 },
   { id: 'column', label: 'Column', px: 700 },
   { id: 'wide', label: 'Wide', px: 980 },
   { id: 'full', label: 'Full', px: null },
@@ -40,7 +42,7 @@ export const PAGE_FONTS: { id: PageFont; label: string; family: string }[] = [
   { id: 'mono', label: 'Mono', family: "'Geist Mono Variable', ui-monospace, monospace" },
   { id: 'hand', label: 'Hand', family: "'Caveat Variable', 'Segoe Print', cursive" },
 ];
-export const SIZE_RANGE = { min: 15, max: 24 } as const;
+export const SIZE_RANGE = { min: 12, max: 32 } as const;
 export const LEADING_RANGE = { min: 1.4, max: 2.2 } as const;
 
 export const DEFAULT_PAGE: PageStyle = { width: 'wide', paper: 'plain', font: 'serif', size: 19, leading: 1.75, focus: false, typewriter: false };

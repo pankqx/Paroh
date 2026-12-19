@@ -13,6 +13,7 @@ import { Callout } from './callout';
 import { Column, Columns } from './columns';
 import { MathBlock, MathInline } from './math';
 import { Toggle } from './toggle';
+import { FlowPreview } from './flowPreview';
 
 /**
  * What a page can hold. Everything is plain Markdown in the file; the few blocks Markdown has no word
@@ -42,6 +43,7 @@ export function pageContentExtensions(): AnyExtension[] {
     DatabaseBlock,
     PageLink,
     Embed,
+    FlowPreview,
     // As in entries, `html: true` only lets these blocks' own tags through; anything else in a file
     // still has to fit the editor's schema, so scripts and unknown tags are dropped (security.md).
     Markdown.configure({ html: true, transformPastedText: true, transformCopiedText: true }),

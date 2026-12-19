@@ -16,11 +16,12 @@ describe('navigation: Mind and Make', () => {
     // Pages open inside Notes, so the sidebar marks Notes.
     expect(toolOf({ name: 'pages', id: 'x' }, today)).toBe('notepad');
     expect(toolOf({ name: 'library' }, today)).toBe('library');
+    expect(toolOf({ name: 'money' }, today)).toBe('money');
   });
 
   it('keeps Mind to five tools and gives Home and Settings no side', () => {
     expect(toolsOn('mind').map((t) => t.label)).toEqual(['Today', 'Journal', 'Habits', 'Audio logs', 'Look back']);
-    expect(toolsOn('make').map((t) => t.id)).toEqual(['notepad', 'pages', 'boards', 'planner', 'tasks', 'library']);
+    expect(toolsOn('make').map((t) => t.id)).toEqual(['notepad', 'pages', 'boards', 'planner', 'tasks', 'money', 'library']);
     expect(sideOf({ name: 'canvas' }, today)).toBeNull();
     expect(sideOf({ name: 'settings' }, today)).toBeNull();
     expect(sideOf({ name: 'boards' }, today)).toBe('make');
@@ -47,8 +48,8 @@ describe('navigation: Write, Plan and Remember', () => {
     expect(GROUPS.map((g) => g.label)).toEqual(['Write', 'Plan', 'Remember']);
     expect(toolsIn('write').map((t) => t.id)).toEqual(['today', 'journal', 'notepad', 'boards']);
     expect(toolsIn('write', false).map((t) => t.label)).toEqual(['Today', 'Journal', 'Notes']);
-    expect(toolsIn('plan').map((t) => t.id)).toEqual(['planner', 'tasks', 'habits']);
-    expect(toolsIn('plan', false).map((t) => t.label)).toEqual(['Calendar', 'Tasks', 'Habits']);
+    expect(toolsIn('plan').map((t) => t.id)).toEqual(['planner', 'tasks', 'habits', 'money']);
+    expect(toolsIn('plan', false).map((t) => t.label)).toEqual(['Calendar', 'Tasks', 'Habits', 'Money']);
     expect(toolsIn('remember').map((t) => t.id)).toEqual(['audio', 'lookback', 'library']);
     const all = GROUPS.flatMap((g) => toolsIn(g.id).map((t) => t.id));
     expect(new Set(all).size).toBe(all.length);

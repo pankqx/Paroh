@@ -13,7 +13,7 @@ export const GROUPS: readonly { id: Group; label: string }[] = [
   { id: 'plan', label: 'Plan' },
   { id: 'remember', label: 'Remember' },
 ];
-export type ToolId = 'home' | 'today' | 'journal' | 'habits' | 'audio' | 'lookback' | 'notepad' | 'pages' | 'boards' | 'planner' | 'tasks' | 'library' | 'settings';
+export type ToolId = 'home' | 'today' | 'journal' | 'habits' | 'audio' | 'lookback' | 'notepad' | 'pages' | 'boards' | 'planner' | 'tasks' | 'money' | 'library' | 'settings';
 
 export interface Tool {
   id: ToolId;
@@ -44,6 +44,7 @@ export const TOOLS: Tool[] = [
   { id: 'boards', label: 'Boards', side: 'make', group: 'write', open: () => ({ name: 'boards' }) },
   { id: 'planner', label: 'Calendar', side: 'make', group: 'plan', open: () => ({ name: 'planner' }) },
   { id: 'tasks', label: 'Tasks', side: 'make', group: 'plan', open: () => ({ name: 'todo' }) },
+  { id: 'money', label: 'Money', side: 'make', group: 'plan', open: () => ({ name: 'money' }) },
   { id: 'library', label: 'Library', side: 'make', group: 'remember', open: () => ({ name: 'library' }) },
   { id: 'settings', label: 'Settings', side: null, group: null, open: () => ({ name: 'settings' }) },
 ];
@@ -70,7 +71,7 @@ export const isLab = (id: ToolId) => LAB_TOOLS.includes(id);
 
 /** The tools in one group, in the order the sidebar shows them. */
 export function toolsIn(group: Group, labs = true): Tool[] {
-  const order: ToolId[] = ['today', 'journal', 'notepad', 'pages', 'boards', 'planner', 'tasks', 'habits', 'audio', 'lookback', 'library'];
+  const order: ToolId[] = ['today', 'journal', 'notepad', 'pages', 'boards', 'planner', 'tasks', 'habits', 'money', 'audio', 'lookback', 'library'];
   return TOOLS.filter((t) => t.group === group && (labs || !isLab(t.id))).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
 }
 
@@ -110,6 +111,8 @@ export function toolOf(view: View, today: string): ToolId {
       return 'library';
     case 'todo':
       return 'tasks';
+    case 'money':
+      return 'money';
     case 'settings':
       return 'settings';
   }

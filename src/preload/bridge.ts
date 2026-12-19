@@ -42,6 +42,13 @@ const api: ParohApi = {
     uncomment: (id, commentId) => ipcRenderer.invoke(IPC.tasksUncomment, id, commentId),
     remove: (id) => ipcRenderer.invoke(IPC.tasksRemove, id),
   },
+  money: {
+    list: () => ipcRenderer.invoke(IPC.moneyList),
+    create: (input) => ipcRenderer.invoke(IPC.moneyCreate, input),
+    update: (id, input) => ipcRenderer.invoke(IPC.moneyUpdate, id, input),
+    toggle: (id) => ipcRenderer.invoke(IPC.moneyToggle, id),
+    remove: (id) => ipcRenderer.invoke(IPC.moneyRemove, id),
+  },
   audio: {
     begin: () => ipcRenderer.invoke(IPC.audioBegin),
     append: (id, chunk) => ipcRenderer.invoke(IPC.audioAppend, id, chunk),

@@ -1,4 +1,4 @@
-import { cloneBlocks, isListType, newBlock } from '../../shared/noteBlocks';
+import { cloneBlocks, isListType, isObjectType, newBlock } from '../../shared/noteBlocks';
 import { markdownToBlocks } from '../../shared/noteMarkdown';
 import type { Block, BlockType } from '../../shared/types/Note';
 
@@ -59,11 +59,11 @@ export function backspaceAtStart(blocks: readonly Block[], id: string): Edit | n
   const next = cloneBlocks(blocks);
   const i = at(next, id);
   const b = next[i];
-  if (b.type === 'media') {
+  if (isObjectType(b.type)) {
     if (b.text) return null;
     return removeBlock(next, i);
   }
-  if (i > 0 && next[i - 1].type === 'media') {
+  if (i > 0 && isObjectType(next[i - 1].type)) {
     const prev = next[i - 1];
     if (b.type === 'p' && !b.text) next.splice(i, 1);
     return { blocks: next, caret: { id: prev.id, offset: prev.text.length } };
@@ -87,7 +87,7 @@ export function deleteAtEnd(blocks: readonly Block[], id: string): Edit | null {
   const i = at(next, id);
   if (i >= next.length - 1) return null;
   const b = next[i];
-  if (b.type === 'media' || next[i + 1].type === 'media') return null;
+  if (isObjectType(b.type) || isObjectType(next[i + 1].type)) return null;
   const offset = b.text.length;
   next[i] = { ...b, text: b.text + next[i + 1].text };
   next.splice(i + 1, 1);
@@ -100,7 +100,7 @@ export function setBlockType(blocks: readonly Block[], id: string, type: BlockTy
   const i = at(next, id);
   const b = next[i];
   // A photo stays a photo; the format buttons only style text.
-  if (b.type === 'media' || type === 'media') return next;
+  if (isObjectType(b.type) || isObjectType(type)) return next;
   const to: BlockType = b.type === type && type !== 'p' ? 'p' : type;
   const changed: Block = { id: b.id, type: to, text: to === 'h' ? b.text.replace(/\s*\n\s*/g, ' ') : b.text };
   if (to === 'todo') changed.checked = b.checked ?? false;
@@ -145,7 +145,7 @@ export function pasteLines(blocks: readonly Block[], caret: Caret, pasted: strin
   const i = at(next, caret.id);
   const b = next[i];
   // Lines pasted into a caption go below the photo; the caption is left as it is.
-  if (b.type === 'media') {
+  if (isObjectType(b.type)) {
     next.splice(i + 1, 0, ...incoming);
     const last = incoming[incoming.length - 1];
     return { blocks: next, caret: { id: last.id, offset: last.text.length } };
@@ -173,7 +173,7 @@ function removeBlock(next: Block[], i: number): Edit {
 /** Removes a photo or video line (its file stays in the vault until the note is deleted). */
 export function removeMedia(blocks: readonly Block[], id: string): Edit | null {
   const next = cloneBlocks(blocks);
-  const i = next.findIndex((b) => b.id === id && b.type === 'media');
+  const i = next.findIndex((b) => b.id === id && isObjectType(b.type));
   return i === -1 ? null : removeBlock(next, i);
 }
 
@@ -182,11 +182,16 @@ export function removeMedia(blocks: readonly Block[], id: string): Edit | null {
  * plain line after them to keep writing on.
  */
 export function insertMediaBlocks(blocks: readonly Block[], caret: Caret | null, srcs: readonly string[]): Edit | null {
-  if (!srcs.length) return null;
+  return insertObjectBlocks(blocks, caret, srcs.map((src) => newBlock('media', '', { src })));
+}
+
+/** Puts things (photos, a flow diagram, a board card) after the line with the caret, the same way. */
+export function insertObjectBlocks(blocks: readonly Block[], caret: Caret | null, objects: readonly Block[]): Edit | null {
+  if (!objects.length) return null;
   const next = cloneBlocks(blocks);
   let i = caret ? next.findIndex((b) => b.id === caret.id) : -1;
   if (i === -1) i = next.length - 1;
-  const media = srcs.map((src) => newBlock('media', '', { src }));
+  const media = [...objects];
   const here = next[i];
   const replaceEmpty = here && here.type === 'p' && !here.text.trim();
   const after = next[i + 1];

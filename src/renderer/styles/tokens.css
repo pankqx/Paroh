@@ -64,6 +64,7 @@
   --tint-boards: #f1e08f;
   --tint-planner: #efa8c8;
   --tint-tasks: #a9e5b8;
+  --tint-money: #ead08a;
   --tint-library: #a8d3e6;
   --tint-on: #10261d;
 
@@ -214,6 +215,7 @@
   --tint-boards: #7d6608;
   --tint-planner: #a23f70;
   --tint-tasks: #2a7a48;
+  --tint-money: #8a6410;
   --tint-library: #2c6684;
   --tint-on: #ffffff;
 }
@@ -283,6 +285,7 @@
   --tint-boards: #7d6608;
   --tint-planner: #9c4470;
   --tint-tasks: #2f7548;
+  --tint-money: #86621a;
   --tint-library: #33637e;
   --tint-on: #ffffff;
 }
@@ -354,6 +357,7 @@
   --tint-boards: #7d6608;
   --tint-planner: #9c4470;
   --tint-tasks: #2f7548;
+  --tint-money: #86621a;
   --tint-library: #33637e;
   --tint-on: #ffffff;
 }

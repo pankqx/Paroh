@@ -25,6 +25,7 @@ export const ROOM_SETTINGS: Record<Exclude<ToolId, 'settings'>, RoomSettingsSpec
   boards: { features: ['board-ai'] },
   planner: { features: [], note: 'The Planner has nothing else to set yet.' },
   tasks: { features: [], note: 'Tasks have nothing else to set yet.' },
+  money: { features: [], note: 'Pick the currency sign at the top of the Money page. Amounts never change when you switch it.' },
   library: { features: [], note: 'The Library has nothing else to set yet.' },
 };
 

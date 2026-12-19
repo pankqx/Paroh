@@ -18,6 +18,7 @@ import './styles/shell.css';
 import './styles/home.css';
 import './styles/editor.css';
 import './styles/todo.css';
+import './styles/money.css';
 import './styles/habits.css';
 import './styles/boards.css';
 import './styles/planner.css';

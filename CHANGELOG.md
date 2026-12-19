@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- **One Notes place.** Notes and pages share one row of tabs and one **New**
+  button (note, page or folder). Every row in the list has a **…** menu (and
+  right click) to open, pin or delete; pages go to the **Trash** at the bottom
+  of the list and can come back. An open page has its own trash button.
+- **Folders view** in Notes: one folder at a time as big tiles or a list, with
+  the path at the top, sorting, search inside the folder, new folders and
+  notes, and drag and drop to move.
+- **Page style** for notes and pages: text size from 12 to 32, font, paper
+  (plain, lines, dots, grid) and A5 or long sheets. The journal gets **A5** and
+  a wider size range too.
+- **Flow diagrams** from a few lines of text, in notes (shapes button) and
+  pages (`/flow`), drawn offline. **Board cards** in notes and `/board` in
+  pages, new or linked.
 - **Money**, a new tool under Plan: money to take and to give, with totals and
   the net at the top, a quick add row, open and settled lists, a filter by
   person, and edit and delete. Kept in `<vault>/Money.md` as a readable

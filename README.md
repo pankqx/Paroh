@@ -89,7 +89,12 @@ Notes holds two kinds of writing in one list: **quick notes**, typed or spoken, 
 - **Tags**, nested like Bear: a tag with a slash, such as `#uni/semester 3`, sits under `#uni`, and picking `#uni` shows every note tagged with it or a tag under it.
 - **All, Pinned, Voice, Pages and Archived**, to narrow the list. Starred pages show with pinned notes.
 
-A page opens beside the same list. The page tree, databases, templates and the trash are one click away, from the button at the left of the page's tab bar. Pages keep their own nesting: a page can sit inside another page. Folders and tags are for notes.
+A page opens beside the same list, in the same row of tabs as your notes, so switching between a note and a page is one click. The page tree, databases and templates are one click away, from the button at the left of the bar under the tabs. Pages keep their own nesting: a page can sit inside another page.
+
+- **Delete.** Every note and page in the list has a **…** menu (or right click): **Open**, **Pin**, and **Delete note** (asked once more, then gone for good) or **Move page to the trash**. An open page has a trash button beside its folder. **Trash** at the bottom of the list brings pages back.
+- **Folders view.** **Folders** at the top of the list (or the folder button above a note) shows one folder at a time as big tiles, like a file manager: double click a folder to go in, use the path at the top (or Backspace) to come back, and drag a note or page onto a folder tile, or onto a part of the path, to move it. Sort by A–Z or Recent, search inside the folder, switch between tiles and a list, and make a folder or a note right there. **Board** and **Graph** are the other two ways to see everything.
+- **Page style** (the sliders button above a note) sets the **text size** (12 to 32, with A− and A+), the **font**, the **paper** (plain, lines, dots or a grid) and the **sheet**: **Long**, one page that grows, or **A5**, sheets of A5 paper with a fold line at each page. It is one setting for notes and pages, kept on this computer. The journal's **Page** menu has **A5** too.
+- **Flow diagrams and boards.** The shapes button above a note inserts a **flow diagram** drawn from a few lines (`Idea -> Plan -> Build`, `{Ready?} -yes-> (Ship)`, `[Box]`, `(Round)`, `{Question?}`, and a first line of `right` to draw it sideways), or a **board** card, new or linked, that opens the board. In a page, type `/flow` or `/board`. Diagrams are drawn on this computer; in the file they are a ```` ```flow ```` block, and a board card is a `[Board: …](paroh:board/…)` link.
 
 ### Quick notes
 

@@ -84,7 +84,3 @@ export const useSidebarSlim = () => useFlag(SIDEBAR_SLIM_KEY, false);
 /** The Daily English card on Home (a word and a Gen Z word each day). On until switched off in Settings. */
 export const HOME_WORDS_KEY = 'paroh.home.words';
 export const useHomeWords = () => useFlag(HOME_WORDS_KEY, true);
-
-/** The floating sticky notes behind Home. On until switched off in Settings → Home. */
-export const HOME_NOTES_KEY = 'paroh.home.notes';
-export const useHomeNotes = () => useFlag(HOME_NOTES_KEY, true);

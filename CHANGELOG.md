@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+
+- **Home** no longer has the floating sticky notes, and their switch is gone
+  from Settings → Home.
+
 ## 0.1.1
 
 - **Fixed: deleting in Money closed the app.** Every "Are you sure?" question

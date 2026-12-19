@@ -26,6 +26,7 @@ import { PlannerPage } from '../../src/renderer/features/planner/PlannerPage';
 import { TaskDetail } from '../../src/renderer/features/todo/TaskDetail';
 import { TodoPage } from '../../src/renderer/features/todo/TodoPage';
 import { MoneyPage } from '../../src/renderer/features/money/MoneyPage';
+import { DailyWordsCard } from '../../src/renderer/features/home/DailyWordsCard';
 import { AudioLogsPage } from '../../src/renderer/features/audio-logs/AudioLogsPage';
 import { ChaptersPage } from '../../src/renderer/features/chapters/ChaptersPage';
 import { HorizonsPage } from '../../src/renderer/features/horizons/HorizonsPage';
@@ -469,6 +470,12 @@ describe('accessibility (axe-core)', () => {
     expect(await violations(<HabitsPage today="2026-10-02" />, 'main', (host) => [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('New habit'))!.click(), '.habit-form')).toEqual([]);
     expect(await violations(<TodoPage today="2026-10-02" />)).toEqual([]);
     expect(await violations(<AudioLogsPage today="2026-10-02" onOpenEntry={noop} />)).toEqual([]);
+  });
+
+  it('Daily English has no violations: today, a peek ahead, and the words seen in the last two weeks', async () => {
+    const press = (label: string) => (host: HTMLElement) => [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes(label))!.click();
+    expect(await violations(<DailyWordsCard today="2026-10-02" />)).toEqual([]);
+    expect(await violations(<DailyWordsCard today="2026-10-02" />, 'main', [press('Next'), press('Seen in the last')], '.words-seen')).toEqual([]);
   });
 
   it('Money page has no violations: totals, the add row, the list, the settled list and an entry being edited', async () => {

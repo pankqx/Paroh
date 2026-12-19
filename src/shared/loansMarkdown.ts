@@ -1,6 +1,6 @@
 import { stringify } from 'yaml';
 import { formatAmount } from './moneyMarkdown';
-import { AMOUNT, DATE, handId, oneLine, readAmount, splitFrontmatter, takeField } from './ledgerMarkdown';
+import { AMOUNT, DATE, handId, oneLine, readAmount, splitFrontmatter, takeField, uniqueId } from './ledgerMarkdown';
 import type { InterestType, Loan, LoanCharge, LoanPayment } from './types/Loan';
 
 /*
@@ -87,7 +87,12 @@ export function parseLoans(text: string, fallbackDate: string): Loan[] {
       current.fields.set(key, field[2].trim());
     }
   }
-  return drafts.map((d, i) => toLoan(d, i, fallbackDate)).filter((l): l is Loan => l !== null);
+  const loanIds = new Set<string>();
+  const paymentIds = new Set<string>();
+  return drafts
+    .map((d, i) => toLoan(d, i, fallbackDate))
+    .filter((l): l is Loan => l !== null)
+    .map((l) => ({ ...l, id: uniqueId(l.id, loanIds), payments: l.payments.map((p) => ({ ...p, id: uniqueId(p.id, paymentIds) })) }));
 }
 
 /** "Processing fee 1180" → { label, amount }. A bare amount is just "Charges". */

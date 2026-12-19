@@ -186,6 +186,32 @@ describe('SpendingStore and LoanStore', () => {
     expect(value(await loans.list())).toEqual([]);
   });
 
+  it('turns down a category of only marker emoji instead of writing a line that reads back empty', async () => {
+    const store = new SpendingStore(service.fs, () => today);
+    const r = await store.create({ date: today, amount: 5, category: ' 💳 ' });
+    expect(r.ok).toBe(false);
+    expect(value(await store.list())).toEqual({ entries: [] });
+  });
+
+  it('gives copied lines their own ids in Spending.md and Loans.md, and reads Windows line endings', async () => {
+    await writeFile(join(root, 'Spending.md'), '---\r\nbudget: 900\r\n---\r\n- 2026-12-19 250 Food 🆔 a\r\n- 2026-12-19 250 Food 🆔 a\r\n');
+    const spending = new SpendingStore(service.fs, () => today);
+    const read = value(await spending.list());
+    expect(read.budget).toBe(900);
+    expect(read.entries.map((e) => e.id)).toEqual(['a', 'a-2']);
+    value(await spending.remove('a-2'));
+    expect(value(await spending.list()).entries.map((e) => e.id)).toEqual(['a']);
+
+    const loan = '## Car\r\n- Borrowed: 500000\r\n- Months: 60\r\n- ID: c\r\n\r\n### Payments\r\n- 2026-12-05 10000 🆔 p\r\n- 2026-12-05 10000 🆔 p\r\n';
+    await writeFile(join(root, 'Loans.md'), `${loan}\r\n${loan}`);
+    const loans = new LoanStore(service.fs, () => today);
+    const [one, two] = value(await loans.list());
+    expect([one.id, two.id]).toEqual(['c', 'c-2']);
+    expect([...one.payments, ...two.payments].map((p) => p.id)).toEqual(['p', 'p-2', 'p-3', 'p-4']);
+    value(await loans.removePayment('c', 'p-2'));
+    expect(value(await loans.list()).map((l) => l.payments.length)).toEqual([1, 2]);
+  });
+
   it('reads a Loans.md edited by hand', async () => {
     await writeFile(join(root, 'Loans.md'), '## Car\n- Borrowed: 500000\n- Months: 60\n- Rate: 9% reducing\n');
     const store = new LoanStore(service.fs, () => today);

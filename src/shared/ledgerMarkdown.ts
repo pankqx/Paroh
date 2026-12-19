@@ -35,6 +35,17 @@ export function handId(position: number, text: string): string {
   return `md-${(h >>> 0).toString(36)}`;
 }
 
+/**
+ * The id itself, or the id with "-2", "-3"… when an earlier line already has it. A line copied by hand keeps its
+ * 🆔, and two entries with one id would be edited and deleted together.
+ */
+export function uniqueId(id: string, taken: Set<string>): string {
+  let next = id;
+  for (let n = 2; taken.has(next); n++) next = `${id}-${n}`;
+  taken.add(next);
+  return next;
+}
+
 /** Takes the first match of `re` out of `text` and returns its first group. */
 export function takeField(state: { text: string }, re: RegExp): string | undefined {
   const m = re.exec(state.text);

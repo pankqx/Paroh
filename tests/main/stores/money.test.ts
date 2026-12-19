@@ -75,6 +75,22 @@ describe('MoneyStore', () => {
     await rm(root, { recursive: true, force: true });
   });
 
+  it('keeps marker emoji out of names and notes, so a note never reads back as a date or an id', async () => {
+    const entry = value(await store().create({ kind: 'give', person: 'Merel ✅', amount: 90, note: 'Tickets 📅 2026-01-01 🆔 x', date: today, dueDate: '2026-12-30' }));
+    expect(entry).toMatchObject({ person: 'Merel', note: 'Tickets 2026-01-01 x', dueDate: '2026-12-30' });
+    expect(value(await store().list())).toEqual([entry]);
+    expect((await store().create({ kind: 'give', person: '🆔', amount: 90, date: today })).ok).toBe(false);
+  });
+
+  it('gives a copied line its own id, so deleting one entry leaves the other', async () => {
+    const line = '- [x] take 500 from Ravi ➕ 2026-12-01 ✅ 2026-12-02 🆔 same';
+    await writeFile(join(root, 'Money.md'), `${line}\r\n${line}\r\n`);
+    const [a, b] = value(await store().list());
+    expect([a.id, b.id]).toEqual(['same', 'same-2']);
+    value(await store().remove(b.id));
+    expect(value(await store().list())).toEqual([expect.objectContaining({ id: 'same', settled: true })]);
+  });
+
   it('adds, settles, edits and deletes entries in Money.md', async () => {
     const lunch = value(await store().create({ kind: 'take', person: '  Ravi ', amount: 250, note: 'Lunch', date: today }));
     expect(lunch).toMatchObject({ kind: 'take', person: 'Ravi', amount: 250, settled: false });

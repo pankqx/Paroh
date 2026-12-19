@@ -90,7 +90,7 @@ function find(entries: MoneyEntry[], id: string): MoneyEntry {
 
 function validate(input: MoneyInput): string | null {
   if (input?.kind !== 'take' && input?.kind !== 'give') return 'Choose take or give';
-  const person = input.person?.trim();
+  const person = typeof input.person === 'string' ? tidy(input.person) : '';
   if (!person) return 'Write who it is with';
   if (person.length > 80) return 'Keep the name under 80 characters';
   // The file uses "Name: note", so a colon in the name would split it in the wrong place.
@@ -103,11 +103,14 @@ function validate(input: MoneyInput): string | null {
   return null;
 }
 
+/** One line, no marker emoji: in Money.md they mark the dates and the id, so one typed in a note would be read back as a field. */
+const tidy = (s: string) => s.replace(/[➕📅✅🆔]/gu, '').replace(/\s+/g, ' ').trim();
+
 function clean(input: MoneyInput): Omit<MoneyEntry, 'id' | 'settled' | 'settledDate'> {
-  const note = input.note?.replace(/\s*\n\s*/g, ' ').trim();
+  const note = input.note ? tidy(input.note) : '';
   return {
     kind: input.kind,
-    person: input.person.replace(/\s+/g, ' ').trim(),
+    person: tidy(input.person),
     amount: Math.round(input.amount * 100) / 100,
     date: input.date,
     ...(note ? { note } : {}),

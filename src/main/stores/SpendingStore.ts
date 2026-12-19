@@ -97,7 +97,8 @@ function find(data: SpendingData, id: string): SpendEntry {
 function validate(input: SpendInput): string | null {
   if (typeof input?.amount !== 'number' || !Number.isFinite(input.amount) || Math.round(input.amount * 100) <= 0) return 'Write an amount above 0';
   if (input.amount >= 1e12) return 'That amount is too large';
-  const category = input.category?.trim();
+  // Checked as it will be saved, so a category of only marker emoji never writes a line that can't be read back.
+  const category = typeof input.category === 'string' ? tidy(input.category) : '';
   if (!category) return 'Choose what it was spent on';
   if (category.length > 40) return 'Keep the category under 40 characters';
   // The file uses "Category: note", so a colon in the category would split it in the wrong place.

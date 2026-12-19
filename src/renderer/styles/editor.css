@@ -262,3 +262,23 @@
 .entry-templates { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 14px; }
 .entry-templates-label { font: var(--text-micro); color: var(--text-3); margin-right: 2px; }
 .entry-templates .link-btn { font: var(--text-micro); color: var(--text-3); }
+
+/* A5: the journal page as a sheet of A5 paper (about 560 × 792 px), with a fold line at every page. */
+.editor.page-a5 .editor-body { background: color-mix(in srgb, var(--bg) 70%, var(--surface-3)); }
+.editor.page-a5 .editor-sheet {
+  position: relative;
+  box-sizing: border-box;
+  min-height: 792px;
+  padding: 40px 40px 56px;
+  border-radius: 6px;
+  background-color: var(--surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 10px 30px rgb(0 0 0 / 0.08);
+}
+.editor.page-a5 .editor-sheet::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, transparent 0 790px, color-mix(in srgb, var(--text) 14%, transparent) 790px 792px);
+}

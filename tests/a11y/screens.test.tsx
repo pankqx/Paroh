@@ -40,6 +40,9 @@ import { NotepadPage } from '../../src/renderer/features/notepad/NotepadPage';
 import { LayoutToggles } from '../../src/renderer/app/LayoutToggles';
 import { NoteBoard } from '../../src/renderer/features/notepad/NoteBoard';
 import { NoteGraph } from '../../src/renderer/features/notepad/NoteGraph';
+import { NoteFiles } from '../../src/renderer/features/notepad/NoteFiles';
+import { NotePreview } from '../../src/renderer/features/notepad/NotePreview';
+import { newBlock } from '../../src/shared/noteBlocks';
 import type { Note } from '../../src/shared/types/Note';
 import type { Page, PageSummary } from '../../src/shared/types/Page';
 import type { Database } from '../../src/shared/types/Database';
@@ -591,6 +594,16 @@ describe('accessibility (axe-core)', () => {
     localStorage.setItem('paroh.notes.graph.tags', 'on');
     expect(await violations(<NoteGraph items={items} pages={[]} folders={['Uni', 'Uni/Semester 3']} onOpenNote={noop} onOpenPage={noop} onOpenFolder={noop} onBoard={noop} />)).toEqual([]);
     localStorage.removeItem('paroh.notes.graph.tags');
+    // The folder view, at the top and inside a folder, as tiles and as a list.
+    const files = <NoteFiles items={items} pages={[]} folders={['Uni', 'Uni/Semester 3']} onOpenNote={noop} onOpenPage={noop} onMoveNote={noop} onMovePage={noop} onAddFolder={noop} onNewNote={noop} onBoard={noop} onGraph={noop} />;
+    expect(await violations(files)).toEqual([]);
+    localStorage.setItem('paroh.notes.files.path', 'Uni');
+    localStorage.setItem('paroh.notes.files.look', 'list');
+    expect(await violations(files)).toEqual([]);
+    localStorage.removeItem('paroh.notes.files.path');
+    localStorage.removeItem('paroh.notes.files.look');
+    // A flow diagram and a board card in the finished note.
+    expect(await violations(<NotePreview blocks={[newBlock('p', 'Plan'), newBlock('flow', 'How it ships', { src: 'Idea -> {Ready?}\n{Ready?} -yes-> (Ship)' }), newBlock('board', 'Trip wall', { src: 'b1' })]} />)).toEqual([]);
   });
 
   it('Pages has no violations: the tree, a page with blocks, the right column, and every database view', async () => {

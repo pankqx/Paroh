@@ -509,9 +509,10 @@
 .np-chip.tint-page { background: var(--tint-pages); color: var(--tint-on); }
 .np-card.page .np-card-title { font-family: var(--font-display); }
 /* A page opens beside the list, filling the rest of the window. */
-.np-pages { grid-column: 2 / -1; min-width: 0; min-height: 0; height: 100%; }
+.np-main-page { grid-column: 2 / -1; min-width: 0; min-height: 0; height: 100%; }
+.np-pages { flex: 1; min-width: 0; min-height: 0; }
 @media (max-width: 860px) {
-  .np-pages { grid-column: 1; }
+  .np-main-page { grid-column: 1; }
 }
 /* The folder picker for a page in Notes sits at the end of the page tabs. */
 .pg-folder-pick { margin-left: auto; flex-shrink: 0; }
@@ -526,7 +527,7 @@
 @media (min-width: 861px) {
   .notepad.no-list { grid-template-columns: minmax(0, 1fr) minmax(250px, 300px); }
   .notepad.no-list .np-list { display: none; }
-  .notepad.no-list .np-pages { grid-column: 1 / -1; }
+  .notepad.no-list .np-main-page { grid-column: 1 / -1; }
   .notepad.no-list.no-side { grid-template-columns: minmax(0, 1fr); }
 }
 @media (min-width: 861px) and (max-width: 1280px) {
@@ -687,3 +688,169 @@ button.nb-col-name:hover { background: var(--surface-3); }
 .ng-node.hot rect, .ng-node:focus-visible rect { stroke: var(--accent); stroke-width: 2.2; }
 .ng-node.dim { opacity: 0.25; }
 .ng-zoom { position: absolute; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 2px; padding: 4px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-card); }
+
+/* Page style: text size, font, paper and sheet, shared by notes and pages open in Notes ------------- */
+.np-opts-pop { width: 320px; }
+.np-opt-row.np-opt-width { flex-wrap: wrap; gap: 6px; }
+.np-opt-row.np-opt-width > span { flex: 0 0 52px; color: var(--text-2); }
+.np-opt-size { gap: 6px; }
+.np-opt-size > span:first-child { flex: 0 0 52px; color: var(--text-2); }
+.np-opt-size input[type='range'] { flex: 1; min-width: 0; accent-color: var(--accent); }
+.np-opt-size .icon-btn { width: 28px; font: 600 12px/1 var(--font-sans); }
+.np-opt-val { width: 22px; text-align: right; font: 500 12px/1 var(--font-mono); color: var(--text-3); }
+.np-opt-rule { width: 100%; margin: 2px 0; border: 0; border-top: 1px solid var(--border); }
+
+.ws { --ws-rule: color-mix(in srgb, var(--text) 9%, transparent); --ws-line: calc(var(--ws-size, 18px) * 1.6); }
+.ws .np-editor { font-size: var(--ws-size, 18px); font-family: var(--ws-font, var(--font-sans)); }
+.ws .np-blk.t-h .np-txt { font-size: calc(var(--ws-size, 18px) * 1.33); }
+.ws .np-source, .ws .np-source * { font-size: calc(var(--ws-size, 18px) * 0.85); }
+.ws .np-split-preview { font-size: var(--ws-size, 18px); font-family: var(--ws-font, var(--font-sans)); }
+.ws .pg-editor .tiptap { font-size: calc(var(--ws-size, 18px) * 0.92); font-family: var(--ws-font, var(--font-sans)); }
+.ws.wfont-hand .np-blk.t-h .np-txt, .ws.wfont-hand .pg-editor .tiptap h1, .ws.wfont-hand .pg-editor .tiptap h2 { font-family: var(--ws-font); }
+
+/* Paper: drawn behind the writing, so it scrolls with the words. */
+.ws.paper-lined .np-sheet.live, .ws.paper-lined .pg-editor .tiptap {
+  background: linear-gradient(transparent calc(100% - 1px), var(--ws-rule) 0) 0 0.3em / 100% var(--ws-line);
+}
+.ws.paper-dots .np-sheet, .ws.paper-dots .pg-editor .tiptap {
+  background: radial-gradient(circle, color-mix(in srgb, var(--text) 18%, transparent) 1px, transparent 1.4px) 0 0 / 22px 22px;
+}
+.ws.paper-grid .np-sheet, .ws.paper-grid .pg-editor .tiptap {
+  background:
+    linear-gradient(var(--ws-rule) 1px, transparent 1px) 0 0 / 22px 22px,
+    linear-gradient(90deg, var(--ws-rule) 1px, transparent 1px) 0 0 / 22px 22px;
+}
+
+/* A5: the page becomes a sheet of paper (148 × 210, about 560 × 792 px), with a fold line at every page. */
+.ws.sheet-a5 .np-page > *, .ws.sheet-a5 .np-page.wide > * { max-width: 560px; }
+.ws.sheet-a5 .np-page { align-items: center; background: color-mix(in srgb, var(--bg) 70%, var(--surface-3)); }
+.ws.sheet-a5 .np-sheet,
+.ws.sheet-a5 .pg-sheet {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 560px;
+  min-height: 792px;
+  margin-inline: auto;
+  padding: 44px 40px 44px 64px;
+  border-radius: 6px;
+  background-color: var(--surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 10px 30px rgb(0 0 0 / 0.08);
+}
+.ws.sheet-a5 .np-sheet::after,
+.ws.sheet-a5 .pg-sheet::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, transparent 0 790px, color-mix(in srgb, var(--text) 14%, transparent) 790px 792px);
+}
+.ws.sheet-a5 .np-sheet.live.margin::before { left: 40px; }
+.ws.sheet-a5 .np-split { max-width: none; }
+
+/* Explorer: one New button, a … menu on each row, and the trash ------------------------------------ */
+.nx-new { position: relative; }
+.nx-new-btn { height: 28px; gap: 4px; padding: 0 10px; }
+.nx-item-li { position: relative; }
+.nx-more { position: absolute; right: 2px; top: 2px; display: none; width: 24px; height: 24px; background: var(--surface-2); }
+.nx-item-li:hover .nx-more, .nx-item-li:focus-within .nx-more { display: grid; }
+.nx-menu {
+  position: fixed;
+  z-index: 60;
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-popover);
+  animation: pop-in 140ms var(--ease-out);
+}
+.nx-menu > button { display: flex; align-items: center; gap: 9px; min-height: 32px; padding: 6px 10px; border: 0; border-radius: 8px; background: none; color: var(--text); font: 500 13.5px/1.25 var(--font-sans); text-align: left; }
+.nx-menu > button:hover, .nx-menu > button:focus-visible { background: var(--surface-2); outline: none; }
+.nx-menu > button.danger { color: var(--danger); }
+.nx-menu > button small { display: block; margin-top: 2px; font: 400 12px/1.2 var(--font-sans); color: var(--text-3); }
+.nx-menu-confirm { display: flex; flex-direction: column; gap: 10px; max-width: 240px; padding: 6px; }
+.nx-menu-confirm > span:last-child { display: flex; gap: 6px; }
+.nx-new-menu { position: absolute; top: calc(100% + 6px); right: 0; width: 240px; }
+.nx-new-where { margin: 4px 10px 2px; }
+
+/* The folder view: folders and files as tiles, one folder at a time, like a file manager -------------- */
+.nf { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.nf-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 18px; border-bottom: 1px solid var(--border); }
+.nf-path { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; min-width: 0; flex: 1; font: 600 14px/1.2 var(--font-sans); }
+.nf-crumb-wrap { display: inline-flex; align-items: center; gap: 2px; color: var(--text-3); }
+.nf-crumb { padding: 5px 8px; border: 0; border-radius: 7px; background: none; color: var(--text-2); font: inherit; }
+.nf-crumb:hover { background: var(--surface-2); color: var(--text); }
+.nf-crumb[aria-current='page'] { color: var(--text); }
+.nf-crumb.drop, .nf-tile.drop { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
+.nf-search { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--text-3); }
+.nf-search input { width: 150px; border: 0; outline: 0; background: none; color: var(--text); font: 400 13px/1 var(--font-sans); }
+.nf-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 22px 90px; }
+.nf-head { margin: 6px 0 10px; font: 600 12px/1 var(--font-sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); }
+.nf-head ~ .nf-head { margin-top: 26px; }
+.nf-empty { margin: 30px 0; text-align: center; }
+.nf-name.np-folder-input, .nf-scroll > .nf-name { display: block; margin-bottom: 14px; width: 260px; }
+.nf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.nf-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; width: 100%; height: 100%; min-height: 118px; padding: 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); text-align: left; cursor: pointer; transition: border-color var(--dur) var(--ease-out), transform var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out); }
+.nf-tile:hover { border-color: var(--border-strong); transform: translateY(-1px); box-shadow: 0 6px 18px rgb(0 0 0 / 0.06); }
+.nf-tile.picked { border-color: var(--accent); }
+.nf-icon { display: grid; place-items: center; color: var(--text-2); }
+.nf-icon.folder { color: var(--accent); }
+.nf-icon.note, .nf-icon.page { width: 38px; height: 38px; border-radius: 10px; background: var(--surface-2); }
+.nf-icon.page { background: var(--tint-pages, var(--surface-2)); color: var(--tint-on, var(--text)); }
+.nf-name { display: flex; align-items: center; gap: 5px; max-width: 100%; font: 600 14px/1.3 var(--font-sans); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.nf-peek { font: 400 12.5px/1.4 var(--font-sans); color: var(--text-2); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.nf-sub { margin-top: auto; font: 500 11.5px/1.2 var(--font-sans); color: var(--text-3); }
+/* The list look: one row each, like a file manager's details view. */
+.nf.list .nf-grid { grid-template-columns: 1fr; gap: 2px; }
+.nf.list .nf-tile { flex-direction: row; align-items: center; min-height: 0; padding: 8px 12px; border-color: transparent; border-radius: 9px; background: none; }
+.nf.list .nf-tile:hover { transform: none; box-shadow: none; background: var(--surface-2); }
+.nf.list .nf-icon.note, .nf.list .nf-icon.page { width: 26px; height: 26px; border-radius: 7px; }
+.nf.list .nf-name { flex: 1; -webkit-line-clamp: 1; }
+.nf.list .nf-sub { margin: 0 0 0 auto; }
+
+/* A page in Notes shares the tab row with notes, so its own tabs step aside. */
+.pages.shared-tabs .pg-tab, .pages.shared-tabs .pg-tab-new { display: none; }
+.pg-trash-btn { flex-shrink: 0; color: var(--text-3); }
+.pg-trash-btn:hover { color: var(--danger); }
+.np-tab.page .np-tab-name::before { content: '▤'; margin-right: 6px; font-size: 11px; color: var(--text-3); }
+
+/* Flow diagrams and board cards inside a note ---------------------------------------------------- */
+.np-blk.t-flow, .np-blk.t-board { flex-direction: column; align-items: stretch; gap: 6px; }
+.np-flow, .np-board { position: relative; margin: 4px 0 0; }
+.np-flow {
+  --flow-fill: var(--surface);
+  --flow-paper: var(--surface-2);
+  --flow-edge: color-mix(in srgb, var(--text) 45%, transparent);
+  --flow-line: color-mix(in srgb, var(--text) 55%, transparent);
+  --flow-ink: var(--text);
+  --flow-muted: var(--text-2);
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-2);
+  font-family: var(--font-sans);
+}
+.np-flow-pic { display: flex; justify-content: center; overflow-x: auto; }
+.np-flow-pic svg { max-width: 100%; height: auto; font-family: var(--font-sans); }
+.np-flow-pic.empty { padding: 18px; color: var(--text-3); font: 400 13.5px/1.4 var(--font-sans); text-align: center; }
+.np-flow-tools { position: absolute; top: 8px; left: 10px; display: flex; gap: 6px; }
+.np-flow-toggle { height: 26px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-full); background: var(--surface); color: var(--text-2); font: 600 12px/1 var(--font-sans); }
+.np-flow-toggle:hover { color: var(--text); border-color: var(--border-strong); }
+.np-flow .np-obj-input { display: block; width: 100%; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface); color: var(--text); font: 400 13.5px/1.5 var(--font-mono); resize: vertical; outline: none; }
+.np-flow .np-obj-input:focus { border-color: var(--accent); }
+.np-flow-help { margin: 6px 2px 0; font: 400 12px/1.4 var(--font-sans); color: var(--text-3); }
+.np-flow .np-media-remove, .np-board .np-media-remove { opacity: 0; }
+.np-flow:hover .np-media-remove, .np-board:hover .np-media-remove, .np-flow:focus-within .np-media-remove { opacity: 1; }
+.np-board-open { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); font: 600 14.5px/1.2 var(--font-sans); text-align: left; }
+.np-board-open:hover { border-color: var(--border-strong); background: var(--surface-2); }
+.np-board-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--tint-boards, var(--surface-3)); color: var(--tint-on, var(--text)); font-size: 18px; }
+.np-board-hint { margin-left: auto; font: 500 12.5px/1 var(--font-sans); color: var(--text-3); }
+.np-blk.t-flow > .np-txt:empty::before, .np-blk.t-board > .np-txt:empty::before { content: attr(data-caption); color: var(--text-3); }
+.np-insert { position: relative; }
+.np-insert-menu { position: absolute; top: calc(100% + 6px); right: 0; width: 250px; max-height: 360px; overflow-y: auto; }
+.np-insert-head { margin: 6px 10px 2px; }

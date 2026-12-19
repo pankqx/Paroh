@@ -1,0 +1,25 @@
+/* Without JavaScript: the menu links stay in place, and controls that need a script are hidden. */
+
+.menu-btn,
+.swatches {
+  display: none !important;
+}
+
+@media (max-width: 56rem) {
+  .site-head {
+    position: static;
+  }
+
+  .head-row {
+    flex-wrap: wrap;
+    padding-bottom: 0.5rem;
+  }
+
+  .site-nav {
+    display: block;
+    position: static;
+    width: 100%;
+    padding: 0;
+    border: 0;
+  }
+}

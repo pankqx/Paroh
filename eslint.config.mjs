@@ -34,4 +34,9 @@ export default tseslint.config(
     files: ['src/main/**/*.ts', 'src/preload/**/*.ts', 'tests/**/*.ts', '*.config.{ts,mjs}'],
     languageOptions: { globals: globals.node },
   },
+  {
+    // The website (site/, published to GitHub Pages): plain scripts that run in the browser.
+    files: ['site/**/*.js'],
+    languageOptions: { globals: globals.browser, sourceType: 'script' },
+  },
 );

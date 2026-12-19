@@ -1,0 +1,57 @@
+name: Website
+
+# Publishes site/ to GitHub Pages at https://pankqx.github.io/Paroh/.
+# One-time setup in the repository: Settings → Pages → Build and deployment → Source: GitHub Actions.
+# Pull requests only run the check; a push to main checks and then publishes.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "tools/check-site.mjs"
+      - ".github/workflows/pages.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "tools/check-site.mjs"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check links, pictures and the feature list
+        run: node tools/check-site.mjs
+
+  deploy:
+    needs: check
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

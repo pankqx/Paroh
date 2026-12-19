@@ -31,6 +31,7 @@ Semantic versioning (`MAJOR.MINOR.PATCH`). `MAJOR` reserved for genuine breaking
 - [ ] Confirm no journal content appears in any log output, crash report, or telemetry (`architecture.md`'s Logging rule, `security.md`)
 - [ ] Confirm every AI feature (if any shipped this release) defaults to off and states clearly what leaves the device
 - [ ] Confirm the crisis-resources line in Settings is present and not permanently dismissible
+- [ ] `site/privacy.html` still lists everything the app sends, and the website's feature list in `site/index.html` matches the app
 
 **Packaging:**
 - [ ] `.AppImage` and `.deb` build and launch cleanly on a real (not just CI) Ubuntu machine

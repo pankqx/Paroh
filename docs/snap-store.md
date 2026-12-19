@@ -55,7 +55,8 @@ app. Until that is approved, the store page should tell people to run
 
 The store reads the summary from `electron-builder.yml`. In the dashboard, add the
 description, a few screenshots (1280x800 works well), the icon from `build/icon.png`, the
-licence and the GitHub link.
+licence, the GitHub link, the website (https://pankqx.github.io/Paroh/) and the privacy policy
+(https://pankqx.github.io/Paroh/privacy.html).
 
 ## Updates
 

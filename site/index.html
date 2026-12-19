@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; font-src 'self'; style-src 'self'; script-src 'self'; connect-src https://api.github.com; base-uri 'self'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Paroh: a quiet place to write, that stays yours</title>
+<meta name="description" content="Paroh is a private journal, notebook and planner for Ubuntu, Windows and Android. Every day is a plain Markdown file in a folder you own. No account, no cloud, and AI that runs on your own computer.">
+<link rel="canonical" href="https://pankqx.github.io/Paroh/">
+<meta name="theme-color" content="#f6f4ee">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Paroh">
+<meta property="og:title" content="Paroh: a quiet place to write, that stays yours">
+<meta property="og:description" content="A private journal, notebook and planner. Every day is a plain Markdown file in a folder you own.">
+<meta property="og:url" content="https://pankqx.github.io/Paroh/">
+<meta property="og:image" content="https://pankqx.github.io/Paroh/img/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Paroh, a quiet place to write, with its journal open on the Today page.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+<noscript><link rel="stylesheet" href="noscript.css"></noscript>
+<script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<header class="site-head">
+  <div class="wrap head-row">
+    <a class="brand" href="./">
+      <svg class="mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="1" y="1" width="46" height="46" rx="13" fill="#eaf4ec"/><circle cx="26" cy="19.5" r="10.5" fill="#1b5a44"/><rect x="15.5" y="19.5" width="7" height="18" rx="3.5" fill="#1b5a44"/></svg>
+      <span>Paroh</span>
+    </a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav">
+      <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 6.5h14M3 13.5h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      Menu
+    </button>
+    <nav class="site-nav" id="site-nav" aria-label="Main">
+      <ul>
+        <li><a href="#write">Features</a></li>
+        <li><a href="#ai">Local AI</a></li>
+        <li><a href="#files">Your files</a></li>
+        <li><a href="#faq">Questions</a></li>
+        <li><a href="https://github.com/pankqx/Paroh">Source</a></li>
+        <li class="nav-cta"><a class="btn btn-primary btn-small" href="#download">Get Paroh</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap">
+    <h1 id="hero-title">A quiet place to write, that stays yours.</h1>
+    <p class="hero-lead">Paroh is a journal, notebook and planner for your computer and your phone. Every day becomes one plain Markdown file in a folder you choose. There is no account and no cloud, and if you ever stop using Paroh, your writing is still right there.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="#download">Get Paroh</a>
+      <a class="btn btn-quiet" href="#everything">See everything it does</a>
+    </div>
+    <p class="hero-note">For Ubuntu and other Linux, Windows and Android.</p>
+  </div>
+
+  <div class="wrap-wide hero-stage">
+    <figure class="hero-shot">
+      <picture>
+        <source media="(max-width: 40rem)" srcset="img/phone-today-390.webp 390w, img/phone-today-780.webp 780w" sizes="min(80vw, 22rem)" width="780" height="1466">
+        <img src="img/today-1600.webp" srcset="img/today-960.webp 960w, img/today-1600.webp 1600w, img/today-2400.webp 2400w" sizes="(min-width: 70rem) 66vw, 92vw" width="1600" height="1000" fetchpriority="high" alt="Paroh’s Today page in the Paper theme: an entry called ‘A slow, good Saturday’ under a soft green cover, with the writing toolbar and the sidebar of rooms on the left.">
+      </picture>
+    </figure>
+
+    <figure class="file-card">
+      <div class="file-bar">
+        <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 1.75h5.2L12.5 5v9.25h-8.5z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M9 1.75V5.3h3.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+        <span>~/Paroh/2026-12/2026-12-19.md</span>
+      </div>
+<pre class="file-body"><code><span class="l"><span class="t-fence">---</span></span><span class="l"><span class="t-key">schema_version:</span> 1</span><span class="l"><span class="t-key">date:</span> 2026-12-19</span><span class="l"><span class="t-key">title:</span> A slow, good Saturday</span><span class="l"><span class="t-key">mood:</span> good</span><span class="l"><span class="t-key">tags:</span> [gratitude]</span><span class="l"><span class="t-key">visibility:</span> private</span><span class="l"><span class="t-key">habits_snapshot:</span> [morning-walk, read-20-pages]</span><span class="l"><span class="t-key">cover:</span> gradient:meadow</span><span class="l"><span class="t-fence">---</span></span><span class="l"></span><span class="l">Woke up before the alarm for once. The light came in low and gold across the desk, and I let the tea go cold while I read.</span><span class="l"></span><span class="l"><span class="t-head">## Three small good things</span></span><span class="l"></span><span class="l"><span class="t-mark">-</span> The walk to the station, with nobody in a hurry</span><span class="l"><span class="t-mark">-</span> A long call with Amma about nothing in particular</span><span class="l"><span class="t-mark">-</span> Finishing the networks assignment a day early</span><span class="l"></span><span class="l"><span class="t-quote">&gt; Most of the good parts of the day were quiet ones.</span></span><span class="l"></span><span class="l">Tomorrow: sleep in, then the market for vegetables and flowers.</span></code></pre>
+      <figcaption>The same entry, as Paroh saves it. Open it in any editor, sync it, back it up.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="wrap promises-wrap" aria-label="What Paroh promises">
+  <ul class="promises">
+    <li>
+      <p class="promise-title">Plain files</p>
+      <p>Days, notes, pages, tasks and habits are Markdown files that open anywhere.</p>
+    </li>
+    <li>
+      <p class="promise-title">No account</p>
+      <p>Nothing to sign up for and nothing to sign in to. Paroh starts with a folder.</p>
+    </li>
+    <li>
+      <p class="promise-title">AI that stays home</p>
+      <p>Every AI feature is off until you switch it on, and runs on your own computer.</p>
+    </li>
+    <li>
+      <p class="promise-title">Works offline</p>
+      <p>Spell check, dictation and the reading voice need no internet once they are set up.</p>
+    </li>
+  </ul>
+</section>
+
+<div class="wrap-wide tour">
+  <nav class="tour-nav" aria-label="Rooms in Paroh">
+    <p class="tour-group">Write</p>
+    <ul>
+      <li><a href="#journal">Today and Journal</a></li>
+      <li><a href="#notes">Notes</a></li>
+      <li><a href="#pages">Pages</a></li>
+      <li><a href="#boards">Boards <span class="labs">Labs</span></a></li>
+    </ul>
+    <p class="tour-group">Plan</p>
+    <ul>
+      <li><a href="#calendar">Calendar</a></li>
+      <li><a href="#tasks">Tasks</a></li>
+      <li><a href="#habits">Habits</a></li>
+    </ul>
+    <p class="tour-group">Remember</p>
+    <ul>
+      <li><a href="#look-back">Look back</a></li>
+      <li><a href="#audio-logs">Audio logs</a></li>
+      <li><a href="#library">Library <span class="labs">Labs</span></a></li>
+    </ul>
+  </nav>
+
+  <div class="tour-body">
+
+    <section class="group" id="write" aria-labelledby="write-title">
+      <div class="group-head">
+        <h2 id="write-title">Write</h2>
+        <p>Today, the Journal, Notes, Pages and Boards: the places where words go down.</p>
+      </div>
+
+      <article class="feature" id="journal" aria-labelledby="journal-title">
+        <div class="feature-text">
+          <div>
+            <h3 id="journal-title">Today and the Journal</h3>
+            <p class="feature-lead">One wide page for each day, made for writing rather than filing.</p>
+          </div>
+          <ul class="ticks">
+            <li><strong>Page</strong> sets the width, the paper (plain, lined, dots or grid), the font, the size and the spacing.</li>
+            <li><strong>Focus</strong> fades everything but the paragraph you are in. <strong>Typewriter</strong> keeps your line in the middle of the window.</li>
+            <li>Moods, tags, covers, photos, videos and the camera on any day.</li>
+            <li>Templates to start from, and a 24-week programme of healing prompts for days you don’t know what to write.</li>
+            <li><strong>Speak</strong> writes what you say into the entry, on your computer.</li>
+          </ul>
+        </div>
+        <figure class="shot">
+          <img src="img/today-1600.webp" srcset="img/today-960.webp 960w, img/today-1600.webp 1600w" sizes="(min-width: 90rem) 62rem, (min-width: 68rem) 70vw, 92vw" width="1600" height="1000" loading="lazy" decoding="async" alt="Today’s entry, ‘A slow, good Saturday’, under a meadow-green cover with its date, mood, reading time and tag, and the toolbar for writing, voice typing, photos and Make it beautiful.">
+          <figcaption>Today’s page: a cover, a mood, a tag, and the toolbar for writing, speaking and adding photos.</figcaption>
+        </figure>
+        <div class="shot-pair">
+          <figure class="shot">
+            <img src="img/journal-960.webp" srcset="img/journal-960.webp 960w, img/journal-1600.webp 1600w" sizes="(min-width: 90rem) 30rem, (min-width: 40rem) 45vw, 92vw" width="960" height="600" loading="lazy" decoding="async" alt="The Journal timeline: an On this day row with entries from one and two years ago, year chips, and December’s entries with their moods, first lines and a cover.">
+            <figcaption><strong>Timeline</strong> shows every entry, newest first, with <strong>On this day</strong> at the top.</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="img/beautify-960.webp" srcset="img/beautify-960.webp 960w, img/beautify-1600.webp 1600w" sizes="(min-width: 90rem) 30rem, (min-width: 40rem) 45vw, 92vw" width="960" height="600" loading="lazy" decoding="async" alt="The Make it beautiful menu open over an entry, offering five styles: Story, Clear, Warm, Poetic and Light touch.">
+            <figcaption><strong>Make it beautiful</strong> rewrites an entry in one of five styles, on your computer. Keep it, undo it or try another.</figcaption>
+          </figure>
+        </div>
+      </article>
+
+      <article class="feature" id="notes" aria-labelledby="notes-title">
+        <div class="feature-text">
+          <div>
+            <h3 id="notes-title">Notes</h3>
+            <p class="feature-lead">Quick notes you type or say, and pages for documents that grow, in one list.</p>
+          </div>
+          <ul class="ticks">
+            <li>Folders, nested tags such as <code>#uni/semester 3</code>, and filters for pinned, voice, pages and archived.</li>
+            <li><strong>Talk</strong>: Whisper turns speech into text on your computer, phrase by phrase, while you keep clicking and typing.</li>
+            <li>AI tools that clean up dictation, summarise, make a checklist, rewrite the tone, pull out action items and suggest a title.</li>
+            <li><strong>Read aloud</strong> in a soft neural voice made on your computer, or with your system’s voice.</li>
+            <li><strong>Ctrl Alt N</strong> opens a small floating note from anywhere. Your exact words and every earlier version are kept.</li>
+          </ul>
+        </div>
+        <figure class="shot">
+          <img src="img/notes-1600.webp" srcset="img/notes-960.webp 960w, img/notes-1600.webp 1600w" sizes="(min-width: 90rem) 62rem, (min-width: 68rem) 70vw, 92vw" width="1600" height="1000" loading="lazy" decoding="async" alt="A quick note called ‘Exam revision: scheduling’, with folders and nested tags on the left, the dictation bar and symbol dock below the note, and the AI tools and read-aloud settings on the right.">
+          <figcaption>A quick note with dictation ready below it and the AI tools on the right.</figcaption>
+        </figure>
+        <div class="shot-pair">
+          <figure class="shot">
+            <img src="img/note-photo-960.webp" srcset="img/note-photo-960.webp 960w, img/note-photo-1600.webp 1600w" sizes="(min-width: 90rem) 30rem, (min-width: 40rem) 45vw, 92vw" width="960" height="600" loading="lazy" decoding="async" alt="A note called ‘Sunset from the terrace’ with a picture of a city skyline at sunset on a line of its own.">
+            <figcaption>Photos and videos sit on a line of their own, with a caption. They are kept with the note.</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="img/gear-960.webp" srcset="img/gear-960.webp 960w, img/gear-1600.webp 1600w" sizes="(min-width: 90rem) 30rem, (min-width: 40rem) 45vw, 92vw" width="960" height="600" loading="lazy" decoding="async" alt="The Notes settings panel opened from the gear, with switches for transcription, the neural reading voice and writing AI.">
+            <figcaption>The gear holds each room’s own settings, and says what every download is for.</figcaption>
+          </figure>
+        </div>
+      </article>
+
+      <article class="feature" id="pages" aria-labelledby="pages-title">
+        <div class="feature-text">
+          <div>
+            <h3 id="pages-title">Pages</h3>
+            <p class="feature-lead">Class notes, plans, wikis and small databases, in a tree you can rearrange.</p>
+          </div>
+          <ul class="ticks">
+            <li>Type <code>/</code> for any block: headings, to-dos, toggles, callouts, code, tables, columns, maths and more.</li>
+            <li><code>[[Links]]</code> between pages, with backlinks, a small graph and an outline.</li>
+            <li>Databases with <strong>Board</strong>, <strong>Table</strong>, <strong>Calendar</strong> and <strong>Gallery</strong> views, each with its own filter and sort.</li>
+            <li>Maths with KaTeX and code blocks, both offline.</li>
+            <li>Tabs and split view, templates, covers, favourites, and a history of every page with Restore.</li>
+          </ul>
+        </div>
+        <figure class="shot">
+          <img src="img/page-1600.webp" srcset="img/page-960.webp 960w, img/page-1600.webp 1600w" sizes="(min-width: 90rem) 62rem, (min-width: 68rem) 70vw, 92vw" width="1600" height="1000" loading="lazy" decoding="async" alt="A page called ‘Semester 3’ with an Assignments database shown as a board with To do, Doing and Done columns, and a small graph of linked pages on the right.">
+          <figcaption>A term page with its assignments as a board, and the graph of the pages it links to.</figcaption>
+        </figure>
+        <div class="shot-pair shot-pair-single">
+          <figure class="shot">
+            <img src="img/page-os-960.webp" srcset="img/page-os-960.webp 960w, img/page-os-1600.webp 1600w" sizes="(min-width: 90rem) 30rem, (min-width: 40rem) 45vw, 92vw" width="960" height="600" loading="lazy" decoding="async" alt="A class-notes page called ‘Operating Systems’ with a formula for turnaround time and a Python code block for round robin scheduling.">
+            <figcaption>Maths and code on a page of class notes.</figcaption>
+          </figure>
+          <div class="aside-note">
+            <p>Pages are plain Markdown too. Callouts are <code>&gt; [!tip]</code>, toggles are <code>&lt;details&gt;</code>, maths is <code>$…$</code> and tables are GitHub tables, so other apps can read them.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="feature" id="boards" aria-labelledby="boards-title">
+        <div class="feature-text">
+          <div>
+            <h3 id="boards-title">Boards <span class="labs">Labs</span></h3>
+            <p class="feature-lead">Endless paper for plans, flows and messy thinking.</p>
+          </div>
+          <ul class="ticks">
+            <li>Sticky notes, shapes, a pen, text, frames, pictures, tables, charts, comments, votes and a timer.</li>
+            <li>Connectors that stay stuck to what they join, and mind maps that grow with Tab and Enter.</li>
+            <li>An AI mind map from a single idea, made of ordinary shapes you can change.</li>
+            <li>Eight templates, from Kanban to SWOT. <strong>Present</strong> turns frames into slides, and boards export as PNG or SVG.</li>
+            <li>Boards are still settling in, so they wait behind <strong>Settings → Labs</strong>.</li>
+          </ul>
+        </div>
+        <figure class="shot">
+          <img src="img/boards-1600.webp" srcset="img/boards-960.webp 960w, img/boards-1600.webp 1600w" sizes="(min-width: 90rem) 62rem, (min-width: 68rem) 70vw, 92vw" width="1600" height="1000" loading="lazy" decoding="async" alt="A board called ‘Final year project’ with a mind map, sticky notes, a checklist and a timer, the tools along the top and the library of shapes on the left.">
+          <figcaption>A project board with a mind map, sticky notes, a checklist and a timer.</figcaption>
+        </figure>
+      </article>
+    </section>
+
+    <section class="group" id="plan" aria-labelledby="plan-title">
+      <div class="group-head">
+        <h2 id="plan-title">Plan</h2>
+        <p>Calendar, Tasks and Habits, on the same days as your journal.</p>
+      </div>
+
+      <article class="feature" id="calendar" aria-labelledby="calendar-title">
+        <div class="feature-text">
+          <div>
+            <h3 id="calendar-title">Calendar</h3>
+            <p class="feature-lead">Month, Agenda and Year, always on white paper whatever theme you use.</p>
+          </div>
+          <ul class="ticks">
+            <li>Click a day to write in its journal, add a plan, add or tick a task, and tick today’s habits.</li>
+            <li><strong>Show</strong> picks what appears on the days: plans, tasks, journal and habits, down to dates only.</li>
+            <li>Month keeps going as you scroll, and Year holds your goals for the year.</li>
+          </ul>
+        </div>
+        <figure class="shot">
+          <img src="img/calendar-1600.webp" srcset="img/calendar-960.webp 960w, img/calendar-1600.webp 1600w" sizes="(min-width: 90rem) 62rem, (min-width: 68rem) 70vw, 92vw" width="1600" height="1000" loading="lazy" decoding="async" alt="The Calendar in Month view for December 2026, with moods on the days that have entries, plans on some days, and the panel for 19 December open with its journal, tasks and habits.">
+          <figcaption>December in Month view, with a day’s panel open: its journal, plans, tasks and habits.</figcaption>
+        </figure>
+      </article>
+
+      <div class="duo">
+        <article id="tasks" aria-labelledby="tasks-title">
+          <h3 id="tasks-title">Tasks</h3>
+          <p>Due dates, priorities and repeats, in one Markdown file, <code>Tasks.md</code>. Tick them in Paroh or in any editor, and Paroh picks the change up.</p>
+          <figure class="shot">
+            <img src="img/tasks-960.webp" srcset="img/tasks-960.webp 960w, img/tasks-1600.webp 1600w" sizes="(min-width: 90rem) 30rem, (min-width: 48rem) 45vw, 92vw" width="960" height="600" loading="lazy" decoding="async" alt="The To-Do list for Saturday, 19 December, with a box for a new task, today’s tasks with their priorities, and upcoming tasks.">
+          </figure>
+        </article>
+        <article id="habits" aria-labelledby="habits-title">
+          <h3 id="habits-title">Habits</h3>
+          <p>One quiet row for each habit: tick today, see the streak and two weeks of dots. Past days stay as an honest record.</p>
+          <figure class="shot">
+            <img src="img/habits-960.webp" srcset="img/habits-960.webp 960w, img/habits-1600.webp 1600w" sizes="(min-width: 90rem) 30rem, (min-width: 48rem) 45vw, 92vw" width="960" height="600" loading="lazy" decoding="async" alt="Habits for Saturday, 19 December: four habits with two weeks of dots and streaks of nine, six, three and one days.">
+          </figure>
+        </article>
+      </div>
+    </section>
+
+    <section class="group" id="remember" aria-labelledby="remember-title">
+      <div class="group-head">
+        <h2 id="remember-title">Remember</h2>
+        <p>What you said, what a month felt like, and everything you’ve made in one place.</p>
+      </div>
+
+      <article class="feature" id="look-back" aria-labelledby="look-back-title">
+        <div class="feature-text">
+          <div>
+            <h3 id="look-back-title">Look back</h3>
+            <p class="feature-lead">A chapter for every month you lived, and the longer stories of your life.</p>
+          </div>
+          <ul class="ticks">
+            <li><strong>Month</strong>: a landscape of your moods, the month’s numbers, and the month week by week.</li>
+            <li><strong>Life stories</strong>: a timeline of the bigger things you are working towards or dreaming of.</li>
+            <li>An optional <strong>Editor’s Note</strong> about your month, written by Claude only when you ask. <a href="#editors-note">What it sends</a></li>
+          </ul>
+        </div>
+        <figure class="shot">
+          <img src="img/lookback-1600.webp" srcset="img/lookback-960.webp 960w, img/lookback-1600.webp 1600w" sizes="(min-width: 90rem) 62rem, (min-width: 68rem) 70vw, 92vw" width="1600" height="1000" loading="lazy" decoding="async" alt="Look back for December 2026: a mood landscape across five weeks, the number of entries and days logged, the longest streak, the most used word, and a week by week list.">
+          <figcaption>December as a chapter: moods across the weeks, the numbers, and each week in a line.</figcaption>
+        </figure>
+      </article>
+
+      <div class="duo duo-text">
+        <article id="audio-logs" aria-labelledby="audio-logs-title">
+          <h3 id="audio-logs-title">Audio logs</h3>
+          <p>Record a thought with one button. Logs are grouped by day, can be turned into text on your computer, and a deleted one comes back with Undo.</p>
+        </article>
+        <article id="library" aria-labelledby="library-title">
+          <h3 id="library-title">Library <span class="labs">Labs</span></h3>
+          <p>Everything you have written, said, planned and drawn, in one list with filters and search. With local AI on, <strong>By meaning</strong> finds things that mean the same, not only the same words.</p>
+        </article>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<section class="band" id="ai" aria-labelledby="ai-title">
+  <div class="wrap">
+    <div class="band-head">
+      <h2 id="ai-title">AI that stays on your computer</h2>
+      <p class="section-lead">Every AI feature in Paroh is off until you switch it on. Writing, asking and searching use Ollama on your own computer, at <code>127.0.0.1</code>, so your journal never leaves it.</p>
+    </div>
+    <div class="ai-grid">
+      <dl class="ai-list">
+        <div>
+          <dt>Ask Paroh</dt>
+          <dd>Ask a question and get an answer from your journal, notes and pages, with numbered sources you can open.</dd>
+        </div>
+        <div>
+          <dt>Summarise this week</dt>
+          <dd>A short read of your last seven days, from Ctrl K.</dd>
+        </div>
+        <div>
+          <dt>Search by meaning</dt>
+          <dd>Find what you wrote about something, even when you used other words.</dd>
+        </div>
+        <div>
+          <dt>Writing tools</dt>
+          <dd>Make it beautiful, tidy up dictation, summarise, make a checklist. Every change is a preview you keep or discard.</dd>
+        </div>
+        <div>
+          <dt>Code help</dt>
+          <dd>Explain, Fix and next-line suggestions inside code blocks.</dd>
+        </div>
+        <div>
+          <dt>Speech and voice</dt>
+          <dd>Whisper for dictation and Kokoro for reading aloud, each downloaded once (about 80 MB and 100 MB) and then fully offline.</dd>
+        </div>
+      </dl>
+      <div class="ai-side">
+        <p>Paroh suggests small models that run well on a laptop:</p>
+<pre class="code code-dark" tabindex="0" role="region" aria-label="Models Paroh suggests"><code>ollama pull qwen3.5:4b          <span class="c"># writing and chat</span>
+ollama pull nomic-embed-text    <span class="c"># ask and search by meaning</span>
+ollama pull qwen2.5-coder:1.5b  <span class="c"># quick code suggestions</span>
+ollama pull qwen2.5-coder:7b    <span class="c"># explain and fix code</span></code></pre>
+        <p><strong>Models on this laptop</strong> in Settings shows which model does each job, and Automatic picks the best one you have.</p>
+        <div class="exception" id="editors-note">
+          <p class="exception-title">The one exception</p>
+          <p>Editor’s Note is the only feature that uses the internet. Only when you ask for a note, that month’s entry text, moods and tags are sent to Anthropic’s Claude API with your own API key. Audio, other months and everything else stay on your computer.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="files" aria-labelledby="files-title">
+  <div class="wrap files-grid">
+    <div>
+      <h2 id="files-title">Your files, in your folder</h2>
+      <p class="section-lead">Paroh keeps everything in one folder you choose, as files other apps can read. Back it up, sync it or open it in another editor whenever you like.</p>
+      <ul class="ticks">
+        <li>Every save is atomic, so a crash never leaves half a file.</li>
+        <li>Export the whole vault as a <code>.zip</code>, and import it again on another computer.</li>
+        <li>Keep the folder on a USB drive or a second disk if you like.</li>
+        <li>Uninstalling Paroh never touches your folder.</li>
+      </ul>
+    </div>
+<pre class="tree" tabindex="0" role="region" aria-label="What a Paroh folder looks like"><code>~/Paroh/
+├── 2026-12/
+│   ├── 2026-12-18.md      <span class="c">one file a day</span>
+│   └── 2026-12-19.md
+├── notes/&lt;id&gt;.md          <span class="c">quick notes</span>
+├── pages/&lt;id&gt;.md          <span class="c">pages</span>
+├── databases/&lt;id&gt;.json   <span class="c">database rows</span>
+├── boards/&lt;id&gt;.json      <span class="c">boards</span>
+├── media/                 <span class="c">photos and videos</span>
+├── Tasks.md
+├── Habits.md
+└── .paroh/                <span class="c">earlier versions</span></code></pre>
+  </div>
+</section>
+
+<section class="section" id="looks" aria-labelledby="looks-title">
+  <div class="wrap">
+    <h2 id="looks-title">Make it look like yours</h2>
+    <p class="section-lead">Nine colour themes and four type styles, all solid and calm, with no glass and no blur. Every room’s gear has a Look section, so you can change it where you are.</p>
+    <div class="swatches" role="group" aria-label="Try a colour theme">
+      <button class="swatch" type="button" data-theme="paper" aria-pressed="true">Paper</button>
+      <button class="swatch" type="button" data-theme="snow" aria-pressed="false">Snow</button>
+      <button class="swatch" type="button" data-theme="night" aria-pressed="false">Night</button>
+      <button class="swatch" type="button" data-theme="forest" aria-pressed="false">Forest</button>
+      <button class="swatch" type="button" data-theme="sage" aria-pressed="false">Sage</button>
+      <button class="swatch" type="button" data-theme="ocean" aria-pressed="false">Ocean</button>
+      <button class="swatch" type="button" data-theme="dusk" aria-pressed="false">Dusk</button>
+      <button class="swatch" type="button" data-theme="filament" aria-pressed="false">Filament</button>
+      <button class="swatch" type="button" data-theme="pixels" aria-pressed="false">Pixels</button>
+    </div>
+    <figure class="shot theme-shot">
+      <img id="theme-img" src="img/journal-1600.webp" srcset="img/journal-960.webp 960w, img/journal-1600.webp 1600w" sizes="(min-width: 80rem) 76rem, 92vw" width="1600" height="1000" loading="lazy" decoding="async" alt="The Journal timeline in the Paper theme.">
+      <figcaption id="theme-caption" aria-live="polite"><strong>Paper.</strong> <span>Warm, soft paper and ink. Easy on the eyes all day. Paroh opens in it.</span></figcaption>
+    </figure>
+    <div class="looks-more">
+      <div>
+        <h3>Four type styles</h3>
+        <p><strong>Book</strong> pairs Newsreader for writing with Inter for the app. <strong>Calm</strong>, <strong>Modern</strong> and <strong>Warm</strong> change the voice of the page.</p>
+        <h3>Sidebar or floating menu</h3>
+        <p>The labelled sidebar folds down to icons. If you prefer a floating menu that steps out of the way while you type, <strong>Settings → Layout</strong> switches to it.</p>
+      </div>
+      <figure class="shot">
+        <img src="img/settings-look-960.webp" srcset="img/settings-look-960.webp 960w, img/settings-look-1600.webp 1600w" sizes="(min-width: 80rem) 44rem, (min-width: 48rem) 55vw, 92vw" width="960" height="600" loading="lazy" decoding="async" alt="Appearance settings with the nine colour themes and the four type styles: Book, Calm, Modern and Warm.">
+        <figcaption>Appearance, with every theme and type style.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="desktop" aria-labelledby="desktop-title">
+  <div class="wrap">
+    <div class="feature-text">
+      <div>
+        <h2 id="desktop-title">Made for your desktop</h2>
+        <p class="section-lead">Fast to move around, and at home on Ubuntu and Windows.</p>
+      </div>
+      <ul class="ticks">
+        <li><strong>Ctrl K</strong> goes to any room, starts something, searches your journal or changes the look.</li>
+        <li><strong>Alt+Left</strong> and <strong>Alt+Right</strong>, or your mouse’s side buttons, go back and forward.</li>
+        <li>Right-click for spelling, with British and American dictionaries built in, so spell check works offline.</li>
+        <li>Compact on a laptop, finger-sized on a touch screen.</li>
+        <li>Updates inside the app if you switch them on. Each download is checked against its SHA-512 before it installs.</li>
+      </ul>
+    </div>
+    <figure class="shot">
+      <img src="img/palette-1600.webp" srcset="img/palette-960.webp 960w, img/palette-1600.webp 1600w" sizes="(min-width: 80rem) 76rem, 92vw" width="1600" height="1000" loading="lazy" decoding="async" alt="The Ctrl K palette open over the Journal, with a search box and a list of rooms to go to and things to make.">
+      <figcaption>Ctrl K, from anywhere.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section" id="phone" aria-labelledby="phone-title">
+  <div class="wrap">
+    <h2 id="phone-title">And on your phone</h2>
+    <p class="section-lead">The Android app has the same journal, notes, tasks and habits, made for your thumb. Its folder is <code>Documents/Paroh</code> on the phone.</p>
+    <ul class="phones" tabindex="0" aria-label="Paroh on an Android phone">
+      <li>
+        <figure>
+          <img src="img/phone-home-390.webp" srcset="img/phone-home-390.webp 390w, img/phone-home-780.webp 780w" sizes="(min-width: 64rem) 13rem, 15rem" width="390" height="733" loading="lazy" decoding="async" alt="Home on the phone: Good morning, Saturday, December 19, buttons to keep writing or add a voice or quick note, and rings of dots for this week, this month and this year.">
+          <figcaption>Home, with your writing in orbit</figcaption>
+        </figure>
+      </li>
+      <li>
+        <figure>
+          <img src="img/phone-today-390.webp" srcset="img/phone-today-390.webp 390w, img/phone-today-780.webp 780w" sizes="(min-width: 64rem) 13rem, 15rem" width="390" height="733" loading="lazy" decoding="async" alt="Today’s entry on the phone, with its cover and the writing toolbar.">
+          <figcaption>Today</figcaption>
+        </figure>
+      </li>
+      <li>
+        <figure>
+          <img src="img/phone-journal-390.webp" srcset="img/phone-journal-390.webp 390w, img/phone-journal-780.webp 780w" sizes="(min-width: 64rem) 13rem, 15rem" width="390" height="733" loading="lazy" decoding="async" alt="The Journal timeline on the phone, with On this day at the top.">
+          <figcaption>Journal</figcaption>
+        </figure>
+      </li>
+      <li>
+        <figure>
+          <img src="img/phone-habits-390.webp" srcset="img/phone-habits-390.webp 390w, img/phone-habits-780.webp 780w" sizes="(min-width: 64rem) 13rem, 15rem" width="390" height="733" loading="lazy" decoding="async" alt="Habits on the phone, with two of four ticked today.">
+          <figcaption>Habits</figcaption>
+        </figure>
+      </li>
+      <li>
+        <figure>
+          <img src="img/phone-menu-390.webp" srcset="img/phone-menu-390.webp 390w, img/phone-menu-780.webp 780w" sizes="(min-width: 64rem) 13rem, 15rem" width="390" height="733" loading="lazy" decoding="async" alt="The phone menu, listing every room under Write, Plan and Remember.">
+          <figcaption>Every room, one tap away</figcaption>
+        </figure>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<section class="section" id="download" aria-labelledby="download-title">
+  <div class="wrap">
+    <h2 id="download-title">Get Paroh</h2>
+    <p class="section-lead" id="release-status">The first public release is on its way. Until it lands, you can build Paroh yourself in a few minutes with the steps below.</p>
+    <p class="release-link"><a href="https://github.com/pankqx/Paroh/releases" id="release-page">Releases on GitHub</a></p>
+    <ul class="platforms">
+      <li>
+        <p class="platform-name">Ubuntu 22.04, 24.04 and 26.04</p>
+        <p class="platform-what">One <code>.deb</code> for all three. On 24.04 and newer it also installs the profile that keeps Chromium’s sandbox on.</p>
+        <div class="platform-get" data-asset="deb"><span class="soon">Coming soon</span></div>
+      </li>
+      <li>
+        <p class="platform-name">Other Linux</p>
+        <p class="platform-what">An <code>AppImage</code> that runs without installing.</p>
+        <div class="platform-get" data-asset="appimage"><span class="soon">Coming soon</span></div>
+      </li>
+      <li>
+        <p class="platform-name">Windows 10 and 11</p>
+        <p class="platform-what">An installer that needs no admin rights, with Start menu and desktop shortcuts.</p>
+        <div class="platform-get" data-asset="exe"><span class="soon">Coming soon</span></div>
+      </li>
+      <li>
+        <p class="platform-name">Snap Store and Microsoft Store</p>
+        <p class="platform-what">Store copies that update themselves.</p>
+        <div class="platform-get"><span class="soon">Coming soon</span></div>
+      </li>
+      <li>
+        <p class="platform-name">Android 7 and newer</p>
+        <p class="platform-what">The phone app. For now, build the APK from the source.</p>
+        <div class="platform-get" data-asset="apk"><span class="soon">Build it yourself</span></div>
+      </li>
+    </ul>
+
+    <div class="build" id="build">
+      <div>
+        <h3>Build it yourself</h3>
+        <ol class="steps">
+          <li>Install <a href="https://nodejs.org/">Node.js</a> 22 or newer, and git.</li>
+          <li>Get the code and install what it needs.</li>
+          <li>Build the installer for your system.</li>
+          <li>On Ubuntu, install the <code>.deb</code> it made.</li>
+        </ol>
+        <p class="muted">To try Paroh without installing it, run <code>npm run dev</code> instead. On Windows, <code>npm run build:windows</code> makes the installer. For Android, <code>npm run build:android</code> needs the Android SDK.</p>
+      </div>
+      <div class="code-box">
+        <div class="code-bar">
+          <span>Terminal</span>
+          <button class="copy-btn" type="button" data-copy="build-commands" hidden>Copy</button>
+        </div>
+<pre class="code" id="build-commands" tabindex="0" role="region" aria-label="Commands to build Paroh"><code>git clone https://github.com/pankqx/Paroh.git
+cd Paroh
+npm install
+npm run build:ubuntu   <span class="c"># a .deb and an AppImage in dist/</span>
+sudo apt install ./dist/Paroh-*.deb</code></pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="everything" aria-labelledby="everything-title">
+  <div class="wrap">
+    <h2 id="everything-title">Everything in Paroh</h2>
+    <p class="section-lead">The full list, room by room.</p>
+    <div class="fold-list">
+
+      <details>
+        <summary><span>Today and the Journal</span><span class="count">15</span></summary>
+        <ul>
+          <li>One wide page for each day, saved as <code>YYYY-MM/YYYY-MM-DD.md</code></li>
+          <li>Page width: Column, Wide or Full</li>
+          <li>Paper: plain, lined, dots or grid</li>
+          <li>Writing font: Serif, Sans, Mono or Hand, with size and line spacing</li>
+          <li>Focus, which fades everything but the paragraph you are in</li>
+          <li>Typewriter, which keeps the line you are writing in the middle</li>
+          <li>Moods, tags and covers</li>
+          <li>Photos, videos and the camera, kept in <code>media/journal/&lt;date&gt;/</code></li>
+          <li>Templates: Gratitude, Morning pages, Evening review, A day out and How I feel, or Free write</li>
+          <li>A 24-week programme of healing prompts</li>
+          <li>Speak: voice typing on your computer; say “new paragraph” or “new line”</li>
+          <li>Make it beautiful: Story, Clear, Warm, Poetic or Light touch, with Keep and Undo</li>
+          <li>Quick tidy fixes capitals and spacing without AI</li>
+          <li>Timeline with On this day, year chips and Show earlier</li>
+          <li>Calendar and All entries views of the journal</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary><span>Notes</span><span class="count">14</span></summary>
+        <ul>
+          <li>Quick notes and pages in one list, with one search for both</li>
+          <li>Folders with counts; drag a note onto a folder to file it</li>
+          <li>Nested tags, such as <code>#uni/semester 3</code> under <code>#uni</code></li>
+          <li>All, Pinned, Voice, Pages and Archived filters</li>
+          <li>Typing shortcuts: <code>1.</code> <code>-</code> <code>[]</code> <code>#</code> <code>&gt;</code> start lists, checkboxes, headings and quotes</li>
+          <li>Talk: Whisper dictation on your computer (about 80 MB, downloaded once)</li>
+          <li>Keep clicking and typing while it listens; each phrase is one Undo</li>
+          <li>A symbol dock, and spoken commands such as “comma”, “new line” and “checkbox”</li>
+          <li>AI tools: Clean up dictation, Summarise, Make a checklist, Rewrite tone, Action items, Title and tags</li>
+          <li>Kept AI text is marked ✦, and action items can go straight to Tasks</li>
+          <li>Read aloud: a Kokoro neural voice with four voices, speed and warmth, or the system voice</li>
+          <li>Line numbers</li>
+          <li>Quick note: Ctrl Alt N from anywhere, or the <code>paroh --quick-note</code> command</li>
+          <li>The original dictation and every earlier version, with Restore</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary><span>Pages</span><span class="count">14</span></summary>
+        <ul>
+          <li>Type <code>/</code> for headings, to-dos, lists, toggles, callouts, quotes, dividers, code, tables, databases, maths, columns, images, sub-pages and links</li>
+          <li><code>[[Links]]</code> that make the page if it doesn’t exist yet</li>
+          <li>Backlinks from pages, notes and your journal</li>
+          <li>A graph of links, and an outline</li>
+          <li>Databases with Status, Due, Priority, Tags and your own properties</li>
+          <li>Board, Table, Calendar and Gallery views, with filter, sort and hidden properties</li>
+          <li>One database shown in two places stays in step</li>
+          <li>Maths with KaTeX, offline</li>
+          <li>Tabs and split view</li>
+          <li>Pictures you can crop, turn and size</li>
+          <li>Templates: Project, Meeting notes, Class notes, Reading list and Weekly review, plus your own</li>
+          <li>Covers, favourites and properties</li>
+          <li>Earlier versions about every ten minutes while you write, with Restore</li>
+          <li>A Trash, so a deleted page can come back</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary><span>Boards</span><span class="count">10</span></summary>
+        <ul>
+          <li>Select, pan, sticky note, shapes, pen, connector, text, frame, mind map, picture, table, chart, comment, vote and timer, each with a key</li>
+          <li>Connectors that follow what they join: straight, curved or elbow, with arrowheads, dashes and labels</li>
+          <li>Mind maps that grow with Tab and Enter and never overlap</li>
+          <li>An AI mind map from one idea, with local AI</li>
+          <li>A library of shapes, stickers, charts, a timer, a checklist and a date stamp</li>
+          <li>Eight templates: Kanban, Flowchart, Mind map, Retro, SWOT, User journey, Weekly plan and Brainstorm</li>
+          <li>Colours, alignment, locking, layers and groups for what you select</li>
+          <li>Paper in the app’s colours, black and white, or night, with dots, a grid or nothing</li>
+          <li>Present frames as slides; export as PNG or SVG</li>
+          <li>A minimap, zoom and undo, with pinch and two-finger pan on touch</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary><span>Calendar, Tasks and Habits</span><span class="count">10</span></summary>
+        <ul>
+          <li>Calendar: Month, Agenda and Year views, on white paper</li>
+          <li>A day’s panel to write, plan, add tasks and tick habits</li>
+          <li>Show: plans, tasks, journal and habits, down to dates only</li>
+          <li>Goals for the year</li>
+          <li>Tasks in <code>Tasks.md</code>, with due dates, priorities and repeats</li>
+          <li>Today and Upcoming lists</li>
+          <li>Habits in <code>Habits.md</code>, one row each</li>
+          <li>Streaks and two weeks of dots</li>
+          <li>Details: the best run, the last 30 days and half a year of squares</li>
+          <li>Archive a habit without losing its history</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary><span>Audio logs, Look back and Library</span><span class="count">8</span></summary>
+        <ul>
+          <li>Audio logs grouped by day, with one Record button</li>
+          <li>Recordings turned into text on your computer, if you switch it on</li>
+          <li>Delete with Undo</li>
+          <li>Month chapters: a mood landscape, stats and the month week by week</li>
+          <li>Life stories: a timeline of the longer stories in your life</li>
+          <li>Editor’s Note, an optional note on your month from Claude, only when you ask</li>
+          <li>Library: everything you have written, said, planned and drawn, with filters and search</li>
+          <li>Search by meaning, with local AI</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary><span>Local AI</span><span class="count">9</span></summary>
+        <ul>
+          <li>Every AI feature is off until you switch it on</li>
+          <li>Paroh only talks to Ollama on <code>127.0.0.1</code></li>
+          <li>Ask Paroh, with numbered sources you can open</li>
+          <li>Summarise this week</li>
+          <li>Search by meaning, with an index kept outside your vault that you can forget</li>
+          <li>Make it beautiful and the note tools, always as a preview</li>
+          <li>Code help: Explain, Fix and Ctrl Space suggestions</li>
+          <li>AI mind maps on boards</li>
+          <li>Models on this laptop: see which model does each job</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary><span>Look, layout and your files</span><span class="count">12</span></summary>
+        <ul>
+          <li>Nine themes: Paper, Snow, Night, Forest, Sage, Ocean, Dusk, Filament and Pixels</li>
+          <li>Four type styles: Book, Calm, Modern and Warm</li>
+          <li>A labelled sidebar, or a floating menu</li>
+          <li>A gear in every room with that room’s settings</li>
+          <li>Home: your writing in orbit, as rings of dots for this week, this month and this year</li>
+          <li>A small demo in a new vault, which takes itself away when you switch it off</li>
+          <li>Labs, for features still settling in</li>
+          <li>One folder you choose, <code>~/Paroh</code> unless you pick another</li>
+          <li>Plain Markdown with YAML frontmatter</li>
+          <li>Photos and videos kept beside what they belong to</li>
+          <li>Export the vault as a .zip, and import it</li>
+          <li>Atomic saves, so a crash never leaves half a file</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary><span>Desktop, phone and updates</span><span class="count">10</span></summary>
+        <ul>
+          <li>Ctrl K for everything</li>
+          <li>Alt+Left and Alt+Right, and the mouse’s back and forward buttons</li>
+          <li>Right-click for spelling, Paste as plain text and the rest</li>
+          <li>British and American English dictionaries, offline</li>
+          <li>Compact on desktop, finger-sized on touch</li>
+          <li>One <code>.deb</code> for Ubuntu 22.04, 24.04 and 26.04</li>
+          <li>AppImage, Snap and a Windows installer</li>
+          <li>Updates in the app if you switch them on, checked against SHA-512</li>
+          <li>The Android app, with its folder in <code>Documents/Paroh</code></li>
+          <li>The camera and microphone are only on while you use them</li>
+        </ul>
+      </details>
+
+    </div>
+  </div>
+</section>
+
+<section class="section" id="faq" aria-labelledby="faq-title">
+  <div class="wrap">
+    <h2 id="faq-title">Questions</h2>
+    <div class="fold-list faq">
+      <details>
+        <summary><span>Do I need an account?</span></summary>
+        <p>No. Paroh has no accounts, no sign-in and no server. It starts by asking which folder to keep your writing in.</p>
+      </details>
+      <details>
+        <summary><span>Where are my entries kept?</span></summary>
+        <p>In the folder you choose, <code>~/Paroh</code> unless you pick another, as plain Markdown files: one for each day, one for each note and page, and <code>Tasks.md</code> and <code>Habits.md</code>. You can open, edit and back them up with any editor.</p>
+      </details>
+      <details>
+        <summary><span>Does Paroh need the internet?</span></summary>
+        <p>No. It only goes online when you ask it to: to download the speech model or the reading voice once, to check for updates if you switch that on, or to write an Editor’s Note. The <a href="privacy.html">privacy page</a> lists each one.</p>
+      </details>
+      <details>
+        <summary><span>Does the AI read my journal?</span></summary>
+        <p>Only if you switch an AI feature on, and then only a model running on your own computer through Ollama. The one exception is Editor’s Note, which sends that month’s entries to Anthropic’s Claude API with your own key, and only when you ask for a note.</p>
+      </details>
+      <details>
+        <summary><span>Can I use it on my phone and my computer?</span></summary>
+        <p>Yes. Each keeps its own folder: <code>~/Paroh</code> on the computer and <code>Documents/Paroh</code> on the phone. To keep them in step, a sync app such as Syncthing can share the folder; Paroh itself never uploads anything. On Android 11 and newer, entries copied in by a sync app may need extra storage access, which is still being tested.</p>
+      </details>
+      <details>
+        <summary><span>What happens if I stop using Paroh?</span></summary>
+        <p>Nothing happens to your writing. It stays in your folder as plain files, and uninstalling Paroh never removes them.</p>
+      </details>
+      <details>
+        <summary><span>How do updates work?</span></summary>
+        <p>Switch on <strong>Settings → Updates → Check for new versions</strong> and Paroh asks this project’s GitHub Releases for a newer version when it starts and every six hours. Nothing about you or your notes is sent. The <code>.deb</code> installs through Ubuntu’s password prompt, the AppImage replaces itself and Windows runs its installer. Store copies are updated by the store.</p>
+      </details>
+      <details>
+        <summary><span>Can I see the code?</span></summary>
+        <p>Yes. All of Paroh’s source is on <a href="https://github.com/pankqx/Paroh">GitHub</a>, and you can build it yourself.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="site-foot">
+  <div class="wrap foot-row">
+    <div class="foot-brand">
+      <svg class="mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect x="1" y="1" width="46" height="46" rx="13" fill="#eaf4ec"/><circle cx="26" cy="19.5" r="10.5" fill="#1b5a44"/><rect x="15.5" y="19.5" width="7" height="18" rx="3.5" fill="#1b5a44"/></svg>
+      <p>Built by <a href="https://github.com/pankqx">K S Pankaj</a>.</p>
+    </div>
+    <ul class="foot-links">
+      <li><a href="https://github.com/pankqx/Paroh">Source on GitHub</a></li>
+      <li><a href="https://github.com/pankqx/Paroh/releases">Releases</a></li>
+      <li><a href="privacy.html">Privacy</a></li>
+      <li><a href="#main">Back to the top</a></li>
+    </ul>
+  </div>
+  <p class="wrap foot-note">This site has no cookies and no analytics, like the app.</p>
+</footer>
+</body>
+</html>

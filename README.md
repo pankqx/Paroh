@@ -204,3 +204,10 @@ npm run build      # production build into out/
 5. docs/design-system.md — visual language and tokens
 6. docs/roadmap.md + docs/tasks.md — current plan and progress
 7. docs/decisions.md — the smaller, documented product decisions
+
+## Licence
+
+Copyright © 2026 K S Pankaj.
+
+Paroh is free software: you can share and change it under the terms of the GNU General Public
+License, version 3 only (GPL-3.0-only). It comes with no warranty. The full text is in `LICENSE`.

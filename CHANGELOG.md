@@ -4,6 +4,7 @@
 
 - **Home** no longer has the floating sticky notes, and their switch is gone
   from Settings → Home.
+- **Licence:** Paroh is now free software under the GNU GPL, version 3 only.
 
 ## 0.1.1
 

@@ -1,3 +1,4 @@
+import { askConfirm, showNotice } from '../../app/confirmQueue';
 import Placeholder from '@tiptap/extension-placeholder';
 import { Focus } from '@tiptap/extensions';
 import { EditorContent, useEditor } from '@tiptap/react';
@@ -349,9 +350,9 @@ export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenE
   }
 
   async function remove() {
-    if (!window.confirm(`Delete the entry for ${formatLongDate(entry.date)}? This removes the file from your vault.`)) return;
+    if (!(await askConfirm({ title: `Delete the entry for ${formatLongDate(entry.date)}?`, message: 'This removes the file from your vault.', confirmLabel: 'Delete', danger: true }))) return;
     const result = await window.paroh.entries.delete(entry.date);
-    if (!result.ok) return window.alert(result.error);
+    if (!result.ok) return void showNotice('Could not delete the entry', result.error);
     onBack();
   }
 

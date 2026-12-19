@@ -1,3 +1,4 @@
+import { askConfirm } from '../../app/confirmQueue';
 import { ChevronDown, Flag, NotebookPen, Plus } from 'lucide-react';
 import { AnimatePresence } from 'motion/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -18,7 +19,7 @@ const WHEN: { id: When; label: string }[] = [
 ];
 
 export function TodoPage({ today }: { today: string }) {
-  const { tasks, create, update, toggle, resolveNudge, remove, comment, uncomment, error, dismissError } = useTasks();
+  const { tasks, create, update, toggle, resolveNudge, remove, comment, uncomment, subtask, error, dismissError } = useTasks();
   const [text, setText] = useState('');
   const [notes, setNotes] = useState('');
   const [details, setDetails] = useState(false);
@@ -59,14 +60,14 @@ export function TodoPage({ today }: { today: string }) {
     }
   }
 
-  const confirmRemove = (t: Task) => {
-    if (!window.confirm(`Delete “${t.text}”?`)) return;
+  const confirmRemove = async (t: Task) => {
+    if (!(await askConfirm({ title: `Delete “${t.text}”?`, confirmLabel: 'Delete', danger: true }))) return;
     if (openId === t.id) setOpenId(null);
     void remove(t.id);
   };
 
   const card = (t: Task, extra?: ReactNode) => (
-    <TaskCard key={t.id} task={t} today={today} selected={openId === t.id} onToggle={() => void toggle(t.id)} onOpen={() => setOpenId(openId === t.id ? null : t.id)} onRemove={() => confirmRemove(t)}>
+    <TaskCard key={t.id} task={t} today={today} selected={openId === t.id} onToggle={() => void toggle(t.id)} onOpen={() => setOpenId(openId === t.id ? null : t.id)} onRemove={() => void confirmRemove(t)} onSubtask={(c) => subtask(t.id, c)}>
       {extra}
     </TaskCard>
   );
@@ -203,6 +204,8 @@ export function TodoPage({ today }: { today: string }) {
             onUpdate={(input) => update(open.id, input)}
             onComment={(t) => comment(open.id, t)}
             onUncomment={(c) => void uncomment(open.id, c)}
+            onSubtask={(c) => subtask(open.id, c)}
+            onToggleDone={() => void toggle(open.id)}
             onRemove={() => confirmRemove(open)}
           />
         )}

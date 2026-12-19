@@ -13,6 +13,14 @@ export default tseslint.config(
     plugins: { 'react-hooks': reactHooks },
     rules: {
       ...reactHooks.configs.recommended.rules,
+      // Native confirm/alert/prompt boxes can crash Electron on Linux (a GTK dialog inside the snap): use askConfirm / showNotice.
+      'no-restricted-properties': [
+        'error',
+        { object: 'window', property: 'confirm', message: 'Use askConfirm from app/confirmQueue: native dialogs can crash the snap.' },
+        { object: 'window', property: 'alert', message: 'Use showNotice from app/confirmQueue: native dialogs can crash the snap.' },
+        { object: 'window', property: 'prompt', message: 'Use an in-app field: native dialogs can crash the snap.' },
+      ],
+      'no-restricted-globals': ['error', 'confirm', 'alert', 'prompt'],
       // Layer boundary (docs/coding-standards.md §4): the renderer reaches disk only through the preload bridge.
       'no-restricted-imports': [
         'error',

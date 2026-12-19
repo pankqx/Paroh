@@ -18,9 +18,11 @@ import { registerEntriesIpc } from './ipc/entries.ipc';
 import { registerVaultIpc } from './ipc/vault.ipc';
 import { appImageNeedsNoSandbox } from './linuxSandbox';
 import { attachContextMenu } from './contextMenu';
+import { installCrashGuard, keepPage } from './crashGuard';
 import { installDictionaries, NO_DOWNLOADS, spellLanguage } from './spellcheck';
 import { UpdateService, type Updater } from './updates';
 import { windowIcon } from './windowIcon';
+import { frameOptions, registerWindowIpc, watchWindowState } from './windowFrame';
 import { registerUpdatesIpc } from './ipc/updates.ipc';
 import { ReminderScheduler } from './reminders';
 import { readSettings, resolveVaultPath, updateSettings } from './settings';
@@ -32,6 +34,8 @@ import { PlannerStore } from './stores/PlannerStore';
 import { HorizonStore } from './stores/HorizonStore';
 import { TaskStore } from './stores/TaskStore';
 import { MoneyStore } from './stores/MoneyStore';
+import { SpendingStore } from './stores/SpendingStore';
+import { LoanStore } from './stores/LoanStore';
 import { NoteStore } from './stores/NoteStore';
 import { PageStore } from './stores/PageStore';
 import { DatabaseStore } from './stores/DatabaseStore';
@@ -46,6 +50,9 @@ import { registerLocalAiIpc } from './ipc/localAi.ipc';
 import { broadcastNotesChanged, openQuickNote, registerQuickNote, unregisterQuickNote, wantsQuickNote } from './quickNote';
 import { openTodayPanel, registerTopBarIpc, showTray, wantsToday, writeFeed } from './topBar';
 import { OllamaClient } from './ai/OllamaClient';
+
+// First of all, so an error anywhere below is logged instead of closing the app (crashGuard.ts).
+installCrashGuard();
 
 let service: EntryService;
 let stores: DailyStores & PageStores;
@@ -75,7 +82,7 @@ async function openVault(path: string): Promise<void> {
   next.watch((dates) => broadcast({ dates }));
   const previous = service;
   service = next;
-  const base = { habits: new HabitStore(next), tasks: new TaskStore(next.fs), money: new MoneyStore(next.fs), audio: new AudioStore(next), horizons: new HorizonStore(next.fs), media: new MediaStore(next.fs), boards: new BoardStore(next.fs), planner: new PlannerStore(next.fs), notes: new NoteStore(next.fs), pages: new PageStore(next.fs), databases: new DatabaseStore(next.fs) };
+  const base = { habits: new HabitStore(next), tasks: new TaskStore(next.fs), money: new MoneyStore(next.fs), spending: new SpendingStore(next.fs), loans: new LoanStore(next.fs), audio: new AudioStore(next), horizons: new HorizonStore(next.fs), media: new MediaStore(next.fs), boards: new BoardStore(next.fs), planner: new PlannerStore(next.fs), notes: new NoteStore(next.fs), pages: new PageStore(next.fs), databases: new DatabaseStore(next.fs) };
   base.notes.linkFolders(base.pages);
   stores = { ...base, demo: new DemoStore({ fs: next.fs, ...base }) };
   // A new, empty vault starts with the demo, so there is something to explore. It never touches a vault with writing in it.
@@ -117,6 +124,8 @@ function createWindow(): void {
     minHeight: 640,
     title: 'Paroh',
     ...windowIcon(),
+    // Our own close / minimise / maximise buttons on Linux and Windows (windowFrame.ts).
+    ...frameOptions(),
     // Paper, the default palette, so the window never flashes another colour before the first paint.
     backgroundColor: '#F6F4EE',
     // Hides the default File/Edit/View bar on Windows and Linux; Alt still reveals it.
@@ -132,6 +141,7 @@ function createWindow(): void {
   });
 
   mainWindow = win;
+  watchWindowState(win);
   win.on('closed', () => {
     if (mainWindow === win) mainWindow = null;
   });
@@ -141,7 +151,7 @@ function createWindow(): void {
     if (url.startsWith('https://')) void shell.openExternal(url);
     return { action: 'deny' };
   });
-  win.webContents.on('will-navigate', (e) => e.preventDefault());
+  win.webContents.on('will-navigate', (e, url) => keepPage(win.webContents, e, url));
   attachContextMenu(win.webContents);
 
   if (process.env.ELECTRON_RENDERER_URL) void win.loadURL(process.env.ELECTRON_RENDERER_URL);
@@ -306,6 +316,7 @@ app.whenReady().then(async () => {
     },
   });
   registerUpdatesIpc(updates);
+  registerWindowIpc();
   void updates.start();
 
   registerEntriesIpc(() => service);
@@ -339,6 +350,11 @@ app.whenReady().then(async () => {
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
+}).catch((e: unknown) => {
+  // Paroh could not start (the vault folder can't be opened, say). Quit rather than keep running with no window,
+  // which would also stop the next launch, since only one Paroh runs at a time.
+  console.error('Paroh could not start:', e);
+  if (BrowserWindow.getAllWindows().length === 0) app.quit();
 });
 
 app.on('window-all-closed', () => {

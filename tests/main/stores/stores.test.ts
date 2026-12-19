@@ -161,6 +161,52 @@ describe('TaskStore', () => {
     expect((await store().create({ text: 'x', priority: 'urgent' as never })).ok).toBe(false);
   });
 
+  it('adds, ticks, renames, moves and removes subtasks, and leaves the task open when all are ticked', async () => {
+    const t = value(await store().create({ text: 'Move house', dueDate: today }));
+    const one = value(await store().subtask(t.id, { kind: 'add', text: '  Pack\nbooks ' }));
+    expect(one.subtasks).toEqual([{ id: expect.any(String), text: 'Pack books', done: false }]);
+    value(await store().subtask(t.id, { kind: 'add', text: 'Book the van' }));
+    const three = value(await store().subtask(t.id, { kind: 'add', text: 'Clean' }));
+    const [pack, van, clean] = three.subtasks!.map((s) => s.id);
+    expect((await store().subtask(t.id, { kind: 'add', text: '   ' })).ok).toBe(false);
+    expect((await store().subtask(t.id, { kind: 'toggle', subtaskId: 'nope' })).ok).toBe(false);
+    expect((await store().subtask(t.id, { kind: 'wobble' } as never)).ok).toBe(false);
+
+    value(await store().subtask(t.id, { kind: 'rename', subtaskId: van, text: 'Book the big van' }));
+    value(await store().subtask(t.id, { kind: 'move', subtaskId: clean, to: 0 }));
+    for (const id of [pack, van, clean]) value(await store().subtask(t.id, { kind: 'toggle', subtaskId: id }));
+    const all = value(await store().list())[0];
+    expect(all.done).toBe(false);
+    expect(all.subtasks!.map((s) => [s.text, s.done])).toEqual([
+      ['Clean', true],
+      ['Pack books', true],
+      ['Book the big van', true],
+    ]);
+    expect(await readFile(join(root, 'Tasks.md'), 'utf8')).toContain(`    - [x] Clean 🆔 ${clean}\n    - [x] Pack books 🆔 ${pack}`);
+
+    // Delete, then undo puts it back in the same place.
+    const removed = all.subtasks![1];
+    value(await store().subtask(t.id, { kind: 'remove', subtaskId: removed.id }));
+    const back = value(await store().subtask(t.id, { kind: 'restore', subtask: removed, at: 1 }));
+    expect(back.subtasks!.map((s) => s.id)).toEqual([clean, pack, van]);
+    expect(value(await store().subtask(t.id, { kind: 'restore', subtask: removed, at: 0 })).subtasks).toHaveLength(3);
+
+    for (const id of [clean, pack, van]) value(await store().subtask(t.id, { kind: 'remove', subtaskId: id }));
+    expect(value(await store().list())[0].subtasks).toBeUndefined();
+  });
+
+  it('gives the next repeat of a task the same subtasks, unticked', async () => {
+    const t = value(await store().create({ text: 'Weekly review', dueDate: today, recurring: 'weekly' }));
+    const withSteps = value(await store().subtask(t.id, { kind: 'add', text: 'Inbox to zero' }));
+    value(await store().subtask(t.id, { kind: 'toggle', subtaskId: withSteps.subtasks![0].id }));
+    await store().toggle(t.id);
+    const list = value(await store().list());
+    const next = list.find((x) => !x.done)!;
+    expect(next.subtasks).toEqual([{ id: expect.any(String), text: 'Inbox to zero', done: false }]);
+    expect(next.subtasks![0].id).not.toBe(withSteps.subtasks![0].id);
+    expect(list.find((x) => x.done)!.subtasks![0].done).toBe(true);
+  });
+
   it('removes a task', async () => {
     const t = value(await store().create({ text: 'Delete me' }));
     value(await store().remove(t.id));

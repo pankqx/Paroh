@@ -90,7 +90,10 @@ Remove a test copy with `sudo snap remove paroh` or `sudo apt remove paroh`; `~/
 - [ ] Pages: `/` menu, `[[links]]`, database board, maths, image crop.
 - [ ] Calendar on white paper in every theme; the year rail jumps months and years.
 - [ ] Tasks and habits save to `Tasks.md` and `Habits.md`.
-- [ ] Money: add a take and a give entry, tick one settled, edit, delete; the totals and `Money.md` follow. Switch the currency sign.
+- [ ] Tasks, subtasks: open a task, add three subtasks with Enter, rename one, Alt+↑ to move one, delete one and press Undo. The card shows "2/3" with a bar; the fold arrow on the card ticks them there. Tick them all: the task stays open and asks "mark the task done?". `Tasks.md` shows them as indented `- [ ]` lines. A repeating task's next copy starts with them unticked.
+- [ ] Money, Owed tab: add a take and a give entry, tick one settled, edit, delete; the totals and `Money.md` follow. Switch the currency sign.
+- [ ] Money, Spending tab: add a spend with Enter, edit and delete one, move between months, set and clear a budget; `Spending.md` follows.
+- [ ] Money, Loans tab: add a loan with a processing fee, check the EMI, press Paid this month's EMI, add a prepayment, open the schedule, delete a payment, close and delete the loan; `Loans.md` follows.
 - [ ] Home: Daily English shows two words with examples; Next, Read aloud and the last two weeks work; Settings → Home hides it.
 - [ ] Audio logs: record, play, delete, Undo.
 - [ ] Look back: Month and Life stories.

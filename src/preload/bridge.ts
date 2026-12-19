@@ -1,12 +1,23 @@
 import type { UpdateStatus } from '../shared/updates';
 import type { AskEvent, IndexStatus } from '../shared/localAi';
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
-import { IPC, type ParohApi, type VaultChange } from '../shared/ipc-contract';
+import { IPC, type ParohApi, type VaultChange, type WindowState } from '../shared/ipc-contract';
 import type { SpeechModelStatus } from '../shared/speechModel';
 
 // The renderer's only door to the vault: explicit methods, no generic invoke (docs/api.md).
 const api: ParohApi = {
   platform: 'desktop',
+  window: {
+    state: () => ipcRenderer.invoke(IPC.windowState),
+    minimize: () => ipcRenderer.invoke(IPC.windowMinimize),
+    toggleMaximize: () => ipcRenderer.invoke(IPC.windowToggleMaximize),
+    close: () => ipcRenderer.invoke(IPC.windowClose),
+    onChanged: (listener) => {
+      const handler = (_e: IpcRendererEvent, state: WindowState) => listener(state);
+      ipcRenderer.on(IPC.windowChanged, handler);
+      return () => ipcRenderer.removeListener(IPC.windowChanged, handler);
+    },
+  },
   entries: {
     save: (entry) => ipcRenderer.invoke(IPC.entriesSave, entry),
     load: (date) => ipcRenderer.invoke(IPC.entriesLoad, date),
@@ -40,6 +51,7 @@ const api: ParohApi = {
     resolveNudge: (id, action, reflection) => ipcRenderer.invoke(IPC.tasksResolveNudge, id, action, reflection),
     comment: (id, text) => ipcRenderer.invoke(IPC.tasksComment, id, text),
     uncomment: (id, commentId) => ipcRenderer.invoke(IPC.tasksUncomment, id, commentId),
+    subtask: (id, change) => ipcRenderer.invoke(IPC.tasksSubtask, id, change),
     remove: (id) => ipcRenderer.invoke(IPC.tasksRemove, id),
   },
   money: {
@@ -48,6 +60,22 @@ const api: ParohApi = {
     update: (id, input) => ipcRenderer.invoke(IPC.moneyUpdate, id, input),
     toggle: (id) => ipcRenderer.invoke(IPC.moneyToggle, id),
     remove: (id) => ipcRenderer.invoke(IPC.moneyRemove, id),
+  },
+  spending: {
+    list: () => ipcRenderer.invoke(IPC.spendingList),
+    create: (input) => ipcRenderer.invoke(IPC.spendingCreate, input),
+    update: (id, input) => ipcRenderer.invoke(IPC.spendingUpdate, id, input),
+    remove: (id) => ipcRenderer.invoke(IPC.spendingRemove, id),
+    setBudget: (amount) => ipcRenderer.invoke(IPC.spendingSetBudget, amount),
+  },
+  loans: {
+    list: () => ipcRenderer.invoke(IPC.loansList),
+    create: (input) => ipcRenderer.invoke(IPC.loansCreate, input),
+    update: (id, input) => ipcRenderer.invoke(IPC.loansUpdate, id, input),
+    remove: (id) => ipcRenderer.invoke(IPC.loansRemove, id),
+    setClosed: (id, closed) => ipcRenderer.invoke(IPC.loansSetClosed, id, closed),
+    addPayment: (id, input) => ipcRenderer.invoke(IPC.loansAddPayment, id, input),
+    removePayment: (id, paymentId) => ipcRenderer.invoke(IPC.loansRemovePayment, id, paymentId),
   },
   audio: {
     begin: () => ipcRenderer.invoke(IPC.audioBegin),

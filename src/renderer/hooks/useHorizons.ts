@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { HorizonsData } from '../../shared/types/LifeStory';
 import type { Result } from '../../shared/types/Result';
+import { settle } from './settle';
 
 export function useHorizons() {
   const [data, setData] = useState<HorizonsData>({ areas: [], stories: [] });
@@ -21,9 +22,9 @@ export function useHorizons() {
   /** Runs a change, reloads, and keeps the error visible rather than swallowing it. */
   const run = useCallback(
     async <T,>(action: () => Promise<Result<T>>): Promise<Result<T>> => {
-      const result = await action();
+      const result = await settle(action);
       if (!result.ok) setError(result.error);
-      await load();
+      await load().catch(() => undefined);
       return result;
     },
     [load],

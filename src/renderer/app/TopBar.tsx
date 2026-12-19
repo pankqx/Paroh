@@ -3,6 +3,7 @@ import { LocalAiPill } from '../features/ask/LocalAiPill';
 import { Menu, Search, Settings as Gear } from 'lucide-react';
 import type { ReactNode, Ref } from 'react';
 import { BrandMark } from '../components/BrandMark';
+import { WindowControls } from './WindowControls';
 
 interface Props {
   crumb: string;
@@ -27,6 +28,7 @@ const isMac = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform)
 export function TopBar({ crumb, navOpen, onMenu, onOpenPalette, onOpenSettings, showSearch, onRoomSettings, roomSettingsOpen, roomLabel, gearRef, layout }: Props) {
   return (
     <header className={`topbar ${showSearch ? 'with-search' : ''}`}>
+      <WindowControls />
       {/* Only shown on narrow screens, where the sidebar becomes a drawer. */}
       <button className="menu-btn icon-btn" aria-label="Menu" aria-expanded={navOpen} onClick={onMenu}>
         <Menu size={20} strokeWidth={1.8} aria-hidden="true" />

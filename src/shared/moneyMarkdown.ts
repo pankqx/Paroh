@@ -1,4 +1,5 @@
 import { stringify } from 'yaml';
+import { uniqueId } from './ledgerMarkdown';
 import type { MoneyEntry, MoneyKind } from './types/Money';
 
 /*
@@ -42,13 +43,14 @@ const ENTRY_RE = /^[-*+] \[([ xX])\] (take|give) [₹$€£]?\s?([\d,]*\.?\d+) (
 
 export function parseMoney(text: string, fallbackDate: string): MoneyEntry[] {
   const entries: MoneyEntry[] = [];
+  const ids = new Set<string>();
   for (const raw of body(text).split('\n')) {
     const m = ENTRY_RE.exec(raw.trim());
     if (!m) continue;
     const amount = Number(m[3].replace(/,/g, ''));
     if (!Number.isFinite(amount) || amount <= 0) continue;
     const entry = entryLine(m[1] !== ' ', m[2].toLowerCase() as MoneyKind, Math.round(amount * 100) / 100, m[4], fallbackDate, entries);
-    if (entry) entries.push(entry);
+    if (entry) entries.push({ ...entry, id: uniqueId(entry.id, ids) });
   }
   return entries;
 }

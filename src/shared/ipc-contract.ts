@@ -17,8 +17,10 @@ import type { Database, DatabaseSummary } from './types/Database';
 import type { LocalAiStatus, ToolStyle, NoteToolId, NoteToolInput, NoteToolResult } from './noteTools';
 import type { AskEvent, AskTurn, CodeFix, IndexStatus, MeaningHit, MindTree, ModelRole, ModelsView } from './localAi';
 import type { PlanEvent, PlanEventInput, PlanGoal, PlanGoalInput, PlannerData } from './types/Planner';
-import type { NudgeAction, Priority, Recurrence, Task } from './types/Task';
+import type { NudgeAction, Priority, Recurrence, Subtask, Task } from './types/Task';
 import type { MoneyEntry, MoneyKind } from './types/Money';
+import type { SpendEntry, SpendInput, SpendingData } from './types/Spending';
+import type { Loan, LoanInput, LoanPaymentInput } from './types/Loan';
 
 /** Channel names, `domain:action` per docs/coding-standards.md. */
 export const IPC = {
@@ -45,11 +47,24 @@ export const IPC = {
   tasksRemove: 'tasks:remove',
   tasksComment: 'tasks:comment',
   tasksUncomment: 'tasks:uncomment',
+  tasksSubtask: 'tasks:subtask',
   moneyList: 'money:list',
   moneyCreate: 'money:create',
   moneyUpdate: 'money:update',
   moneyToggle: 'money:toggle',
   moneyRemove: 'money:remove',
+  spendingList: 'spending:list',
+  spendingCreate: 'spending:create',
+  spendingUpdate: 'spending:update',
+  spendingRemove: 'spending:remove',
+  spendingSetBudget: 'spending:setBudget',
+  loansList: 'loans:list',
+  loansCreate: 'loans:create',
+  loansUpdate: 'loans:update',
+  loansRemove: 'loans:remove',
+  loansSetClosed: 'loans:setClosed',
+  loansAddPayment: 'loans:addPayment',
+  loansRemovePayment: 'loans:removePayment',
   audioBegin: 'audio:begin',
   audioAppend: 'audio:append',
   audioFinish: 'audio:finish',
@@ -138,6 +153,12 @@ export const IPC = {
   updatesInstall: 'updates:install',
   /** main → renderer: update checks, downloads and their results. */
   updatesChanged: 'updates:changed',
+  windowState: 'window:state',
+  windowMinimize: 'window:minimize',
+  windowToggleMaximize: 'window:toggleMaximize',
+  windowClose: 'window:close',
+  /** main → renderer: the window was maximised, restored, focused or blurred. */
+  windowChanged: 'window:changed',
   settingsCompleteOnboarding: 'settings:completeOnboarding',
   aiSetApiKey: 'ai:setApiKey',
   aiNoteGenerate: 'ai:noteGenerate',
@@ -245,12 +266,38 @@ export interface TaskInput {
   priority?: Priority;
 }
 
+/** One change to a task's subtasks. `restore` puts a removed subtask back where it was (for undo). */
+export type SubtaskChange =
+  | { kind: 'add'; text: string }
+  | { kind: 'toggle'; subtaskId: string }
+  | { kind: 'rename'; subtaskId: string; text: string }
+  | { kind: 'remove'; subtaskId: string }
+  | { kind: 'move'; subtaskId: string; to: number }
+  | { kind: 'restore'; subtask: Subtask; at: number };
+
+/** The desktop window, for Paroh's own close / minimise / maximise buttons. */
+export interface WindowState {
+  maximized: boolean;
+  fullScreen: boolean;
+  focused: boolean;
+  /** False on macOS, which keeps its own traffic lights. */
+  ownButtons: boolean;
+}
+
 /** Which shell is running the renderer. The phone app has no folder picker, export, reminders or AI yet. */
 export type Platform = 'desktop' | 'mobile';
 
 /** The typed surface the renderer sees as `window.paroh` (docs/api.md). */
 export interface ParohApi {
   platform: Platform;
+  /** The desktop window's buttons. Missing on the phone. */
+  window?: {
+    state(): Promise<WindowState | null>;
+    minimize(): Promise<void>;
+    toggleMaximize(): Promise<void>;
+    close(): Promise<void>;
+    onChanged(listener: (state: WindowState) => void): () => void;
+  };
   entries: {
     save(entry: Entry): Promise<Result<Entry>>;
     load(date: string): Promise<Result<Entry | null>>;
@@ -287,6 +334,8 @@ export interface ParohApi {
     remove(id: string): Promise<Result<void>>;
     comment(id: string, text: string): Promise<Result<Task>>;
     uncomment(id: string, commentId: string): Promise<Result<Task>>;
+    /** Adds, ticks, renames, removes or moves one subtask; returns the whole task. */
+    subtask(id: string, change: SubtaskChange): Promise<Result<Task>>;
   };
   /** Money to take and to give, kept in `Money.md` in the vault. */
   money: {
@@ -296,6 +345,25 @@ export interface ParohApi {
     /** Ticks an entry settled, or opens it again. */
     toggle(id: string): Promise<Result<MoneyEntry>>;
     remove(id: string): Promise<Result<void>>;
+  };
+  /** What you spent, kept in `Spending.md` in the vault, with an optional monthly budget. */
+  spending: {
+    list(): Promise<Result<SpendingData>>;
+    create(input: SpendInput): Promise<Result<SpendEntry>>;
+    update(id: string, input: SpendInput): Promise<Result<SpendEntry>>;
+    remove(id: string): Promise<Result<void>>;
+    /** Null or 0 clears the budget. */
+    setBudget(amount: number | null): Promise<Result<SpendingData>>;
+  };
+  /** Loans and their payments, kept in `Loans.md` in the vault. */
+  loans: {
+    list(): Promise<Result<Loan[]>>;
+    create(input: LoanInput): Promise<Result<Loan>>;
+    update(id: string, input: LoanInput): Promise<Result<Loan>>;
+    remove(id: string): Promise<Result<void>>;
+    setClosed(id: string, closed: boolean): Promise<Result<Loan>>;
+    addPayment(id: string, input: LoanPaymentInput): Promise<Result<Loan>>;
+    removePayment(id: string, paymentId: string): Promise<Result<Loan>>;
   };
   audio: {
     begin(): Promise<Result<{ id: string }>>;

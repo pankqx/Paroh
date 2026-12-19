@@ -9,8 +9,13 @@ import type { Priority, Recurrence, Task, TaskComment } from './types/Task';
  * Tasks.md uses the checklist style that Obsidian's Tasks plugin also reads:
  *
  *   - [ ] Call the bank ⏫ 🔁 every week ➕ 2026-12-17 📅 2026-12-18 🆔 3f2a…
- *     - notes: Ask about the card fee
- *     - comment 2026-12-17T10:00:00.000Z c1: Called, waiting to hear back
+ *       - [x] Find the account number 🆔 9b1c…
+ *       - [ ] Ask about the card fee 🆔 4d7e…
+ *       - notes: Ask about the card fee
+ *       - comment 2026-12-17T10:00:00.000Z c1: Called, waiting to hear back
+ *
+ * (Sub-lines are indented four spaces.) The indented checklist lines are the task's subtasks; other editors
+ * show them as a nested checklist. A subtask typed by hand without an id gets one when Paroh saves.
  *
  * Habits.md is a list with the details under each habit. A task or habit written by hand, without an id,
  * gets one the next time Paroh saves the file.
@@ -45,6 +50,7 @@ export function serializeTasks(tasks: readonly Task[]): string {
       `🆔 ${t.id}`,
     ].filter(Boolean);
     lines.push(`- [${t.done ? 'x' : ' '}] ${oneLine(t.text)} ${fields.join(' ')}`);
+    for (const s of t.subtasks ?? []) lines.push(`    - [${s.done ? 'x' : ' '}] ${oneLine(s.text)} 🆔 ${s.id}`);
     if (t.notes) lines.push(`    - notes: ${block(t.notes, '      ')}`);
     if (t.carriedOverFrom) lines.push(`    - carried over from: ${t.carriedOverFrom}`);
     if (t.stallReflection) lines.push(`    - why it stalled: ${block(t.stallReflection, '      ')}`);
@@ -54,8 +60,11 @@ export function serializeTasks(tasks: readonly Task[]): string {
 }
 
 const TASK_RE = /^[-*+] \[([ xX])\] (.*)$/;
-const SUB_RE = /^\s{2,}[-*+] (.+)$/;
+const SUB_RE = /^(?: {2,}|\t)[ \t]*[-*+] (.+)$/;
 const MORE_RE = /^\s{4,}(\S.*)$/;
+const CHECK_RE = /^\[([ xX])\] (.*)$/;
+/** Paroh writes a multi-line value's later lines six spaces in, deeper than any sub-line. */
+const CONTINUATION_INDENT = 6;
 
 export function parseTasks(text: string, fallbackDate: string): Task[] {
   const tasks: Task[] = [];
@@ -71,9 +80,16 @@ export function parseTasks(text: string, fallbackDate: string): Task[] {
       continue;
     }
     if (!current) continue;
+    // A deep line under a multi-line value belongs to it, even if it starts with "- ".
+    if (lastKey && line.trim() && indentOf(line) >= CONTINUATION_INDENT) {
+      lastKey.set(line.trim());
+      continue;
+    }
     const sub = SUB_RE.exec(line);
     if (sub) {
-      lastKey = subField(current, sub[1]);
+      const check = CHECK_RE.exec(sub[1]);
+      if (check) addSubtask(current, check[1] !== ' ', check[2]);
+      lastKey = check ? null : subField(current, sub[1]);
       continue;
     }
     const more = MORE_RE.exec(line);
@@ -109,6 +125,24 @@ function taskLine(done: boolean, rest: string, fallbackDate: string, earlier: Ta
   if (rec) task.recurring = rec;
   if (mark) task.priority = MARK_PRIORITY[mark];
   return task;
+}
+
+function addSubtask(task: Task, done: boolean, rest: string): void {
+  const m = /^(.*?)\s*🆔\s*([\w-]+)\s*$/u.exec(rest);
+  const text = (m ? m[1] : rest).trim();
+  if (!text) return;
+  const list = (task.subtasks ??= []);
+  const base = m?.[2] ?? `md-${hash(`${task.id}:${list.length}:${text}`)}`;
+  // Two lines with the same id (a copied line) would tick together, so the later one gets its own.
+  let id = base;
+  for (let n = 2; list.some((s) => s.id === id); n++) id = `${base}-${n}`;
+  list.push({ id, text, done });
+}
+
+/** Leading spaces, with a tab counted as four. */
+function indentOf(line: string): number {
+  const lead = /^[ \t]*/.exec(line)![0];
+  return lead.replace(/\t/g, '    ').length;
 }
 
 function subField(task: Task, line: string): { set: (more: string) => void } | null {
@@ -215,9 +249,13 @@ function body(text: string): string {
 
 /** A stable id for a task typed by hand: the same text in the same place gets the same id until Paroh saves one. */
 function handId(text: string, earlier: Task[]): string {
+  return `md-${hash(`${earlier.length}:${text}`)}`;
+}
+
+function hash(s: string): string {
   let h = 0;
-  for (const ch of `${earlier.length}:${text}`) h = (Math.imul(h, 31) + ch.codePointAt(0)!) | 0;
-  return `md-${(h >>> 0).toString(36)}`;
+  for (const ch of s) h = (Math.imul(h, 31) + ch.codePointAt(0)!) | 0;
+  return (h >>> 0).toString(36);
 }
 
 function slug(name: string, earlier: Habit[]): string {

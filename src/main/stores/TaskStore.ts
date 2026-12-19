@@ -1,11 +1,12 @@
 import type { VaultFs } from '../../shared/fs/VaultFs';
-import type { TaskInput } from '../../shared/ipc-contract';
+import type { SubtaskChange, TaskInput } from '../../shared/ipc-contract';
 import { toEntryDate } from '../../shared/localDate';
 import { nextOccurrence } from '../../shared/recurrence';
 import { isEntryDate } from '../../shared/types/Entry';
 import { err, ok, type Result } from '../../shared/types/Result';
 import type { NudgeAction, Priority, Task } from '../../shared/types/Task';
 import { parseTasks, serializeTasks } from '../../shared/listMarkdown';
+import { applySubtaskChange, subtaskText } from '../../shared/subtasks';
 import { readList, writeList } from '../vault/listFile';
 
 /** Tasks span days and recur, so they get their own file: `Tasks.md` in the vault, a checklist any editor can read. */
@@ -65,7 +66,19 @@ export class TaskStore {
         const from = task.dueDate && task.dueDate > this.today() ? task.dueDate : this.today();
         const due = nextOccurrence(task.recurring, from);
         const exists = tasks.some((t) => !t.done && t.text === task.text && t.recurring === task.recurring && t.dueDate === due);
-        if (!exists) tasks.push({ id: crypto.randomUUID(), text: task.text, createdDate: this.today(), dueDate: due, done: false, recurring: task.recurring, ...(task.notes ? { notes: task.notes } : {}), ...(task.priority ? { priority: task.priority } : {}) });
+        if (!exists)
+          tasks.push({
+            id: crypto.randomUUID(),
+            text: task.text,
+            createdDate: this.today(),
+            dueDate: due,
+            done: false,
+            recurring: task.recurring,
+            ...(task.notes ? { notes: task.notes } : {}),
+            ...(task.priority ? { priority: task.priority } : {}),
+            // The next one gets the same steps, all unticked.
+            ...(task.subtasks?.length ? { subtasks: task.subtasks.map((s) => ({ id: crypto.randomUUID(), text: s.text, done: false })) } : {}),
+          });
       }
       return task;
     });
@@ -104,6 +117,19 @@ export class TaskStore {
       const task = find(tasks, id);
       task.comments = (task.comments ?? []).filter((c) => c.id !== commentId);
       if (!task.comments.length) delete task.comments;
+      return task;
+    });
+  }
+
+  /** Subtasks are small steps; ticking the last one leaves the task open, so the screen can ask first. */
+  subtask(id: string, change: SubtaskChange): Promise<Result<Task>> {
+    const problem = validateSubtask(change);
+    if (problem) return Promise.resolve(err(problem));
+    return this.write((tasks) => {
+      const task = find(tasks, id);
+      const list = applySubtaskChange(task.subtasks ?? [], change, () => crypto.randomUUID());
+      if (list.length) task.subtasks = list;
+      else delete task.subtasks;
       return task;
     });
   }
@@ -152,6 +178,18 @@ function validate(input: TaskInput): string | null {
 }
 
 const PRIORITIES: Priority[] = ['low', 'medium', 'high'];
+
+const SUBTASK_KINDS: SubtaskChange['kind'][] = ['add', 'toggle', 'rename', 'remove', 'move', 'restore'];
+
+function validateSubtask(change: SubtaskChange): string | null {
+  if (!change || !SUBTASK_KINDS.includes(change.kind)) return 'That change to a subtask is not one Paroh knows';
+  const text = change.kind === 'add' || change.kind === 'rename' ? change.text : change.kind === 'restore' ? change.subtask?.text : null;
+  if (text === null) return null;
+  if (typeof text !== 'string' || !subtaskText(text)) return 'Write what the subtask is';
+  if (subtaskText(text).length > 300) return 'Keep a subtask under 300 characters';
+  if (change.kind === 'restore' && !/^[\w-]+$/.test(change.subtask.id ?? '')) return 'That subtask can’t be put back';
+  return null;
+}
 
 function optional(input: TaskInput): Partial<Task> {
   return {

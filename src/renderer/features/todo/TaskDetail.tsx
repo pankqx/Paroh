@@ -1,9 +1,11 @@
-import { CalendarClock, Flag, MessageCircle, Repeat, Send, Trash2, X } from 'lucide-react';
+import { CalendarClock, Flag, ListChecks, MessageCircle, Repeat, Send, Trash2, X } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
-import type { TaskInput } from '../../../shared/ipc-contract';
+import type { SubtaskChange, TaskInput } from '../../../shared/ipc-contract';
 import type { Priority, Recurrence, Task } from '../../../shared/types/Task';
 import { formatLongDate } from '../../domain/dates';
+import { stepProgress } from '../../domain/tasks';
+import { SubtaskList } from './Subtasks';
 import { PRIORITY_LABEL } from './TaskCard';
 
 interface Props {
@@ -13,20 +15,24 @@ interface Props {
   onUpdate: (input: TaskInput) => Promise<boolean>;
   onComment: (text: string) => Promise<boolean>;
   onUncomment: (commentId: string) => void;
+  onSubtask: (change: SubtaskChange) => Promise<boolean>;
+  /** Marks the task done (or open again). */
+  onToggleDone: () => void;
   onRemove: () => void;
 }
 
 const PRIORITIES: (Priority | undefined)[] = [undefined, 'low', 'medium', 'high'];
 
 /**
- * Everything about one task: what it is, a small explanation, its deadline, how it repeats, how much it
- * matters, and a running thread of comments. Text saves when you leave the field; choices save at once.
+ * Everything about one task: what it is, a small explanation, its subtasks, its deadline, how it repeats,
+ * how much it matters, and a running thread of comments. Text saves when you leave the field; choices save at once.
  */
-export function TaskDetail({ task, today, onClose, onUpdate, onComment, onUncomment, onRemove }: Props) {
+export function TaskDetail({ task, today, onClose, onUpdate, onComment, onUncomment, onSubtask, onToggleDone, onRemove }: Props) {
   const [text, setText] = useState(task.text);
   const [notes, setNotes] = useState(task.notes ?? '');
   const [comment, setComment] = useState('');
   const titleRef = useRef<HTMLTextAreaElement>(null);
+  const progress = stepProgress(task);
 
   useEffect(() => {
     titleRef.current?.focus();
@@ -85,6 +91,13 @@ export function TaskDetail({ task, today, onClose, onUpdate, onComment, onUncomm
           onBlur={() => notes !== (task.notes ?? '') && void save({ notes })}
         />
       </label>
+
+      <section className="task-subtasks" aria-labelledby="task-subtasks-title">
+        <h3 className="task-comments-title" id="task-subtasks-title">
+          <ListChecks size={15} aria-hidden="true" /> Subtasks <span className="muted">{progress ? `${progress.done}/${progress.total}` : ''}</span>
+        </h3>
+        <SubtaskList task={task} onChange={onSubtask} onCompleteTask={onToggleDone} />
+      </section>
 
       <div className="task-detail-grid">
         <label className="field">

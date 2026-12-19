@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Task } from '../../../src/shared/types/Task';
-import { byPriority, deadline, todayProgress } from '../../../src/renderer/domain/tasks';
+import { byPriority, deadline, stepProgress, todayProgress } from '../../../src/renderer/domain/tasks';
 
 const today = '2026-10-03'; // a Saturday
 const task = (t: Partial<Task>): Task => ({ id: Math.random().toString(), text: 't', createdDate: '2026-10-01', done: false, ...t });
@@ -33,5 +33,18 @@ describe('byPriority', () => {
   it('puts high first and low last, with unmarked tasks between', () => {
     const list = [task({ text: 'low', priority: 'low' }), task({ text: 'none' }), task({ text: 'high', priority: 'high' })];
     expect(list.sort(byPriority).map((t) => t.text)).toEqual(['high', 'none', 'low']);
+  });
+});
+
+describe('stepProgress', () => {
+  const base: Task = { id: 't', text: 'Trip', createdDate: '2026-12-01', done: false };
+  it('counts ticked steps, and is empty without steps', () => {
+    expect(stepProgress(base)).toBeNull();
+    expect(stepProgress({ ...base, subtasks: [] })).toBeNull();
+    const subtasks = [
+      { id: 'a', text: 'Pack', done: true },
+      { id: 'b', text: 'Tickets', done: false },
+    ];
+    expect(stepProgress({ ...base, subtasks })).toEqual({ done: 1, total: 2 });
   });
 });

@@ -1,3 +1,4 @@
+import { askConfirm } from '../../app/confirmQueue';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { EntrySummary } from '../../../shared/types/Entry';
 import { areaLabel, STORY_STATUSES, type LifeStory, type LifeStoryInput } from '../../../shared/types/LifeStory';
@@ -55,7 +56,8 @@ export function LifeStoryEditor({ story, initialArea, areas, entries, today, onS
   }
 
   async function remove() {
-    if (!onDelete || !window.confirm(`Delete “${story?.title}”? The file is removed from your vault. To keep it but set it down, choose “Let go” instead.`)) return;
+    if (!onDelete) return;
+    if (!(await askConfirm({ title: `Delete “${story?.title}”?`, message: 'The file is removed from your vault. To keep it but set it down, choose “Let go” instead.', confirmLabel: 'Delete', danger: true }))) return;
     const result = await onDelete();
     if (!result.ok) return setError(result.error);
     onClose();

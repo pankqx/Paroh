@@ -10,6 +10,8 @@ import type { NoteStore } from './NoteStore';
 import type { PageStore } from './PageStore';
 import type { TaskStore } from './TaskStore';
 import type { MoneyStore } from './MoneyStore';
+import type { SpendingStore } from './SpendingStore';
+import type { LoanStore } from './LoanStore';
 
 const RECORD = '.paroh/demo.json';
 export const DEMO_FOLDER = 'Paroh demo';
@@ -24,6 +26,8 @@ interface DemoRecord {
   habits: string[];
   boards: string[];
   money: string[];
+  spending: string[];
+  loans: string[];
 }
 
 export interface DemoStores {
@@ -35,9 +39,11 @@ export interface DemoStores {
   boards: BoardStore;
   /** Optional so older callers (and tests) without a money tracker still work. */
   money?: MoneyStore;
+  spending?: SpendingStore;
+  loans?: LoanStore;
 }
 
-const empty = (): DemoRecord => ({ schema_version: 1, on: false, pages: [], notes: [], tasks: [], habits: [], boards: [], money: [] });
+const empty = (): DemoRecord => ({ schema_version: 1, on: false, pages: [], notes: [], tasks: [], habits: [], boards: [], money: [], spending: [], loans: [] });
 
 /**
  * A small demo that uses every part of Paroh: a page with a sub-page template, a note in a folder,
@@ -142,6 +148,35 @@ export class DemoStore {
         record.money.push(need(await this.s.money.create(input)).id);
       }
     }
+
+    if (this.s.spending) {
+      const yesterday = isoDate(new Date(day.getFullYear(), day.getMonth(), day.getDate() - 1));
+      for (const input of [
+        { date: isoDate(day), amount: 180, category: 'Food', note: 'Lunch and coffee', paidWith: 'UPI' as const },
+        { date: yesterday, amount: 60, category: 'Travel', note: 'Bus to college', paidWith: 'Cash' as const },
+        { date: yesterday, amount: 199, category: 'Subscriptions', note: 'Music app' },
+      ]) {
+        record.spending.push(need(await this.s.spending.create(input)).id);
+      }
+    }
+
+    if (this.s.loans) {
+      const firstEmi = isoDate(new Date(day.getFullYear(), day.getMonth() + 1, 5));
+      const loan = need(
+        await this.s.loans.create({
+          name: 'Laptop loan (demo)',
+          lender: 'Your bank',
+          principal: 60000,
+          charges: [{ label: 'Processing fee', amount: 1200 }],
+          rate: 14,
+          interestType: 'reducing',
+          months: 12,
+          startDate: isoDate(day),
+          firstEmiDate: firstEmi,
+        }),
+      );
+      record.loans.push(loan.id);
+    }
   }
 
   /** Takes the demo away. Returns how many demo notes were kept because you had edited them. */
@@ -162,13 +197,15 @@ export class DemoStore {
     for (const id of record.habits) await habits.setArchived(id, true);
     for (const id of record.boards) await boards.remove(id);
     for (const id of record.money) await this.s.money?.remove(id);
+    for (const id of record.spending) await this.s.spending?.remove(id);
+    for (const id of record.loans) await this.s.loans?.remove(id);
     return kept;
   }
 
   private async read(): Promise<DemoRecord> {
     const r = await readJsonFile<Partial<DemoRecord>>(this.s.fs, RECORD, {});
     const list = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
-    return { schema_version: 1, on: r.on === true, pages: list(r.pages), notes: list(r.notes), tasks: list(r.tasks), habits: list(r.habits), boards: list(r.boards), money: list(r.money) };
+    return { schema_version: 1, on: r.on === true, pages: list(r.pages), notes: list(r.notes), tasks: list(r.tasks), habits: list(r.habits), boards: list(r.boards), money: list(r.money), spending: list(r.spending), loans: list(r.loans) };
   }
 
   private write(record: DemoRecord): Promise<void> {

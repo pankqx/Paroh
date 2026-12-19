@@ -1,6 +1,24 @@
 # Changelog
 
-## Unreleased
+## 0.1.1
+
+- **Fixed: deleting in Money closed the app.** Every "Are you sure?" question
+  is now drawn inside Paroh instead of a native box, which could take the whole
+  app down in the snap. A screen that fails now shows a calm card with Reload,
+  and a crashed window reloads itself.
+- **Window buttons.** Paroh draws its own close, minimise and maximise lights
+  (red, yellow, green) on Ubuntu and Windows. Drag the window by the top bar or
+  the sidebar's head.
+- **Money** has three tabs: **Spending** (what you spent, on what, by month and
+  category, with an optional monthly budget), **Owed** (take and give, as
+  before) and **Loans** (borrowed, charges, money received, interest flat or
+  reducing, EMI, schedule, payments, balance and next due date). Kept in
+  `Spending.md` and `Loans.md`.
+- **Subtasks** inside a task, with a 2/5 count on the card.
+- **Home** has floating sticky notes (Settings → Home can turn them off).
+- **Settings → About** has a Made by card with links.
+
+## 0.1.0
 
 - **One Notes place.** Notes and pages share one row of tabs and one **New**
   button (note, page or folder). Every row in the list has a **…** menu (and

@@ -9,6 +9,13 @@ export interface TaskComment {
   at: string;
 }
 
+/** One small step inside a task. Saved as an indented checklist line under the task in `Tasks.md`. */
+export interface Subtask {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
 /** Stored as a checklist in `<vault>/Tasks.md` (older versions used `.paroh/tasks.json`). No `dueDate` means Someday. */
 export interface Task {
   id: string;
@@ -24,6 +31,8 @@ export interface Task {
   notes?: string;
   priority?: Priority;
   comments?: TaskComment[];
+  /** Small steps, in order. Ticking them all leaves the task itself open until you mark it done. */
+  subtasks?: Subtask[];
 }
 
 export type NudgeAction = 'done' | 'moveToday' | 'reflect';

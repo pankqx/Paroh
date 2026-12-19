@@ -7,6 +7,7 @@ import { groupTasks } from '../../domain/tasks';
 import { useTasks } from '../../hooks/useTasks';
 import { accentOf, monthAt, monthCells } from '../planner/calendarDays';
 import { usePlanner } from '../planner/usePlanner';
+import { SubtaskCount } from '../todo/Subtasks';
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
@@ -120,10 +121,14 @@ function TodayBody() {
         <h2 className="tp-title">Tasks</h2>
         <ul className="check-list">
           {dayTasks.map((t) => (
-            <CheckRow key={t.id} checked={false} label={t.text} onToggle={() => void tasks.toggle(t.id)} />
+            <CheckRow key={t.id} checked={false} label={t.text} onToggle={() => void tasks.toggle(t.id)}>
+              <SubtaskCount task={t} className="tp-steps" />
+            </CheckRow>
           ))}
           {doneToday.map((t) => (
-            <CheckRow key={t.id} checked label={t.text} onToggle={() => void tasks.toggle(t.id)} />
+            <CheckRow key={t.id} checked label={t.text} onToggle={() => void tasks.toggle(t.id)}>
+              <SubtaskCount task={t} className="tp-steps" />
+            </CheckRow>
           ))}
         </ul>
         {dayTasks.length + doneToday.length === 0 && <p className="tp-empty">No tasks for this day.</p>}

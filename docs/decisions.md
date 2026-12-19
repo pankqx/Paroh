@@ -202,7 +202,7 @@ What was decided. Why. What alternative(s) were considered and rejected, briefly
 
 ## Tasks and habits in Markdown (December 2026)
 
-- **Tasks live in `Tasks.md` and habit definitions in `Habits.md`, at the top of the vault**, so they can be read and edited in any Markdown editor. Tasks use the checklist style that Obsidian's Tasks plugin reads (`- [ ] Text ⏫ 🔁 every week ➕ created 📅 due ✅ done 🆔 id`), with notes, comments and the stall reflection as indented sub-items. A task or habit typed by hand without an id gets one the next time Paroh saves the list.
+- **Tasks live in `Tasks.md` and habit definitions in `Habits.md`, at the top of the vault**, so they can be read and edited in any Markdown editor. Tasks use the checklist style that Obsidian's Tasks plugin reads (`- [ ] Text ⏫ 🔁 every week ➕ created 📅 due ✅ done 🆔 id`), with subtasks (indented `- [ ]` lines, each with its own 🆔), notes, comments and the stall reflection as indented sub-items. Ticking every subtask does not complete the task; the screen asks first. A task or habit typed by hand without an id gets one the next time Paroh saves the list.
 - **The old `.paroh/tasks.json` and `.paroh/habits.json` are read once**, written out as Markdown and renamed to `*.json.migrated`, so nothing is lost and they are never read twice. A JSON file that cannot be read still stops Paroh from writing, as before.
 - Habit completions stay in each day's entry frontmatter (`habits_snapshot`), unchanged.
 

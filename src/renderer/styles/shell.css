@@ -442,3 +442,60 @@ html, body, .app-main { overscroll-behavior: none; }
   transition: opacity var(--dur-fast), color var(--dur-fast);
 }
 .focus-exit:hover, .focus-exit:focus-visible { opacity: 1; color: var(--text); }
+
+/* Window buttons ------------------------------------------------------------
+ * Paroh draws its own close / minimise / maximise lights on Linux and Windows (main/windowFrame.ts), because
+ * Ubuntu often showed the window with no title bar. The top bar and the sidebar's head are where the window
+ * is dragged; double-click there to maximise. */
+.win-controls { display: flex; align-items: center; gap: 8px; padding: 4px 2px; flex-shrink: 0; -webkit-app-region: no-drag; }
+.win-light { position: relative; display: grid; place-items: center; width: 13px; height: 13px; padding: 0; border: 0; border-radius: 50%; box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 22%), 0 1px 1.5px rgb(0 0 0 / 12%); transition: filter var(--dur-fast), transform var(--dur-fast) var(--ease-spring); }
+.win-light::after { content: ''; position: absolute; inset: 1px 2px auto; height: 45%; border-radius: 50% 50% 40% 40%; background: linear-gradient(rgb(255 255 255 / 55%), rgb(255 255 255 / 0%)); pointer-events: none; }
+.win-light.close { background: radial-gradient(circle at 50% 70%, #ff7b72, #ff5f57 60%, #e0443e); }
+.win-light.min { background: radial-gradient(circle at 50% 70%, #ffd25e, #febc2e 60%, #dea123); }
+.win-light.max { background: radial-gradient(circle at 50% 70%, #5ee07a, #28c840 60%, #1aab29); }
+.win-light svg { width: 8px; height: 8px; opacity: 0; transition: opacity var(--dur-fast); fill: none; stroke: rgb(0 0 0 / 58%); stroke-width: 1.3; stroke-linecap: round; }
+.win-light svg .fill { fill: rgb(0 0 0 / 55%); stroke: none; }
+.win-controls:hover .win-light svg, .win-light:focus-visible svg { opacity: 1; }
+.win-light:hover { filter: brightness(1.06) saturate(1.1); }
+.win-light:active { filter: brightness(0.86); transform: scale(0.94); }
+.win-light:focus-visible { outline: 2px solid var(--accent-ring, var(--accent)); outline-offset: 2px; }
+/* An unfocused window greys its lights, as on a Mac; hovering still shows the colours. */
+.win-controls.blurred:not(:hover) .win-light { background: var(--surface-3); box-shadow: inset 0 0 0 0.5px var(--border-strong); }
+@media (prefers-reduced-motion: reduce) { .win-light { transition: none; } }
+
+/* Where the lights sit: in the sidebar's head while the sidebar is shown, otherwise at the start of the top bar. */
+.side-head .win-controls { display: none; }
+.app.nav-sidebar:not(.nav-hidden) .side-head .win-controls { display: flex; }
+.app.nav-sidebar:not(.nav-hidden) .topbar .win-controls { display: none; }
+.side-head:has(.win-controls) { flex-wrap: wrap; }
+.side-head .win-controls { order: -1; width: 100%; padding: 0 2px 6px; }
+.side.slim .side-head .win-controls { justify-content: center; gap: 6px; }
+.side.slim .side-head .win-light { width: 12px; height: 12px; }
+@media (max-width: 899px) {
+  .app.nav-sidebar:not(.nav-hidden) .side-head .win-controls { display: none; }
+  .app.nav-sidebar:not(.nav-hidden) .topbar .win-controls { display: flex; }
+}
+/* Focus mode hides the frame, so a quiet copy waits in the corner and shows on hover. */
+.focus-win { position: fixed; top: 0; left: 0; z-index: 60; display: none; padding: 12px 16px; opacity: 0.18; transition: opacity var(--dur); }
+.focus-win:hover, .focus-win:focus-within { opacity: 1; }
+.app.focus-mode .focus-win { display: block; }
+
+/* Dragging the window by its frame. Everything you can press inside it stays pressable. */
+.own-frame .topbar, .own-frame .side-head, .own-frame .focus-drag { -webkit-app-region: drag; }
+.own-frame .topbar :is(button, a, input, select, textarea, [role='button'], [tabindex], .layout-toggles, .search-box),
+.own-frame .side-head :is(button, a) { -webkit-app-region: no-drag; }
+/* Anything that floats over the frame stays pressable too. Chromium works out where the window is dragged from the
+ * frame alone, ignoring what is drawn on top, so without this the Ask panel's buttons, the narrow-screen menu
+ * drawer or a dialog over the top bar would move the window instead of taking the click. */
+.own-frame :is(.side, .ask-panel, .room-settings, .update-ready, .focus-exit, .focus-win, [class*='scrim'], [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [aria-modal='true']),
+.confirm-scrim, .error-card { -webkit-app-region: no-drag; }
+/* …while the sidebar's own head, which sits inside .side, is still where the window is dragged. */
+.own-frame .side .side-head { -webkit-app-region: drag; }
+.own-frame .side .side-head :is(button, a) { -webkit-app-region: no-drag; }
+.focus-drag { display: none; position: fixed; top: 0; left: 120px; right: 140px; height: 28px; z-index: 55; }
+.own-frame.focus-mode .focus-drag { display: block; }
+/* macOS: room for the system's own lights, which sit inside the window's top-left corner. */
+.mac-inset .side { padding-top: 44px; }
+.mac-inset .side, .mac-inset .topbar { -webkit-app-region: drag; }
+.mac-inset .side :is(button, a, input), .mac-inset .topbar :is(button, a, input, .layout-toggles) { -webkit-app-region: no-drag; }
+.mac-inset.nav-dock .topbar, .mac-inset.nav-hidden .topbar { padding-left: 88px; }

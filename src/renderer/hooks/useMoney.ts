@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { MoneyInput } from '../../shared/ipc-contract';
 import type { MoneyEntry } from '../../shared/types/Money';
 import type { Result } from '../../shared/types/Result';
+import { settle } from './settle';
 
 export function useMoney() {
   const [entries, setEntries] = useState<MoneyEntry[]>([]);
@@ -17,9 +18,9 @@ export function useMoney() {
 
   const run = useCallback(
     async (action: () => Promise<Result<unknown>>) => {
-      const result = await action();
+      const result = await settle(action);
       setError(result.ok ? null : result.error);
-      await load();
+      await load().catch(() => undefined);
       return result.ok;
     },
     [load],

@@ -35,6 +35,7 @@ import { RoomSettings } from './RoomSettings';
 import { OPEN_ROOM_SETTINGS, type OpenRoomSettingsDetail } from './roomSettings';
 import { Splash } from './Splash';
 import { TopBar } from './TopBar';
+import { UpdateReadyCard } from './UpdateReadyCard';
 import { LayoutToggles } from './LayoutToggles';
 import { panelShortcut, screenOf, setFocusMode, toggleFocusMode, toggleNav, togglePanel, PANELS, useFocusMode, useNavHidden } from './panels';
 
@@ -299,6 +300,8 @@ export function App() {
                   Leave focus
                 </button>
               )}
+              {/* A downloaded update: restart now or later. Kept out of focus mode so writing is never interrupted. */}
+              {!focusMode && <UpdateReadyCard />}
               {paletteOpen && <PaletteWithRecorder today={today} onClose={() => setPaletteOpen(false)} onNavigate={navigate} onSearch={(query) => navigate({ name: 'entries', query })} />}
               {/* Keyed by how it was opened, so asking again from Ctrl K starts a fresh panel. */}
               {ask && <AskPanel key={ask.key} start={ask.start} onClose={() => setAsk(null)} onNavigate={navigate} />}

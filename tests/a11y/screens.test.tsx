@@ -57,6 +57,7 @@ import Text from '@tiptap/extension-text';
 import { AskPanel } from '../../src/renderer/features/ask/AskPanel';
 import { UpdatePill } from '../../src/renderer/app/UpdatePill';
 import { UpdatesPanel } from '../../src/renderer/features/settings/UpdatesPanel';
+import { UpdateReadyCard } from '../../src/renderer/app/UpdateReadyCard';
 import { LibraryPage } from '../../src/renderer/features/library/LibraryPage';
 import { ReadAloudCard, readVoiceSettings } from '../../src/renderer/features/notepad/SideCards';
 import { CodeHelpBar } from '../../src/renderer/features/pages/CodeHelpBar';
@@ -80,7 +81,7 @@ const tasks: Task[] = [
   { id: 't2', text: 'Finish chapter 3', createdDate: '2026-10-02', dueDate: '2026-10-02', done: false, recurring: 'daily' },
 ];
 let aiFeatures: Record<string, boolean> = {};
-let updateStatus: UpdateStatus = { phase: 'off', current: '0.1.0', installer: 'deb' };
+let updateStatus: UpdateStatus = { phase: 'off', current: '0.1.0', installer: 'deb', auto: true };
 const sampleNote: Note = {
   schema_version: 1,
   id: '2026-12-09-214100-abcd',
@@ -249,6 +250,7 @@ window.paroh = {
   updates: {
     status: async () => updateStatus,
     setEnabled: async () => updateStatus,
+    setAuto: async () => updateStatus,
     check: async () => updateStatus,
     download: async () => updateStatus,
     install: async () => updateStatus,
@@ -670,7 +672,7 @@ describe('accessibility (axe-core)', () => {
 
   it('updates have no violations in any state, and the top-bar chip only shows when a version waits', async () => {
     const noop = () => {};
-    const base = { current: '0.1.0', installer: 'deb' as const };
+    const base = { current: '0.1.0', installer: 'deb' as const, auto: true };
     const states: UpdateStatus[] = [
       { ...base, phase: 'off' },
       { ...base, phase: 'unsupported', reason: 'This copy comes from the Snap Store, which keeps Paroh up to date for you.', installer: null },
@@ -689,6 +691,9 @@ describe('accessibility (axe-core)', () => {
       }
       updateStatus = { ...base, phase: 'ready', version: '0.2.0' };
       expect(await violations(<UpdatePill onOpen={noop} />, 'div', undefined, '.update-pill')).toEqual([]);
+      expect(await violations(<UpdateReadyCard />, 'div', undefined, '.update-ready')).toEqual([]);
+      updateStatus = { ...base, phase: 'ready', version: '0.2.0', installer: 'windows', auto: false };
+      expect(await violations(<UpdateReadyCard />, 'div', undefined, '.update-ready')).toEqual([]);
     } finally {
       updateStatus = { ...base, phase: 'off' };
     }

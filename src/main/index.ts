@@ -296,6 +296,10 @@ app.whenReady().then(async () => {
     setEnabled: async (on) => {
       await updateSettings({ checkForUpdates: on });
     },
+    isAuto: async () => (await readSettings()).autoUpdate !== false,
+    setAuto: async (on) => {
+      await updateSettings({ autoUpdate: on });
+    },
     onChange: (status) => {
       for (const win of BrowserWindow.getAllWindows()) win.webContents.send(IPC.updatesChanged, status);
     },

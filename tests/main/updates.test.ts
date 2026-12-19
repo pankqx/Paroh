@@ -32,11 +32,12 @@ class FakeUpdater extends EventEmitter implements Updater {
   }
 }
 
-function setup(env: UpdateEnvironment = deb, enabled = false) {
+function setup(env: UpdateEnvironment = deb, enabled = false, autoOn = false) {
   const fake = new FakeUpdater();
   const seen: UpdateStatus[] = [];
   const timers: { fn: () => void; ms: number; cleared: boolean }[] = [];
   let on = enabled;
+  let auto = autoOn;
   const loadUpdater = vi.fn(async () => fake);
   const service = new UpdateService({
     current: '0.1.0',
@@ -45,6 +46,10 @@ function setup(env: UpdateEnvironment = deb, enabled = false) {
     isEnabled: async () => on,
     setEnabled: async (v) => {
       on = v;
+    },
+    isAuto: async () => auto,
+    setAuto: async (v) => {
+      auto = v;
     },
     onChange: (s) => seen.push(s),
     now: () => new Date('2026-12-14T10:00:00Z'),
@@ -57,7 +62,7 @@ function setup(env: UpdateEnvironment = deb, enabled = false) {
       (t as { cleared: boolean }).cleared = true;
     },
   });
-  return { fake, seen, timers, service, loadUpdater, isOn: () => on };
+  return { fake, seen, timers, service, loadUpdater, isOn: () => on, isAuto: () => auto };
 }
 
 describe('in-app updates', () => {
@@ -114,6 +119,42 @@ describe('in-app updates', () => {
     expect(fake.checks).toBe(1);
     service.install();
     expect(fake.installs).toEqual([[false, true]]);
+  });
+
+  it('updates by itself: downloads as soon as a version is found, and installs on close where no password is needed', async () => {
+    const appImage: UpdateEnvironment = { ...deb, packageType: null, env: { APPIMAGE: '/home/me/Paroh.AppImage' } };
+    const { service, fake } = setup(appImage, true, true);
+    await service.start();
+    expect(service.status().auto).toBe(true);
+    await service.check();
+    await vi.waitFor(() => expect(service.status()).toMatchObject({ phase: 'ready', version: '0.2.0', installer: 'appimage' }));
+    expect(fake.downloads).toBe(1);
+    expect(fake.autoInstallOnAppQuit).toBe(true);
+    // Switching it off keeps the downloaded version but stops the install on close.
+    await service.setAuto(false);
+    expect(fake.autoInstallOnAppQuit).toBe(false);
+    expect(service.status()).toMatchObject({ phase: 'ready', auto: false });
+  });
+
+  it('never installs the .deb on close, because Ubuntu would ask for the password after the window has gone', async () => {
+    const { service, fake } = setup(deb, true, true);
+    await service.start();
+    await service.check();
+    await vi.waitFor(() => expect(service.status().phase).toBe('ready'));
+    expect(fake.autoInstallOnAppQuit).toBe(false);
+    expect(fake.installs).toEqual([]);
+  });
+
+  it('switching "update by itself" on starts the download of a version already found', async () => {
+    const { service, fake, isAuto } = setup(deb, true, false);
+    await service.start();
+    await service.check();
+    expect(service.status().phase).toBe('available');
+    expect(fake.downloads).toBe(0);
+    await service.setAuto(true);
+    expect(isAuto()).toBe(true);
+    await vi.waitFor(() => expect(service.status().phase).toBe('ready'));
+    expect(fake.downloads).toBe(1);
   });
 
   it('reports "up to date" and errors in plain words', async () => {

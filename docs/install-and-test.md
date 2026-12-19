@@ -84,6 +84,8 @@ Remove a test copy with `sudo snap remove paroh` or `sudo apt remove paroh`; `~/
 - [ ] Pages: `/` menu, `[[links]]`, database board, maths, image crop.
 - [ ] Calendar on white paper in every theme; the year rail jumps months and years.
 - [ ] Tasks and habits save to `Tasks.md` and `Habits.md`.
+- [ ] Money: add a take and a give entry, tick one settled, edit, delete; the totals and `Money.md` follow. Switch the currency sign.
+- [ ] Home: Daily English shows two words with examples; Next, Read aloud and the last two weeks work; Settings → Home hides it.
 - [ ] Audio logs: record, play, delete, Undo.
 - [ ] Look back: Month and Life stories.
 - [ ] Settings → Labs shows and hides Boards, Planner and Library.

@@ -484,6 +484,14 @@ html, body, .app-main { overscroll-behavior: none; }
 .own-frame .topbar, .own-frame .side-head, .own-frame .focus-drag { -webkit-app-region: drag; }
 .own-frame .topbar :is(button, a, input, select, textarea, [role='button'], [tabindex], .layout-toggles, .search-box),
 .own-frame .side-head :is(button, a) { -webkit-app-region: no-drag; }
+/* Anything that floats over the frame stays pressable too. Chromium works out where the window is dragged from the
+ * frame alone, ignoring what is drawn on top, so without this the Ask panel's buttons, the narrow-screen menu
+ * drawer or a dialog over the top bar would move the window instead of taking the click. */
+.own-frame :is(.side, .ask-panel, .room-settings, .update-ready, .focus-exit, .focus-win, [class*='scrim'], [role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], [aria-modal='true']),
+.confirm-scrim, .error-card { -webkit-app-region: no-drag; }
+/* …while the sidebar's own head, which sits inside .side, is still where the window is dragged. */
+.own-frame .side .side-head { -webkit-app-region: drag; }
+.own-frame .side .side-head :is(button, a) { -webkit-app-region: no-drag; }
 .focus-drag { display: none; position: fixed; top: 0; left: 120px; right: 140px; height: 28px; z-index: 55; }
 .own-frame.focus-mode .focus-drag { display: block; }
 /* macOS: room for the system's own lights, which sit inside the window's top-left corner. */

@@ -1,7 +1,7 @@
 import { Archive, ArchiveRestore, Camera, ChevronLeft, Copy, Folder, ImagePlus, ListOrdered, Mic, PanelRight, Pin, PinOff, Plus, Trash2, Volume2, X } from 'lucide-react';
 import { CameraDialog } from '../../components/CameraDialog';
 import { PHOTO_OR_VIDEO, pickFiles, uploadMedia } from '../editor/mediaUpload';
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { cleanTags, cloneBlocks, keepMedia, newBlock, plainText, wordCount } from '../../../shared/noteBlocks';
 import { NOTE_TONES, NOTE_TOOLS, toolInput, type NoteTone, type NoteToolId } from '../../../shared/noteTools';
 import type { Block, BlockType, Note, NoteVersion } from '../../../shared/types/Note';
@@ -13,9 +13,15 @@ import { BlockEditorView } from './BlockEditorView';
 import type { BlockEditor } from './blockEditor';
 import { openRoomSettings } from '../../app/roomSettings';
 import { DictationBar } from './DictationBar';
-import { agoShort, noteMeta } from './format';
+import { agoShort, noteLabel, noteMeta } from './format';
 import { LiveDictation, openMicrophone, type DictationState } from './liveDictation';
-import { NoteListPane } from './NoteListPane';
+import { NoteExplorer } from './NoteExplorer';
+import { NoteBoard } from './NoteBoard';
+import { EditorBar, type NoteTab } from './EditorBar';
+import { SourceEditor } from './SourceEditor';
+import { NotePreview } from './NotePreview';
+import { marginCss, setLineNumbers, useEditorMode, useLineNumbers, useMarginColor, useMarginLine, useWidePage } from './notePrefs';
+import { blocksToMarkdown, markdownToBlocks } from '../../../shared/noteMarkdown';
 import pcmTapUrl from './pcm.worklet.ts?worker&url';
 import { speak } from './readAloud';
 import { speakNeural } from '../voice/neuralVoice';
@@ -52,7 +58,8 @@ interface Snapshot {
 }
 
 const LANG_KEY = 'paroh.dictation.lang';
-const LINES_KEY = 'paroh.notepad.lineNumbers';
+const TABS_KEY = 'paroh.notes.tabs';
+const MAX_TABS = 8;
 const FOLDER_KEY = 'paroh.notepad.folder';
 const SAVE_DELAY_MS = 700;
 
@@ -279,9 +286,10 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
 
   // ---------- notes ----------
 
-  const newNote = useCallback(async () => {
+  const newNote = useCallback(async (into?: string) => {
     await persist();
-    const r = await window.paroh.notes.create(folder ? { folder } : undefined);
+    const where = into ?? folder;
+    const r = await window.paroh.notes.create(where ? { folder: where } : undefined);
     if (!r.ok) return setLoadError(r.error);
     setFilter((f) => (f === 'archived' || f === 'pages' ? 'all' : f));
     focusNext.current = true;
@@ -435,7 +443,10 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
       if (r.ok && (r.value.kind === 'image' || r.value.kind === 'video')) paths.push(r.value.path);
       else flash(r.ok ? 'Only photos and videos can go in a note.' : r.error);
     }
-    if (paths.length) editorRef.current?.insertMedia(paths);
+    if (!paths.length) return;
+    // Source and Split views have no live editor: the photos go at the end of the note.
+    if (editorRef.current) editorRef.current.insertMedia(paths);
+    else update((x) => ({ ...x, blocks: [...x.blocks, ...paths.map((src) => newBlock('media', '', { src }))] }), true);
   }
 
   // ---------- dictation ----------
@@ -722,37 +733,114 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
     [pages, notes.folders, onMovePage],
   );
   // Line numbers are a reading preference for this computer, so they live with the window, not in the note.
-  const [numbered, setNumbered] = useState(() => localStorage.getItem(LINES_KEY) === 'on');
-  const toggleNumbers = useCallback(() => {
-    setNumbered((on) => {
-      localStorage.setItem(LINES_KEY, on ? 'off' : 'on');
-      return !on;
-    });
-  }, []);
+  const numbered = useLineNumbers();
+  const toggleNumbers = useCallback(() => setLineNumbers(!numbered), [numbered]);
+  // The editor view (Live, Source or Split), the page width and the margin line, chosen in the bar above.
+  const chosenMode = useEditorMode();
+  const wide = useWidePage();
+  const margin = useMarginLine();
+  const marginColor = useMarginColor();
+
+  // Tabs: the notes you have open, like a code editor's. Remembered, at most eight.
+  const [tabs, setTabsState] = useState<string[]>(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem(TABS_KEY) ?? '[]') as unknown;
+      return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, MAX_TABS) : [];
+    } catch {
+      return [];
+    }
+  });
+  const shownId = shown?.id;
+  // The board: every note, folder by folder. Shown in place of the note; picking a card opens it.
+  const [boardOpen, setBoardOpen] = useState(false);
+  // The note in front always has a tab; the oldest tab gives way past eight.
+  const openTabs = useMemo(() => (shownId && !boardOpen && !tabs.includes(shownId) ? [...(tabs.length >= MAX_TABS ? tabs.slice(1) : tabs), shownId] : tabs), [shownId, boardOpen, tabs]);
+  const tabsKey = openTabs.join('\n');
+  useEffect(() => {
+    try {
+      localStorage.setItem(TABS_KEY, JSON.stringify(tabsKey ? tabsKey.split('\n') : []));
+    } catch {
+      // Kept until Paroh closes.
+    }
+  }, [tabsKey]);
+  // A note that was deleted drops out of the tabs.
+  const known = notes.items;
+  const tabList: NoteTab[] = openTabs
+    .map((id) => {
+      const it = known?.find((n) => n.id === id);
+      if (!it) return id === shownId && shown ? { id, title: shown.title.trim() || 'Untitled' } : null;
+      return { id, title: id === shownId && shown ? shown.title.trim() || noteLabel(it.title, it.text) : noteLabel(it.title, it.text) };
+    })
+    .filter((t): t is NoteTab => t !== null);
+  const closeTab = useCallback(
+    (id: string) => {
+      const i = openTabs.indexOf(id);
+      const next = openTabs.filter((t) => t !== id);
+      setTabsState(next);
+      if (id !== shownId) return;
+      const neighbour = next[Math.min(i, next.length - 1)];
+      if (neighbour) select(neighbour);
+      // No tab left: the board, so a closed note doesn't come straight back.
+      else setBoardOpen(true);
+    },
+    [openTabs, shownId, select],
+  );
+  const openBoard = useCallback(() => {
+    if (page) {
+      onOpen(undefined);
+      setBoardOpen(true);
+    } else setBoardOpen((b) => !b);
+  }, [page, onOpen]);
+  const openFromBoard = useCallback(
+    (id: string) => {
+      setBoardOpen(false);
+      select(id);
+    },
+    [select],
+  );
+
+  // Source and Split show the note as Markdown. What you type there is read back into the note; a change
+  // made elsewhere (an AI tool, a restore) shows up in the text because the note no longer matches it.
+  const [draft, setDraft] = useState<{ id: string; text: string; md: string } | null>(null);
+  const mode = live !== null ? 'live' : chosenMode;
+  const noteMd = shown && mode !== 'live' ? blocksToMarkdown(shown.blocks) : '';
+  const sourceText = shown && draft && draft.id === shown.id && draft.md === noteMd ? draft.text : noteMd;
+  const onSource = useCallback(
+    (text: string) => {
+      const n = noteRef.current;
+      if (!n) return;
+      const blocks = markdownToBlocks(text);
+      setDraft({ id: n.id, text, md: blocksToMarkdown(blocks) });
+      update((x) => ({ ...x, blocks }));
+    },
+    [update],
+  );
   const hasText = !!shown && wordCount(shown.blocks) > 0;
   const recording = live !== null;
 
   return (
-    <div className={`notepad ${toolsOpen && !page && !focusMode ? 'tools-open' : ''} ${shown || openId || page ? 'has-note' : ''} ${listOpen && !focusMode ? '' : 'no-list'} ${sideOpen && !focusMode ? '' : 'no-side'}`}>
-      <NoteListPane
+    <div className={`notepad ${boardOpen && !page ? 'board-open' : ''} ${toolsOpen && !page && !focusMode ? 'tools-open' : ''} ${shown || openId || page || boardOpen ? 'has-note' : ''} ${listOpen && !focusMode ? '' : 'no-list'} ${sideOpen && !focusMode ? '' : 'no-side'}`}>
+      <NoteExplorer
         items={notes.items}
         pages={pages}
         error={notes.error}
-        selectedId={activeId ?? null}
+        folders={notes.folders}
+        selectedId={boardOpen ? null : (activeId ?? null)}
         selectedPageId={page?.id ?? null}
+        folder={folder}
         filter={filter}
         query={query}
         tag={tag}
+        boardOpen={boardOpen && !page}
+        onFolder={setFolder}
         onFilter={setFilter}
         onQuery={setQuery}
         onTag={setTag}
-        onSelect={select}
+        onSelect={openFromBoard}
         onOpenPage={onOpenPage}
         onNew={onNewNote}
         onNewPage={onNewPageClick}
-        folders={notes.folders}
-        folder={folder}
-        onFolder={setFolder}
+        onBoard={openBoard}
         onAddFolder={onAddFolder}
         onRenameFolder={onRenameFolder}
         onRemoveFolder={onRemoveFolder}
@@ -767,8 +855,27 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
       ) : (
       <>
       <section className="np-main" aria-label="Note">
-        {shown ? (
-          <div className="np-page">
+        {boardOpen ? (
+          <NoteBoard
+            items={notes.items}
+            pages={pages}
+            folders={notes.folders}
+            onOpenNote={openFromBoard}
+            onOpenPage={(id) => {
+              setBoardOpen(false);
+              onOpenPage(id);
+            }}
+            onMoveNote={onMoveNote}
+            onMovePage={onMovePage}
+            onNew={(f) => {
+              setBoardOpen(false);
+              void newNote(f);
+            }}
+          />
+        ) : shown ? (
+          <>
+          <EditorBar tabs={tabList} active={shown.id} onOpen={select} onClose={closeTab} onBoard={openBoard} />
+          <div className={`np-page ${wide ? 'wide' : ''} ${mode === 'split' ? 'split' : ''}`} style={{ '--np-margin': marginCss(marginColor) } as CSSProperties}>
             <div className="np-head">
               <button className="icon-btn np-back" onClick={() => onOpen(undefined)} aria-label="Back to the list">
                 <ChevronLeft size={19} aria-hidden="true" />
@@ -866,19 +973,36 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
                 />
               )}
             </div>
-            <BlockEditorView
-              docKey={shown.id}
-              initial={shown.blocks}
-              editorRef={editorRef}
-              placeholder="Start typing, or tap the mic and just talk…"
-              onChange={(blocks) => update((n) => ({ ...n, blocks }))}
-              onFocusType={(t, id) => {
-                setEditorType(t);
-                setFocusLine(id);
-              }}
-              onFiles={(files) => void addMedia(files)}
-              numbered={numbered}
-            />
+            {mode === 'live' ? (
+              <div className={`np-sheet live ${margin ? 'margin' : ''} ${numbered ? 'numbered' : ''}`}>
+              <BlockEditorView
+                docKey={shown.id}
+                initial={shown.blocks}
+                editorRef={editorRef}
+                placeholder="Start typing, or tap the mic and just talk…"
+                onChange={(blocks) => update((n) => ({ ...n, blocks }))}
+                onFocusType={(t, id) => {
+                  setEditorType(t);
+                  setFocusLine(id);
+                }}
+                onFiles={(files) => void addMedia(files)}
+                numbered={numbered}
+              />
+              </div>
+            ) : mode === 'source' ? (
+              <div className={`np-sheet ${margin ? 'margin' : ''} numbered`}>
+                <SourceEditor value={sourceText} onChange={onSource} numbered />
+              </div>
+            ) : (
+              <div className="np-split">
+                <div className={`np-sheet ${margin ? 'margin' : ''} numbered`}>
+                  <SourceEditor value={sourceText} onChange={onSource} numbered />
+                </div>
+                <div className="np-split-preview" aria-label="Preview">
+                  <NotePreview blocks={shown.blocks} />
+                </div>
+              </div>
+            )}
             {camera && (
               <CameraDialog
                 onClose={() => setCamera(false)}
@@ -914,6 +1038,7 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
               }}
             />
           </div>
+          </>
         ) : (
           <div className="np-blank">
             {loadError ? (
@@ -939,30 +1064,32 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
           </div>
         )}
 
-        <DictationBar
-          folded={(!dictOpen || focusMode) && !recording}
-          onFold={(folded) => setDictOpen(!folded)}
-          live={live}
-          error={dictError}
-          editorType={editorType}
-          nextNumber={nextListNumber(shown?.blocks ?? [], focusLine)}
-          language={language}
-          onLanguage={(l) => {
-            setLanguage(l);
-            try {
-              localStorage.setItem(LANG_KEY, l);
-            } catch {
-              // Kept for this session only.
-            }
-          }}
-          onStart={() => void startDictation()}
-          onStop={() => void stopDictation()}
-          onPause={() => dictRef.current?.pause()}
-          onResume={() => dictRef.current?.resume()}
-          onDiscard={discardDictation}
-          onTap={tap}
-          onFormat={(t) => (t === 'undo' ? editorRef.current?.undo() : editorRef.current?.setType(t))}
-        />
+        {!boardOpen && (
+          <DictationBar
+            folded={(!dictOpen || focusMode) && !recording}
+            onFold={(folded) => setDictOpen(!folded)}
+            live={live}
+            error={dictError}
+            editorType={editorType}
+            nextNumber={nextListNumber(shown?.blocks ?? [], focusLine)}
+            language={language}
+            onLanguage={(l) => {
+              setLanguage(l);
+              try {
+                localStorage.setItem(LANG_KEY, l);
+              } catch {
+                // Kept for this session only.
+              }
+            }}
+            onStart={() => void startDictation()}
+            onStop={() => void stopDictation()}
+            onPause={() => dictRef.current?.pause()}
+            onResume={() => dictRef.current?.resume()}
+            onDiscard={discardDictation}
+            onTap={tap}
+            onFormat={(t) => (t === 'undo' ? editorRef.current?.undo() : editorRef.current?.setType(t))}
+          />
+        )}
         {toast && (
           <div className="np-toast" role="status">
             {toast}

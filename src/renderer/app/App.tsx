@@ -246,10 +246,8 @@ export function App() {
                     transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                   >
                     {view.name === 'canvas' && (
-                      <>
-                        <HomeCanvas today={today} entries={entries} loadError={error} onOpenEntry={openEntry} onEntriesChanged={refreshList} onNavigate={navigate} />
-                        <AppFooter today={today} vaultPath={vault.path} onNavigate={navigate} />
-                      </>
+                      // The footer (the big Paroh mark, links and the vault path) lives on the Settings page only.
+                      <HomeCanvas today={today} entries={entries} loadError={error} onOpenEntry={openEntry} onEntriesChanged={refreshList} onNavigate={navigate} />
                     )}
                     {view.name === 'prompts' && <HealingPromptsPage today={today} entryDates={entries.map((e) => e.date)} onOpenEntry={openEntry} onChanged={refreshList} />}
                     {view.name === 'chapters' && <ChaptersPage today={today} onOpenEntry={openEntry} onOpenRange={(from, to) => navigate({ name: 'entries', query: '', from, to })} switcher={<LookBackSwitch value="chapters" onChange={(name) => navigate({ name })} />} />}

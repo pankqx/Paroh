@@ -19,12 +19,18 @@ import type { NoteStore } from '../stores/NoteStore';
 import type { Note, NoteInput } from '../../shared/types/Note';
 import type { TaskStore } from '../stores/TaskStore';
 import type { MoneyStore } from '../stores/MoneyStore';
+import type { SpendingStore } from '../stores/SpendingStore';
+import type { LoanStore } from '../stores/LoanStore';
+import type { SpendInput } from '../../shared/types/Spending';
+import type { LoanInput, LoanPaymentInput } from '../../shared/types/Loan';
 import type { DemoStore } from '../stores/DemoStore';
 
 export interface DailyStores {
   habits: HabitStore;
   tasks: TaskStore;
   money: MoneyStore;
+  spending: SpendingStore;
+  loans: LoanStore;
   audio: AudioStore;
   horizons: HorizonStore;
   media: MediaStore;
@@ -63,6 +69,20 @@ export function registerDailyIpc(stores: () => DailyStores, onNotesChanged: (sen
   ipcMain.handle(IPC.moneyUpdate, (_e, id: string, input: MoneyInput) => stores().money.update(String(id ?? ''), input));
   ipcMain.handle(IPC.moneyToggle, (_e, id: string) => stores().money.toggle(String(id ?? '')));
   ipcMain.handle(IPC.moneyRemove, (_e, id: string) => stores().money.remove(String(id ?? '')));
+
+  ipcMain.handle(IPC.spendingList, () => stores().spending.list());
+  ipcMain.handle(IPC.spendingCreate, (_e, input: SpendInput) => stores().spending.create(input));
+  ipcMain.handle(IPC.spendingUpdate, (_e, id: string, input: SpendInput) => stores().spending.update(String(id ?? ''), input));
+  ipcMain.handle(IPC.spendingRemove, (_e, id: string) => stores().spending.remove(String(id ?? '')));
+  ipcMain.handle(IPC.spendingSetBudget, (_e, amount: number | null) => stores().spending.setBudget(amount ?? null));
+
+  ipcMain.handle(IPC.loansList, () => stores().loans.list());
+  ipcMain.handle(IPC.loansCreate, (_e, input: LoanInput) => stores().loans.create(input));
+  ipcMain.handle(IPC.loansUpdate, (_e, id: string, input: LoanInput) => stores().loans.update(String(id ?? ''), input));
+  ipcMain.handle(IPC.loansRemove, (_e, id: string) => stores().loans.remove(String(id ?? '')));
+  ipcMain.handle(IPC.loansSetClosed, (_e, id: string, closed: boolean) => stores().loans.setClosed(String(id ?? ''), Boolean(closed)));
+  ipcMain.handle(IPC.loansAddPayment, (_e, id: string, input: LoanPaymentInput) => stores().loans.addPayment(String(id ?? ''), input));
+  ipcMain.handle(IPC.loansRemovePayment, (_e, id: string, paymentId: string) => stores().loans.removePayment(String(id ?? ''), String(paymentId ?? '')));
 
   ipcMain.handle(IPC.plannerList, () => stores().planner.list());
   ipcMain.handle(IPC.plannerSaveEvent, (_e, input: PlanEventInput, id?: string) => plans(stores().planner.saveEvent(input, id ?? undefined)));

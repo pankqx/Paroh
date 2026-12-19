@@ -15,6 +15,8 @@ import { DatabaseStore } from '../main/stores/DatabaseStore';
 import { collectBacklinks, linkKeys } from '../main/pageLinks';
 import { TaskStore } from '../main/stores/TaskStore';
 import { MoneyStore } from '../main/stores/MoneyStore';
+import { SpendingStore } from '../main/stores/SpendingStore';
+import { LoanStore } from '../main/stores/LoanStore';
 import { VaultService } from '../main/VaultService';
 import type { VaultFs } from '../shared/fs/VaultFs';
 
@@ -44,6 +46,8 @@ export async function createMobileApi(fs: VaultFs, version: string): Promise<Par
   const habits = new HabitStore(service);
   const tasks = new TaskStore(fs);
   const money = new MoneyStore(fs);
+  const spending = new SpendingStore(fs);
+  const loans = new LoanStore(fs);
   const audio = new AudioStore(service);
   const horizons = new HorizonStore(fs);
   const boards = new BoardStore(fs);
@@ -53,7 +57,7 @@ export async function createMobileApi(fs: VaultFs, version: string): Promise<Par
   const pages = new PageStore(fs);
   notes.linkFolders(pages);
   const databases = new DatabaseStore(fs);
-  const demo = new DemoStore({ fs, pages, notes, tasks, habits, boards, money });
+  const demo = new DemoStore({ fs, pages, notes, tasks, habits, boards, money, spending, loans });
   await audio.syncTranscriptIndex();
   await demo.seedIfNew();
 
@@ -112,6 +116,22 @@ export async function createMobileApi(fs: VaultFs, version: string): Promise<Par
       update: (id, input) => money.update(String(id ?? ''), input),
       toggle: (id) => money.toggle(String(id ?? '')),
       remove: (id) => money.remove(String(id ?? '')),
+    },
+    spending: {
+      list: () => spending.list(),
+      create: (input) => spending.create(input),
+      update: (id, input) => spending.update(String(id ?? ''), input),
+      remove: (id) => spending.remove(String(id ?? '')),
+      setBudget: (amount) => spending.setBudget(amount ?? null),
+    },
+    loans: {
+      list: () => loans.list(),
+      create: (input) => loans.create(input),
+      update: (id, input) => loans.update(String(id ?? ''), input),
+      remove: (id) => loans.remove(String(id ?? '')),
+      setClosed: (id, closed) => loans.setClosed(String(id ?? ''), Boolean(closed)),
+      addPayment: (id, input) => loans.addPayment(String(id ?? ''), input),
+      removePayment: (id, paymentId) => loans.removePayment(String(id ?? ''), String(paymentId ?? '')),
     },
     audio: {
       begin: () => audio.begin(),

@@ -19,6 +19,8 @@ import type { AskEvent, AskTurn, CodeFix, IndexStatus, MeaningHit, MindTree, Mod
 import type { PlanEvent, PlanEventInput, PlanGoal, PlanGoalInput, PlannerData } from './types/Planner';
 import type { NudgeAction, Priority, Recurrence, Task } from './types/Task';
 import type { MoneyEntry, MoneyKind } from './types/Money';
+import type { SpendEntry, SpendInput, SpendingData } from './types/Spending';
+import type { Loan, LoanInput, LoanPaymentInput } from './types/Loan';
 
 /** Channel names, `domain:action` per docs/coding-standards.md. */
 export const IPC = {
@@ -50,6 +52,18 @@ export const IPC = {
   moneyUpdate: 'money:update',
   moneyToggle: 'money:toggle',
   moneyRemove: 'money:remove',
+  spendingList: 'spending:list',
+  spendingCreate: 'spending:create',
+  spendingUpdate: 'spending:update',
+  spendingRemove: 'spending:remove',
+  spendingSetBudget: 'spending:setBudget',
+  loansList: 'loans:list',
+  loansCreate: 'loans:create',
+  loansUpdate: 'loans:update',
+  loansRemove: 'loans:remove',
+  loansSetClosed: 'loans:setClosed',
+  loansAddPayment: 'loans:addPayment',
+  loansRemovePayment: 'loans:removePayment',
   audioBegin: 'audio:begin',
   audioAppend: 'audio:append',
   audioFinish: 'audio:finish',
@@ -296,6 +310,25 @@ export interface ParohApi {
     /** Ticks an entry settled, or opens it again. */
     toggle(id: string): Promise<Result<MoneyEntry>>;
     remove(id: string): Promise<Result<void>>;
+  };
+  /** What you spent, kept in `Spending.md` in the vault, with an optional monthly budget. */
+  spending: {
+    list(): Promise<Result<SpendingData>>;
+    create(input: SpendInput): Promise<Result<SpendEntry>>;
+    update(id: string, input: SpendInput): Promise<Result<SpendEntry>>;
+    remove(id: string): Promise<Result<void>>;
+    /** Null or 0 clears the budget. */
+    setBudget(amount: number | null): Promise<Result<SpendingData>>;
+  };
+  /** Loans and their payments, kept in `Loans.md` in the vault. */
+  loans: {
+    list(): Promise<Result<Loan[]>>;
+    create(input: LoanInput): Promise<Result<Loan>>;
+    update(id: string, input: LoanInput): Promise<Result<Loan>>;
+    remove(id: string): Promise<Result<void>>;
+    setClosed(id: string, closed: boolean): Promise<Result<Loan>>;
+    addPayment(id: string, input: LoanPaymentInput): Promise<Result<Loan>>;
+    removePayment(id: string, paymentId: string): Promise<Result<Loan>>;
   };
   audio: {
     begin(): Promise<Result<{ id: string }>>;

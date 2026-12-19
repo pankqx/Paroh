@@ -49,6 +49,22 @@ const api: ParohApi = {
     toggle: (id) => ipcRenderer.invoke(IPC.moneyToggle, id),
     remove: (id) => ipcRenderer.invoke(IPC.moneyRemove, id),
   },
+  spending: {
+    list: () => ipcRenderer.invoke(IPC.spendingList),
+    create: (input) => ipcRenderer.invoke(IPC.spendingCreate, input),
+    update: (id, input) => ipcRenderer.invoke(IPC.spendingUpdate, id, input),
+    remove: (id) => ipcRenderer.invoke(IPC.spendingRemove, id),
+    setBudget: (amount) => ipcRenderer.invoke(IPC.spendingSetBudget, amount),
+  },
+  loans: {
+    list: () => ipcRenderer.invoke(IPC.loansList),
+    create: (input) => ipcRenderer.invoke(IPC.loansCreate, input),
+    update: (id, input) => ipcRenderer.invoke(IPC.loansUpdate, id, input),
+    remove: (id) => ipcRenderer.invoke(IPC.loansRemove, id),
+    setClosed: (id, closed) => ipcRenderer.invoke(IPC.loansSetClosed, id, closed),
+    addPayment: (id, input) => ipcRenderer.invoke(IPC.loansAddPayment, id, input),
+    removePayment: (id, paymentId) => ipcRenderer.invoke(IPC.loansRemovePayment, id, paymentId),
+  },
   audio: {
     begin: () => ipcRenderer.invoke(IPC.audioBegin),
     append: (id, chunk) => ipcRenderer.invoke(IPC.audioAppend, id, chunk),

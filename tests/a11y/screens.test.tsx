@@ -14,6 +14,8 @@ import type { EntrySummary } from '../../src/shared/types/Entry';
 import type { Habit } from '../../src/shared/types/Habit';
 import type { Task } from '../../src/shared/types/Task';
 import type { MoneyEntry } from '../../src/shared/types/Money';
+import type { SpendEntry } from '../../src/shared/types/Spending';
+import type { Loan } from '../../src/shared/types/Loan';
 import { RecorderProvider } from '../../src/renderer/app/RecorderContext';
 import { HabitsPage } from '../../src/renderer/features/habits/HabitsPage';
 import { BoardEditor } from '../../src/renderer/features/boards/BoardEditor';
@@ -90,6 +92,27 @@ const moneyEntries: MoneyEntry[] = [
   { id: 'm1', kind: 'take', person: 'Ravi', amount: 250, note: 'Lunch', date: '2026-10-01', dueDate: '2026-10-05', settled: false },
   { id: 'm2', kind: 'give', person: 'Merel', amount: 600, date: '2026-09-28', settled: false },
   { id: 'm3', kind: 'take', person: 'Ravi', amount: 90, date: '2026-09-20', settled: true, settledDate: '2026-09-25' },
+];
+const spendEntries: SpendEntry[] = [
+  { id: 's1', date: '2026-10-02', amount: 180, category: 'Food', note: 'Lunch', paidWith: 'UPI' },
+  { id: 's2', date: '2026-10-01', amount: 60, category: 'Travel' },
+  { id: 's3', date: '2026-09-12', amount: 499, category: 'Books' },
+];
+const loans: Loan[] = [
+  {
+    id: 'l1',
+    name: 'Bike loan',
+    lender: 'HDFC Bank',
+    principal: 100000,
+    charges: [{ label: 'Processing fee', amount: 1180 }],
+    rate: 12,
+    interestType: 'reducing',
+    months: 12,
+    startDate: '2026-08-01',
+    firstEmiDate: '2026-09-05',
+    closed: false,
+    payments: [{ id: 'p1', date: '2026-09-05', amount: 8884.88 }],
+  },
 ];
 let aiFeatures: Record<string, boolean> = {};
 let updateStatus: UpdateStatus = { phase: 'off', current: '0.1.0', installer: 'deb', auto: true };
@@ -209,6 +232,22 @@ window.paroh = {
     update: async () => ({ ok: true, value: moneyEntries[0] }),
     toggle: async () => ({ ok: true, value: moneyEntries[0] }),
     remove: async () => ({ ok: true, value: undefined }),
+  },
+  spending: {
+    list: async () => ({ ok: true, value: { entries: spendEntries, budget: 5000 } }),
+    create: async () => ({ ok: true, value: spendEntries[0] }),
+    update: async () => ({ ok: true, value: spendEntries[0] }),
+    remove: async () => ({ ok: true, value: undefined }),
+    setBudget: async () => ({ ok: true, value: { entries: spendEntries, budget: 5000 } }),
+  },
+  loans: {
+    list: async () => ({ ok: true, value: loans }),
+    create: async () => ({ ok: true, value: loans[0] }),
+    update: async () => ({ ok: true, value: loans[0] }),
+    remove: async () => ({ ok: true, value: undefined }),
+    setClosed: async () => ({ ok: true, value: loans[0] }),
+    addPayment: async () => ({ ok: true, value: loans[0] }),
+    removePayment: async () => ({ ok: true, value: loans[0] }),
   },
   audio: {
     begin: async () => ({ ok: true, value: { id: 'x' } }),

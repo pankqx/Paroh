@@ -7,6 +7,7 @@ import { UpdatesPanel } from './UpdatesPanel';
 import { TopBarSetting, isLinux } from './TopBarSetting';
 import { LocalModelsPanel } from './AiFeatureDetails';
 import { AiFeatureRow, ReminderField, useSettingsView } from './SettingRows';
+import { AboutSection } from './AboutSection';
 import { HOME_NOTES_KEY, HOME_WORDS_KEY, LABS_KEY, SIDEBAR_SLIM_KEY, setFlag, setNavStyle, useHomeNotes, useHomeWords, useLabs, useNavStyle, useSidebarSlim, type NavStyle } from '../../app/devicePrefs';
 
 interface Props {
@@ -190,12 +191,7 @@ export function SettingsPage({ onVaultChanged }: Props) {
         <UpdatesPanel />
       </section>
 
-      <section className="card settings-section" aria-labelledby="set-about">
-        <h2 className="card-title" id="set-about">
-          About
-        </h2>
-        <p className="small">Paroh {settings?.version ?? ''}, an offline-first journal. Your files, your folder, your pace.</p>
-      </section>
+      <AboutSection version={settings?.version} />
     </div>
   );
 }

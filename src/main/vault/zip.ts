@@ -87,6 +87,9 @@ export async function writeZip(target: string, sources: readonly ZipSource[], on
   return { files: sources.length, bytes: offset };
 }
 
+/** The most an imported vault may unpack to. Real vaults are far smaller; this only stops a crafted archive. */
+const MAX_IMPORT_BYTES = 8 * 1024 ** 3;
+
 export interface ZipEntry {
   name: string;
   data: Buffer;
@@ -105,11 +108,13 @@ export function readZip(buf: Buffer): ZipEntry[] {
   const count = buf.readUInt16LE(end + 10);
   let p = buf.readUInt32LE(end + 16);
   const entries: ZipEntry[] = [];
+  let total = 0;
   for (let n = 0; n < count; n++) {
     if (buf.readUInt32LE(p) !== 0x02014b50) throw new Error('Damaged ZIP directory');
     const method = buf.readUInt16LE(p + 10);
     const crc = buf.readUInt32LE(p + 16);
     const compressed = buf.readUInt32LE(p + 20);
+    const size = buf.readUInt32LE(p + 24);
     const nameLen = buf.readUInt16LE(p + 28);
     const extraLen = buf.readUInt16LE(p + 30);
     const commentLen = buf.readUInt16LE(p + 32);
@@ -122,8 +127,12 @@ export function readZip(buf: Buffer): ZipEntry[] {
     const raw = buf.subarray(start, start + compressed);
     let data: Buffer;
     if (method === 0) data = Buffer.from(raw);
-    else if (method === 8) data = inflateRawSync(raw);
+    // Never inflate past the size the archive declares, so a tiny "zip bomb" can't fill the memory or the disk.
+    else if (method === 8) data = inflateRawSync(raw, { maxOutputLength: Math.max(1, size) });
     else throw new Error(`Unsupported compression in ${name}`);
+    if (data.length !== size) throw new Error(`Corrupt file in archive: ${name}`);
+    total += size;
+    if (total > MAX_IMPORT_BYTES) throw new Error('This archive unpacks to more than 8 GB, which is too big to import');
     if (crc32(data) !== crc) throw new Error(`Corrupt file in archive: ${name}`);
     entries.push({ name, data });
   }

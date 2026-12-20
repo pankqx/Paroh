@@ -74,6 +74,19 @@ describe('vault export and import', () => {
     expect(() => readZip(buf)).toThrow();
     expect(() => readZip(Buffer.from('not a zip at all, definitely not'))).toThrow(/Not a ZIP/);
   });
+
+  it('never inflates a file past the size the archive declares (a "zip bomb")', async () => {
+    const big = join(dir, 'zeros.md');
+    await writeFile(big, Buffer.alloc(1_000_000));
+    const zip = join(dir, 'bomb.zip');
+    await writeZip(zip, [{ name: 'zeros.md', path: big }]);
+    const buf = await readFile(zip);
+    expect(readZip(buf)[0].data.length).toBe(1_000_000);
+    // Claim the 1 MB file is only 10 bytes, as a crafted archive would: reading stops instead of filling memory.
+    const central = buf.readUInt32LE(buf.length - 22 + 16);
+    buf.writeUInt32LE(10, central + 24);
+    expect(() => readZip(buf)).toThrow();
+  });
 });
 
 describe('classifyFolder', () => {

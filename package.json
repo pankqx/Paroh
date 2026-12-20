@@ -1,6 +1,6 @@
 {
   "name": "paroh",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Paroh, an offline-first, privacy-first Personal Operating System where journaling is the heart of the experience.",
   "main": "out/main/index.js",
   "license": "GPL-3.0-only",

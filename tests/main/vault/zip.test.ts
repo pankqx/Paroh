@@ -59,7 +59,8 @@ describe('vault export and import', () => {
       throw e;
     }
     expect(listing.trim().split(/\r?\n/)).toContain('2026-10/2026-10-02.md');
-  });
+    // Starting Python can take several seconds on a cold Windows runner, past Vitest's 5 s default.
+  }, 20_000);
 
   it('rejects archives that would write outside the destination, or are damaged', async () => {
     const evil = join(dir, 'evil.txt');

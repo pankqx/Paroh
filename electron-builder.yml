@@ -12,6 +12,15 @@ files:
   - package.json
 # Journal data never ships inside the app; only the compiled app does.
 asar: true
+# Electron fuses, flipped in the app binary at build time (docs/security.md, Electron fuses). They stop anyone
+# from using the installed Paroh as a general Node.js runner (ELECTRON_RUN_AS_NODE), from injecting code into it
+# with NODE_OPTIONS or a debugger flag (--inspect), and from loading app code from anywhere but its own app.asar.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  onlyLoadAppFromAsar: true
+  enableCookieEncryption: true
 # British and American English for spellcheck on Linux, so Chromium never downloads them (assets/dictionaries/README.md).
 extraResources:
   - from: assets/dictionaries

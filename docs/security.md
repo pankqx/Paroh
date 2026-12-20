@@ -26,6 +26,30 @@ webSecurity: true  // never disabled, even for local file loading — use custom
 
 The `contextBridge` surface (`preload/bridge.ts`) exposes a finite, explicit set of typed functions — never a generic passthrough like `ipcRenderer.invoke` exposed directly. Every exposed function is reviewed as a security surface, not just a convenience API, when added.
 
+### IPC sender check
+
+Every `ipcMain.handle` is wrapped by `src/main/ipcGuard.ts` before any handler is registered: a request is answered only when the frame that sent it is Paroh's own page (the built `out/renderer/index.html`, with any `#hash` for the quick note and the Today panel, or the dev server while running `npm run dev`). Anything else is refused and logged, and the handler never runs. Windows already can't navigate away, open new windows or show frames, so this is a second lock. The same check decides the permission requests (microphone, camera, clipboard write); permission checks accept only `file:` origins and the dev server.
+
+`ELECTRON_RENDERER_URL` (the dev server's address) is ignored by packaged builds, so nobody can start an installed Paroh with it pointed at another site and have that site load with the vault bridge.
+
+### Content Security Policy
+
+`src/renderer/index.html` sets: scripts only from the app (plus `wasm-unsafe-eval` for the on-device speech and voice models), no plugins (`object-src 'none'`), no frames (`frame-src 'none'`), no `<base>` tag and no form posts, images and media only from the app, `data:` and `blob:`, and network connections only to the app itself, the read-only `paroh-model:` scheme and the local dev server's WebSocket.
+
+### Electron fuses
+
+`electron-builder.yml` → `electronFuses` flips these in every packaged build (check with `npx @electron/fuses read --app <path to the paroh binary>`):
+
+| Fuse | Setting | Why |
+|---|---|---|
+| RunAsNode | off | `ELECTRON_RUN_AS_NODE=1 paroh` can't run arbitrary scripts with Paroh's permissions (and its snap confinement) |
+| NODE_OPTIONS / NODE_EXTRA_CA_CERTS | off | no code or certificates slipped in through the environment |
+| `--inspect` and SIGUSR1 | off | no debugger attached to the main process from outside |
+| OnlyLoadAppFromAsar | on | the app code is only read from its own `app.asar` |
+| Cookie encryption | on | Chromium's cookie store is encrypted with the OS key (Paroh sets no cookies; this is for safety) |
+
+Not set yet: embedded ASAR integrity validation (Windows and macOS only; turn on together with code signing).
+
 ## Main Process Responsibilities
 
 Owns: all `fs` access (via `VaultAdapter` only), all SQLite access, all outbound network calls (cloud AI, when enabled), all credential storage. The main process validates every IPC request's shape against `shared/ipc-contract.ts` before acting on it — a malformed or unexpected request is rejected, not best-effort handled.
@@ -67,7 +91,25 @@ Reiterating `architecture.md`'s hard rule with implementation teeth: the logging
 
 ## Dependency Security
 
-`npm audit` (or equivalent) run in CI on every PR touching `package.json`. New dependencies are evaluated against `coding-standards.md`'s "not introduce unnecessary dependencies" rule before being added — every dependency is a security surface, not just a convenience.
+`npm audit --audit-level=high` runs in CI on every push and pull request, and Dependabot proposes fixes weekly. New dependencies are evaluated against `coding-standards.md`'s "not introduce unnecessary dependencies" rule before being added — every dependency is a security surface, not just a convenience.
+
+## Release Pipeline (GitHub Actions)
+
+- Every workflow runs with a read-only `GITHUB_TOKEN`; only the Release workflow's `draft`, `ubuntu` and `windows` jobs may write, to make the draft release. Checkouts don't keep the token in `.git` (`persist-credentials: false`), so a package's install script run by `npm ci` can't use it to push.
+- Workflows only run on `push` and `pull_request` (never `pull_request_target`), so a pull request from a fork runs with no secrets and no write access.
+- The Snap Store login (`SNAPCRAFT_STORE_CREDENTIALS`, made with `snapcraft export-login --snaps=paroh --channels=edge`) is used by one job, `snap-upload`, which downloads the built snap and uploads it. That job never runs `npm ci` or project code, so no dependency can read the login. It runs in the `snap-store` environment, where protection rules can limit it to `v*` tags and require approval. The login can only upload `paroh` to `edge`; promoting to `stable` is always done by hand.
+- Dependabot (`.github/dependabot.yml`) proposes npm and GitHub Actions updates weekly; nothing merges by itself.
+
+### Settings only the owner can turn on
+
+These live in account and repository settings, not in code, so they are listed here to keep on:
+
+1. **Two-factor sign-in** on the GitHub account (an authenticator app or a passkey, not SMS) and on the Ubuntu One account that owns the snap. Whoever can sign in to either can ship an update to every user.
+2. **Settings → Code security:** Dependabot alerts and security updates, secret scanning with push protection, private vulnerability reporting (for `SECURITY.md`), and CodeQL default setup.
+3. **Settings → Rules → Rulesets:** a branch ruleset on `main` (require a pull request and the CI checks, block force pushes and deletion) and a tag ruleset on `v*` (only the owner may create, update or delete).
+4. **Settings → Environments → snap-store:** deployment tags `v*` only, and optionally a required reviewer, so the store login is used only for a real release.
+5. **Settings → Actions → General:** workflow permissions "Read repository contents", and "Require approval for all outside collaborators" for fork pull requests.
+6. Re-create the Snap Store login before it expires (2027-12-31) with the same limits, and delete the old file afterwards.
 
 ## Future: Encryption at Rest
 

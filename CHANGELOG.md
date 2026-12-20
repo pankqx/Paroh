@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.3
+
+- **Fixed: Paroh did nothing when opened from the app grid or the App Center** while
+  it was still running in the background (from the top bar icon or the Today
+  panel). Every launch now brings the window to the front, or opens it if it
+  was closed.
+
 ## 0.1.2
 
 - **Home** no longer has the floating sticky notes, and their switch is gone

@@ -167,26 +167,32 @@ function today(): void {
   openTodayPanel(PRELOAD, process.env.ELECTRON_RENDERER_URL, RENDERER_FILE);
 }
 
+/**
+ * Brings the main window to the front, making it if there is none. Used by the tray, the top bar and every second
+ * launch (the app grid, the App Center, `snap run paroh`): a window that is hidden, minimised or behind others is
+ * shown, not only focused, so a launch never seems to do nothing while Paroh runs in the background.
+ */
 function focusMain(): void {
   const win = mainWindow;
-  if (!win) return createWindow();
+  if (!win || win.isDestroyed()) return createWindow();
   if (win.isMinimized()) win.restore();
   win.show();
   win.focus();
+  app.focus({ steal: true });
 }
 
 const trayActions = { today: () => today(), openMain: () => focusMain(), quickNote: () => quickNote() };
 
 // One Paroh at a time: a second launch focuses the open window instead of opening the vault twice.
+let started = false;
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', (_e, argv) => {
   // `paroh --quick-note` (a custom keyboard shortcut) opens the floating note, not the main window.
   if (wantsQuickNote(argv)) return quickNote();
   if (wantsToday(argv)) return today();
-  const win = mainWindow;
-  if (!win) return createWindow();
-  if (win.isMinimized()) win.restore();
-  win.focus();
+  // While the first launch is still starting, its own window is on the way, so a quick second click adds nothing.
+  if (!started) return;
+  focusMain();
 });
 // Windows only shows notifications (the daily reminder) for apps with an AppUserModelID matching the installer's.
 if (process.platform === 'win32') app.setAppUserModelId('org.paroh.app');
@@ -347,6 +353,7 @@ app.whenReady().then(async () => {
   if (wantsQuickNote(process.argv)) quickNote();
   else if (wantsToday(process.argv)) today();
   else createWindow();
+  started = true;
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });

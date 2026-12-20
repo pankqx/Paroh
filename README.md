@@ -1,14 +1,45 @@
 # Paroh
 
-Paroh is an offline-first, privacy-first, open-source Personal Operating System where journaling is at the center of the experience.
+[![Get it from the Snap Store](https://snapcraft.io/static/images/badges/en/snap-store-black.svg)](https://snapcraft.io/paroh)
 
-**Website:** [pankqx.github.io/Paroh](https://pankqx.github.io/Paroh/), with every feature, downloads once there is a release, and the [privacy page](https://pankqx.github.io/Paroh/privacy.html) that store listings link to.
+**Your life in one calm app: journal, notes, plans, habits and money, offline.**
+
+Paroh is a free, open-source personal operating system with journaling at its heart. Every day is a plain Markdown file in a folder you own. There is no account and no cloud, nothing leaves your computer unless you switch a feature on, and the AI features run on your own machine with Ollama.
+
+**Website:** [pankqx.github.io/Paroh](https://pankqx.github.io/Paroh/) · **Snap Store:** [snapcraft.io/paroh](https://snapcraft.io/paroh) · **Privacy:** [privacy page](https://pankqx.github.io/Paroh/privacy.html) · **Security:** [SECURITY.md](SECURITY.md)
+
+![Paroh's Home: today's date, a place to write, this week's journal ring, tasks and habits](docs/screenshots/home.webp)
+
+## Install
+
+On Ubuntu (and any Linux with snaps):
+
+```bash
+sudo snap install paroh
+sudo snap connect paroh:audio-record   # lets voice notes, audio logs and dictation use the microphone
+sudo snap connect paroh:camera         # lets you take photos and videos into a note
+```
+
+The Snap Store keeps it up to date. Your vault is the folder `~/Paroh`, so your writing stays even if you remove the snap. Windows and Android builds are on the way; until then you can build them yourself (below).
+
+## What it does
+
+| | |
+|---|---|
+| **Journal**: a timeline of your days, on this day, templates, speak instead of type, and "make it beautiful" with local AI | **Notes**: quick notes and long pages in one list, folders and nested tags, `[[links]]`, a graph, live or split Markdown, flow diagrams and maths |
+| ![Journal timeline](docs/screenshots/journal.webp) | ![Notes with folders and a page open](docs/screenshots/notes.webp) |
+| **Calendar**: months that keep scrolling, agenda and year views, a day panel with plans, tasks and habits | **Tasks**: today, upcoming and someday, repeats, priorities and subtasks |
+| ![Calendar](docs/screenshots/calendar.webp) | ![Tasks](docs/screenshots/tasks.webp) |
+| **Money**: spending by month and category, money owed to and by you, and loans with EMIs and the real interest rate | Also: habits, audio logs, look back, daily English words, nine colour themes, a quick note (Ctrl Alt N) and a Today panel in the Ubuntu top bar |
+| ![Money](docs/screenshots/money.webp) | |
+
+All of it is plain files: days in `YYYY-MM/YYYY-MM-DD.md`, tasks in `Tasks.md`, money in `Spending.md`, `Money.md` and `Loans.md`. Open them in any editor, back them up however you like.
 
 ## Current status
 
-All nine roadmap phases are implemented, including Ubuntu and Windows packages (`npm run build:ubuntu`, `npm run build:windows`), an Android app (see `docs/mobile.md`) and opt-in AI features, each off until you switch it on (a Claude-written Editor's Note in Chapters with your own API key, on-device transcription, and local AI with Ollama: Notepad tools, Ask Paroh, search by meaning, code help, AI mind maps and a neural read-aloud voice): an Electron desktop app with a Canvas dashboard, an Editor, search, a calendar, habits, to-dos, audio logs, a 24-week healing prompt programme, monthly Chapters and a Horizons life timeline. Entries are saved as plain Markdown files with YAML frontmatter in a folder you own, through the atomic save pipeline in `docs/architecture.md`. See `docs/tasks.md` for what is done and what comes next.
+Paroh is live on the Snap Store's stable channel. All nine roadmap phases are implemented, including Ubuntu and Windows packages, an Android app (see `docs/mobile.md`) and opt-in AI features, each off until you switch it on: a Claude-written Editor's Note in Chapters with your own API key, on-device transcription, and local AI with Ollama (Notepad tools, Ask Paroh, search by meaning, code help, AI mind maps and a neural read-aloud voice). Entries are saved as plain Markdown files with YAML frontmatter in a folder you own, through the atomic save pipeline in `docs/architecture.md`. See `docs/tasks.md` for what is done and what comes next.
 
-## Run it
+## Build from source
 
 Requires Node.js 22 or newer.
 

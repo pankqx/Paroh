@@ -18,6 +18,7 @@ import { registerEntriesIpc } from './ipc/entries.ipc';
 import { registerVaultIpc } from './ipc/vault.ipc';
 import { appImageNeedsNoSandbox } from './linuxSandbox';
 import { attachContextMenu } from './contextMenu';
+import { guardIpc, isOwnPage } from './ipcGuard';
 import { installCrashGuard, keepPage } from './crashGuard';
 import { installDictionaries, NO_DOWNLOADS, spellLanguage } from './spellcheck';
 import { UpdateService, type Updater } from './updates';
@@ -115,6 +116,11 @@ function refreshFeed(): void {
 let mainWindow: BrowserWindow | null = null;
 const PRELOAD = join(__dirname, '../preload/index.js');
 const RENDERER_FILE = join(__dirname, '../renderer/index.html');
+// The dev server's address, set by `npm run dev`. An installed Paroh ignores it, so nobody can start it with this
+// variable pointed at another site and have that site load with access to the vault (docs/security.md).
+const DEV_URL = app.isPackaged ? undefined : process.env.ELECTRON_RENDERER_URL;
+// Before any handler is registered: only Paroh's own page may call into the main process (ipcGuard.ts).
+guardIpc(RENDERER_FILE, DEV_URL);
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -154,17 +160,17 @@ function createWindow(): void {
   win.webContents.on('will-navigate', (e, url) => keepPage(win.webContents, e, url));
   attachContextMenu(win.webContents);
 
-  if (process.env.ELECTRON_RENDERER_URL) void win.loadURL(process.env.ELECTRON_RENDERER_URL);
+  if (DEV_URL) void win.loadURL(DEV_URL);
   else void win.loadFile(RENDERER_FILE);
 }
 
 function quickNote(): void {
-  openQuickNote(PRELOAD, process.env.ELECTRON_RENDERER_URL, RENDERER_FILE);
+  openQuickNote(PRELOAD, DEV_URL, RENDERER_FILE);
 }
 
 /** The Today panel: the day's calendar and tasks down the right of the screen (`paroh --today`, or the top bar icon). */
 function today(): void {
-  openTodayPanel(PRELOAD, process.env.ELECTRON_RENDERER_URL, RENDERER_FILE);
+  openTodayPanel(PRELOAD, DEV_URL, RENDERER_FILE);
 }
 
 /**
@@ -207,12 +213,13 @@ app.whenReady().then(async () => {
   // board) and writing to the clipboard (Copy in the Notepad) are the only permissions the app ever grants,
   // and only to its own pages. The page asks for them only when you press record or open the camera.
   session.defaultSession.setPermissionRequestHandler((wc, permission, callback, details) => {
-    const own = wc.getURL().startsWith('file://') || (process.env.ELECTRON_RENDERER_URL && wc.getURL().startsWith(process.env.ELECTRON_RENDERER_URL));
+    const own = isOwnPage(wc.getURL(), RENDERER_FILE, DEV_URL);
     const types = (details as { mediaTypes?: string[] }).mediaTypes ?? [];
     const camOrMic = permission === 'media' && types.every((t) => t === 'audio' || t === 'video');
-    callback(Boolean(own) && (camOrMic || permission === 'clipboard-sanitized-write'));
+    callback(own && (camOrMic || permission === 'clipboard-sanitized-write'));
   });
-  session.defaultSession.setPermissionCheckHandler((_wc, permission) => permission === 'media' || permission === 'clipboard-sanitized-write');
+  // The same two permissions, and only for Paroh's own page (the origin the check names).
+  session.defaultSession.setPermissionCheckHandler((_wc, permission, origin) => (permission === 'media' || permission === 'clipboard-sanitized-write') && isOwnOrigin(origin));
 
   const keys = new ApiKeyStore(join(app.getPath('userData'), 'secrets.json'), {
     available: () => safeStorage.isEncryptionAvailable(),
@@ -367,6 +374,15 @@ app.whenReady().then(async () => {
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
+
+/**
+ * Whether a permission check's origin is Paroh's own. A page loaded from a file reports a file: origin (or an
+ * empty one), since files have no host, and a web page never can; the dev server reports its own address.
+ */
+function isOwnOrigin(origin: string): boolean {
+  if (!origin || origin === 'null' || origin.startsWith('file:')) return true;
+  return Boolean(DEV_URL) && origin === new URL(DEV_URL as string).origin;
+}
 
 /** A small file electron-builder puts next to the app (package-type, app-update.yml), or null when it isn't there. */
 function readResource(name: string): string | null {

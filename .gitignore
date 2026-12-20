@@ -20,3 +20,16 @@ out/
 # Paroh personal vault
 vault/*
 !vault/.gitkeep
+
+# Store logins, signing keys and other secrets: never in git (SECURITY.md)
+*.snap
+snapcraft-login*
+*login*.txt
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+android/local.properties
+secrets.json

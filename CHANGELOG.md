@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.4
+
+- **Security.** Only Paroh's own page can now ask the app to read or write
+  your vault, use the microphone or the camera; a request from anything else is
+  refused. An installed Paroh can no longer be started as a plain Node.js
+  program, have code slipped in through `NODE_OPTIONS` or a debugger flag, or
+  be pointed at another website with an environment variable. The page's
+  content security rules are stricter, and importing a damaged or crafted
+  archive can no longer fill the memory. KaTeX (maths) is updated to fix a
+  known weakness.
+- **Releases.** The Snap Store login is only ever seen by the one step that
+  uploads, never by the build, and every workflow runs with read-only access
+  unless it writes the release. Dependabot now proposes security updates.
+
 ## 0.1.3
 
 - **Fixed: Paroh did nothing when opened from the app grid or the App Center** while

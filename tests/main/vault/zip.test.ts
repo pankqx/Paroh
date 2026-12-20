@@ -59,7 +59,8 @@ describe('vault export and import', () => {
       throw e;
     }
     expect(listing.trim().split(/\r?\n/)).toContain('2026-10/2026-10-02.md');
-  });
+    // Starting Python can take several seconds on a cold Windows runner, past Vitest's 5 s default.
+  }, 20_000);
 
   it('rejects archives that would write outside the destination, or are damaged', async () => {
     const evil = join(dir, 'evil.txt');
@@ -73,6 +74,19 @@ describe('vault export and import', () => {
     buf[38] ^= 0xff; // flip a byte inside the stored data's CRC region
     expect(() => readZip(buf)).toThrow();
     expect(() => readZip(Buffer.from('not a zip at all, definitely not'))).toThrow(/Not a ZIP/);
+  });
+
+  it('never inflates a file past the size the archive declares (a "zip bomb")', async () => {
+    const big = join(dir, 'zeros.md');
+    await writeFile(big, Buffer.alloc(1_000_000));
+    const zip = join(dir, 'bomb.zip');
+    await writeZip(zip, [{ name: 'zeros.md', path: big }]);
+    const buf = await readFile(zip);
+    expect(readZip(buf)[0].data.length).toBe(1_000_000);
+    // Claim the 1 MB file is only 10 bytes, as a crafted archive would: reading stops instead of filling memory.
+    const central = buf.readUInt32LE(buf.length - 22 + 16);
+    buf.writeUInt32LE(10, central + 24);
+    expect(() => readZip(buf)).toThrow();
   });
 });
 

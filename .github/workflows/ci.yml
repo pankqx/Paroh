@@ -6,11 +6,17 @@ on:
   push:
     branches: [main]
 
+# Read-only token: these jobs only build and test (SECURITY.md).
+permissions:
+  contents: read
+
 jobs:
   lint-and-typecheck:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Detect Node application foundation
         id: detect
         shell: bash
@@ -45,6 +51,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Detect Node application foundation
         id: detect
         shell: bash
@@ -74,6 +82,8 @@ jobs:
     needs: lint-and-typecheck
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Detect Node application foundation
         id: detect
         shell: bash
@@ -101,6 +111,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Detect Node application foundation
         id: detect
         shell: bash

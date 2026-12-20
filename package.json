@@ -63,7 +63,7 @@
     "eslint": "^9.39.5",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.13.0",
-    "jsdom": "^29.1.1",
+    "jsdom": "^31.3.0",
     "katex": "^0.19.1",
     "lucide-react": "^1.50.0",
     "motion": "^14.0.0",

@@ -16,8 +16,10 @@ on:
     tags:
       - "v*"
 
+# Read-only by default. Only the jobs that write the draft release get write access (security: a package's install
+# script run by `npm ci` in any other job can't push to the repository or edit releases).
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.ref }}
@@ -26,8 +28,12 @@ concurrency:
 jobs:
   draft:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Check the tag matches package.json
         run: |
           version=$(node -p "require('./package.json').version")
@@ -46,10 +52,14 @@ jobs:
 
   ubuntu:
     needs: draft
+    permissions:
+      contents: write
     # Built on the oldest Ubuntu we support, like the Build Ubuntu workflow.
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -62,9 +72,13 @@ jobs:
 
   windows:
     needs: draft
+    permissions:
+      contents: write
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -75,15 +89,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
-  # The Snap Store build. Always built and attached to the run; uploaded to the edge channel only when the
-  # store credentials secret exists. Promoting to stable stays a manual step.
+  # The Snap Store build. Always built and attached to the run. Promoting to stable stays a manual step.
   snap:
     needs: draft
     runs-on: ubuntu-22.04
-    env:
-      SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -94,9 +107,28 @@ jobs:
         with:
           name: paroh-snap
           path: dist/*.snap
+
+  # Uploads that snap to the edge channel, only when the store credentials secret exists. This job is kept apart
+  # from the build on purpose: it never runs `npm ci` or any project code, so no npm package can ever see the
+  # store login. It runs in the `snap-store` environment, where you can add protection rules (only `v*` tags,
+  # a required reviewer) under Settings → Environments (SECURITY.md).
+  snap-upload:
+    needs: snap
+    runs-on: ubuntu-22.04
+    environment: snap-store
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: paroh-snap
+          path: dist
       - name: Upload to the Snap Store (edge channel)
-        if: env.SNAPCRAFT_STORE_CREDENTIALS != ''
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
         run: |
+          if [ -z "$SNAPCRAFT_STORE_CREDENTIALS" ]; then
+            echo "No SNAPCRAFT_STORE_CREDENTIALS secret, so the snap was only built (see the paroh-snap artifact)."
+            exit 0
+          fi
           sudo snap install snapcraft --classic
           snapcraft upload --release=edge dist/*.snap
 
@@ -108,6 +140,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 24

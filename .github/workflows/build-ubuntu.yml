@@ -15,12 +15,18 @@ on:
       - ".github/workflows/build-ubuntu.yml"
   workflow_dispatch: {}
 
+# Read-only token: these jobs only build and test (SECURITY.md).
+permissions:
+  contents: read
+
 jobs:
   build-ubuntu:
     # Built on the oldest Ubuntu we support, so the app never needs a newer system library than 22.04 has.
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -73,6 +79,8 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 24

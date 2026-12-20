@@ -10,11 +10,17 @@ on:
       - "v*"
   workflow_dispatch: {}
 
+# Read-only token: these jobs only build and test (SECURITY.md).
+permissions:
+  contents: read
+
 jobs:
   build-windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Detect Node application foundation
         id: detect
         shell: bash

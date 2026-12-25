@@ -27,7 +27,7 @@ import { AskContext, type AskStart } from '../features/ask/askContext';
 import { AskPanel } from '../features/ask/AskPanel';
 import { LibraryPage } from '../features/library/LibraryPage';
 import { Dock } from './Dock';
-import { GROUPS, tool, toolOf } from './navigation';
+import { GROUPS, tool, toolOf, type ToolId } from './navigation';
 import { useNavStyle } from './devicePrefs';
 import { RecorderProvider, useRecorder } from './RecorderContext';
 import { SectionTabs } from './SectionTabs';
@@ -40,7 +40,10 @@ import { WindowControls, useOwnWindowFrame } from './WindowControls';
 import { UpdateReadyCard } from './UpdateReadyCard';
 import { LayoutToggles } from './LayoutToggles';
 import { ErrorBoundary } from '../components/ErrorBoundary';
-import { panelShortcut, screenOf, setFocusMode, toggleFocusMode, toggleNav, togglePanel, PANELS, useFocusMode, useNavHidden } from './panels';
+import { OPEN_SHORTCUTS, shortcutFor, withKeys } from './keymap';
+import { ShortcutSheet } from './ShortcutSheet';
+import type { ShortcutId } from '../domain/shortcuts';
+import { screenOf, setFocusMode, toggleFocusMode, toggleNav, togglePanel, PANELS, useFocusMode, useNavHidden } from './panels';
 
 // On macOS the system's traffic lights sit inside the window (main/windowFrame.ts); the frame leaves them room.
 const MAC_INSET = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform) && window.paroh?.platform === 'desktop';
@@ -98,23 +101,6 @@ export function App() {
   }, []);
   const closeRoomSettings = useCallback(() => setRoomSettings(null), []);
 
-  // Ctrl/Cmd+K opens the command palette from anywhere.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setPaletteOpen(true);
-      }
-      // Ctrl+Alt+N: the floating quick note (the desktop-wide shortcut, for when the system kept the key).
-      if (e.ctrlKey && e.altKey && !e.shiftKey && e.key.toLowerCase() === 'n') {
-        e.preventDefault();
-        void window.paroh.quickNote.open();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
-
   useEffect(() => {
     if (!navOpen) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setNavOpen(false);
@@ -136,24 +122,6 @@ export function App() {
   useEffect(() => {
     viewRef.current = view;
   }, [view]);
-  // Hiding and showing panels, like a code editor: Ctrl+\, Ctrl+Shift+\, Ctrl+J, Ctrl+Alt+\, Ctrl+.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const layout = panelShortcut(e);
-      if (!layout) return;
-      e.preventDefault();
-      if (layout === 'focus') toggleFocusMode();
-      else if (layout === 'nav') toggleNav();
-      else {
-        const screen = screenOf(viewRef.current);
-        if (screen && PANELS[screen][layout]) togglePanel(screen, layout);
-        // A screen with no left panel: Ctrl+\ hides the menu instead.
-        else if (layout === 'left') toggleNav();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
   const back = useRef<View[]>([]);
   const forward = useRef<View[]>([]);
   const navigate = useCallback<Navigate>(
@@ -184,13 +152,54 @@ export function App() {
     },
     [],
   );
+  // Every app-wide shortcut, read from the keymap (Settings → Keyboard shortcuts can change each one).
+  const [sheetOpen, setSheetOpen] = useState(false);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-        e.preventDefault();
-        go(e.key === 'ArrowLeft' ? 'back' : 'forward');
+      if (e.repeat) return;
+      const id = shortcutFor(e);
+      if (!id) return;
+      const target = GO_TO[id];
+      switch (id) {
+        case 'palette':
+          setPaletteOpen(true);
+          break;
+        case 'shortcuts':
+          setSheetOpen((o) => !o);
+          break;
+        case 'settings':
+          navigate({ name: 'settings' });
+          break;
+        case 'quickNote':
+          void window.paroh.quickNote.open();
+          break;
+        case 'back':
+        case 'forward':
+          go(id);
+          break;
+        case 'focus':
+          toggleFocusMode();
+          break;
+        case 'nav':
+          toggleNav();
+          break;
+        case 'panelLeft':
+        case 'panelRight':
+        case 'panelBottom': {
+          const side = id === 'panelLeft' ? 'left' : id === 'panelRight' ? 'right' : 'bottom';
+          const screen = screenOf(viewRef.current);
+          if (screen && PANELS[screen][side]) togglePanel(screen, side);
+          // A screen with no left panel: the left panel shortcut hides the menu instead.
+          else if (side === 'left') toggleNav();
+          else return;
+          break;
+        }
+        default:
+          // The rest (save, record, new task) belong to the screen that has them.
+          if (!target) return;
+          navigate(tool(target).open(toEntryDate(new Date())));
       }
+      e.preventDefault();
     };
     // Mouse buttons 3 and 4 are the back and forward side buttons.
     const onMouse = (e: MouseEvent) => {
@@ -199,13 +208,16 @@ export function App() {
         go(e.button === 3 ? 'back' : 'forward');
       }
     };
+    const openSheet = () => setSheetOpen(true);
     window.addEventListener('keydown', onKey);
     window.addEventListener('mouseup', onMouse);
+    window.addEventListener(OPEN_SHORTCUTS, openSheet);
     return () => {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('mouseup', onMouse);
+      window.removeEventListener(OPEN_SHORTCUTS, openSheet);
     };
-  }, [go]);
+  }, [navigate, go]);
   const room = toolOf(view, today);
   const openEntry = useCallback((date: string) => setView({ name: 'editor', date }), []);
   const refreshList = useCallback(() => void refresh(), [refresh]);
@@ -315,12 +327,13 @@ export function App() {
                 </>
               )}
               {focusMode && (
-                <button className="focus-exit" onClick={() => setFocusMode(false)} title="Leave focus mode (Ctrl+.)">
+                <button className="focus-exit" onClick={() => setFocusMode(false)} title={withKeys('Leave focus mode', 'focus')}>
                   Leave focus
                 </button>
               )}
               {/* A downloaded update: restart now or later. Kept out of focus mode so writing is never interrupted. */}
               {!focusMode && <UpdateReadyCard />}
+              {sheetOpen && <ShortcutSheet onClose={() => setSheetOpen(false)} onEdit={() => (setSheetOpen(false), navigate({ name: 'settings' }), window.setTimeout(() => document.getElementById('set-keys')?.scrollIntoView({ block: 'start' }), 120))} />}
               {paletteOpen && <PaletteWithRecorder today={today} onClose={() => setPaletteOpen(false)} onNavigate={navigate} onSearch={(query) => navigate({ name: 'entries', query })} />}
               {/* Keyed by how it was opened, so asking again from Ctrl K starts a fresh panel. */}
               {ask && <AskPanel key={ask.key} start={ask.start} onClose={() => setAsk(null)} onNavigate={navigate} />}
@@ -333,6 +346,20 @@ export function App() {
 }
 
 const SPLASH_MIN_MS = 650;
+
+/** The "Go to" shortcuts and the tool each one opens. */
+const GO_TO: Partial<Record<ShortcutId, ToolId>> = {
+  goHome: 'home',
+  goToday: 'today',
+  goJournal: 'journal',
+  goNotes: 'notepad',
+  goCalendar: 'planner',
+  goTasks: 'tasks',
+  goHabits: 'habits',
+  goMoney: 'money',
+  goAudio: 'audio',
+  goLookback: 'lookback',
+};
 
 /** "Write  /  Journal", "Plan  /  Tasks", or just "Home". */
 function crumbFor(view: View, today: string): string {

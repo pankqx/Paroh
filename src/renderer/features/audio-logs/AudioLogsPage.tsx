@@ -1,4 +1,5 @@
 import { Mic, Square, Trash2 } from 'lucide-react';
+import { shortcutLabel } from '../../app/keymap';
 import { useState } from 'react';
 import { formatDuration, useRecorder } from '../../app/RecorderContext';
 import { AudioPlayer } from '../../components/AudioPlayer';
@@ -61,7 +62,7 @@ export function AudioLogsPage({ today, onOpenEntry }: { today: string; onOpenEnt
       {logs.length === 0 && (
         <div className="audio-empty">
           <p>No recordings yet. Press Record and just talk; it’s saved as you go.</p>
-          {window.paroh.platform === 'desktop' && <p className="micro muted">Ctrl/Cmd+Shift+R records from anywhere in Paroh.</p>}
+          {window.paroh.platform === 'desktop' && shortcutLabel('record') && <p className="micro muted">{shortcutLabel('record')} records from anywhere in Paroh.</p>}
         </div>
       )}
       {groupByDay(logs, today).map((day) => (

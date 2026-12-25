@@ -10,6 +10,7 @@ import { acceptFor, type MediaKind } from '../../../shared/media';
 import type { Entry, EntrySummary } from '../../../shared/types/Entry';
 import type { Mood } from '../../../shared/types/Mood';
 import { isEntryDate } from '../../../shared/types/Entry';
+import { isShortcut } from '../../app/keymap';
 import { beautify, type BeautifyResult } from '../../domain/beautify';
 import { coverForMood } from '../../domain/covers';
 import { formatLongDate } from '../../domain/dates';
@@ -249,7 +250,7 @@ export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenE
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      if (isShortcut(e, 'save')) {
         e.preventDefault();
         void flush();
       } else if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('.suggestion-list, .cover-menu, .swatch-pop')) {

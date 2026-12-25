@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState, type CSSProperties } from 'react';
+import { withKeys } from './keymap';
 import { Mic, Search, Settings2 } from 'lucide-react';
 import type { Navigate, View } from './App';
 import { GROUPS, isLab, tool, toolOf, toolsIn, type ToolId } from './navigation';
@@ -48,7 +49,7 @@ export function Dock({ today, onNavigate, view, onOpenPalette }: Props) {
         <span className="dock-label">Speak</span>
       </button>
       {onOpenPalette && (
-        <button className="dock-btn" onClick={onOpenPalette} aria-label="Search or jump to anything" title="Search (Ctrl K)">
+        <button className="dock-btn" onClick={onOpenPalette} aria-label="Search or jump to anything" title={withKeys('Search', 'palette')}>
           <Search className="dock-icon" size={18} strokeWidth={1.8} aria-hidden="true" />
         </button>
       )}

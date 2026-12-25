@@ -1,4 +1,5 @@
 import { WindowControls } from './WindowControls';
+import { ariaKeys, shortcutLabel, useKeymap } from './keymap';
 import { motion } from 'motion/react';
 import { Mic, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react';
 import type { CSSProperties } from 'react';
@@ -21,7 +22,6 @@ interface Props {
   side?: Side;
 }
 
-const isMac = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform);
 
 /**
  * The sidebar: Search and Speak on top, then every tool by group (Write, Plan, Remember) with its name,
@@ -29,6 +29,7 @@ const isMac = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform)
  * drawer behind the menu button.
  */
 export function Sidebar({ view, today, vaultPath, onNavigate, onChooseVault, onOpenPalette }: Props) {
+  const keymap = useKeymap();
   const open = toolOf(view, today);
   const labs = useLabs();
   const slim = useSidebarSlim();
@@ -50,12 +51,14 @@ export function Sidebar({ view, today, vaultPath, onNavigate, onChooseVault, onO
       </div>
       <div className="side-actions">
         {onOpenPalette && (
-          <button className="side-search" onClick={onOpenPalette} aria-label="Search or jump to anything" aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}>
+          <button className="side-search" onClick={onOpenPalette} aria-label="Search or jump to anything" aria-keyshortcuts={ariaKeys('palette', keymap)}>
             <Search size={15} strokeWidth={1.8} aria-hidden="true" />
             <span className="side-label">Search</span>
-            <kbd className="kbd side-kbd" aria-hidden="true">
-              {isMac ? '⌘' : 'Ctrl'} K
-            </kbd>
+            {shortcutLabel('palette', keymap) && (
+              <kbd className="kbd side-kbd" aria-hidden="true">
+                {shortcutLabel('palette', keymap).replace(/\+/g, ' ')}
+              </kbd>
+            )}
           </button>
         )}
         <button className="side-speak" onClick={speak} title="Speak, and it is written into today’s page">

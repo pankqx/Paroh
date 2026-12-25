@@ -9,6 +9,7 @@ import { useTasks } from '../../hooks/useTasks';
 import { NudgeMenu } from './NudgeMenu';
 import { PRIORITY_LABEL, TaskCard } from './TaskCard';
 import { TaskDetail } from './TaskDetail';
+import { isShortcut } from '../../app/keymap';
 
 type When = 'today' | 'tomorrow' | 'date' | 'someday';
 const WHEN: { id: When; label: string }[] = [
@@ -38,7 +39,7 @@ export function TodoPage({ today }: { today: string }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = (e.target as HTMLElement).closest('input, textarea, select, [contenteditable]');
-      if (!typing && e.key.toLowerCase() === 'n' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (!typing && isShortcut(e, 'newTask')) {
         e.preventDefault();
         input.current?.focus();
       }

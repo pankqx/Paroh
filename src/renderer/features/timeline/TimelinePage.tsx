@@ -27,7 +27,7 @@ export function TimelinePage({ today, entries, onOpenEntry }: Props) {
 
   if (entries.length === 0) {
     return (
-      <div className="page timeline">
+      <div className="page journal-timeline">
         <div className="timeline-empty">
           <h1 className="page-title">Your story starts today</h1>
           <p className="muted">Every entry you write lands here, month by month.</p>
@@ -45,7 +45,7 @@ export function TimelinePage({ today, entries, onOpenEntry }: Props) {
   };
 
   return (
-    <div className="page timeline">
+    <div className="page journal-timeline">
       <div className="page-head">
         <h1 className="page-title">Timeline</h1>
         <div className="page-head-actions">

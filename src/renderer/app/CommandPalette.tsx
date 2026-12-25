@@ -1,4 +1,5 @@
 import { Mic, PenLine, Search } from 'lucide-react';
+import { openShortcutSheet, withKeys } from './keymap';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { Navigate } from './App';
 import { isLab, TOOLS } from './navigation';
@@ -46,7 +47,8 @@ export function CommandPalette({ today, onClose, onNavigate, onSearch, onVoice }
       { id: 'new-entry', group: 'Create', label: 'Write today’s entry', run: done(() => onNavigate({ name: 'editor', date: today })) },
       { id: 'new-note', group: 'Create', label: 'New note', run: done(() => void openNewNote(onNavigate)) },
       { id: 'new-page', group: 'Create', label: 'New page', run: done(() => void openNewPage(onNavigate)) },
-      { id: 'quick-note', group: 'Create', label: 'Quick note (Ctrl+Alt+N)', run: done(() => void window.paroh.quickNote.open()) },
+      { id: 'quick-note', group: 'Create', label: withKeys('Quick note', 'quickNote'), run: done(() => void window.paroh.quickNote.open()) },
+      { id: 'shortcuts', group: 'Go to', label: withKeys('Keyboard shortcuts', 'shortcuts'), run: done(openShortcutSheet) },
       { id: 'voice', group: 'Create', label: 'Start or stop a voice note', run: done(onVoice) },
       { id: 'new-task', group: 'Create', label: 'Add a task', run: done(() => onNavigate({ name: 'todo' })) },
       { id: 'new-money', group: 'Create', label: 'Add money to take or give', run: done(() => onNavigate({ name: 'money' })) },

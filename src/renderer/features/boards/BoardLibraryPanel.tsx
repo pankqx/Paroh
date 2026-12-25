@@ -52,7 +52,7 @@ export function BoardLibraryPanel({ pictures, onAdd, onPickPictures, onDropFiles
       return (
         <section key={g} className="lib-group">
           <h3 className="lib-head">{g}</h3>
-          <div className="lib-grid">
+          <div className="blib-grid">
             {items.map((e) => (
               <button key={e.id} className="lib-el" aria-label={`Add ${e.name.toLowerCase()}`} title={e.name} draggable onDragStart={drag('element', e.id)} onClick={() => onAdd(e.make)}>
                 <svg width="26" height="26" viewBox="0 0 24 24" fill={e.filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">

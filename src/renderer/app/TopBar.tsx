@@ -1,4 +1,5 @@
 import { UpdatePill } from './UpdatePill';
+import { ariaKeys, shortcutLabel, useKeymap } from './keymap';
 import { LocalAiPill } from '../features/ask/LocalAiPill';
 import { Menu, Search, Settings as Gear } from 'lucide-react';
 import type { ReactNode, Ref } from 'react';
@@ -22,10 +23,10 @@ interface Props {
   layout?: ReactNode;
 }
 
-const isMac = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform);
 
 /** The top bar, kept quiet: where you are, the update and local AI notes, and this room's settings. */
 export function TopBar({ crumb, navOpen, onMenu, onOpenPalette, onOpenSettings, showSearch, onRoomSettings, roomSettingsOpen, roomLabel, gearRef, layout }: Props) {
+  const keymap = useKeymap();
   return (
     <header className={`topbar ${showSearch ? 'with-search' : ''}`}>
       <WindowControls />
@@ -42,12 +43,14 @@ export function TopBar({ crumb, navOpen, onMenu, onOpenPalette, onOpenSettings, 
       <div className="topbar-actions">
         <UpdatePill onOpen={onOpenSettings} />
         <LocalAiPill />
-        <button className="search-box" onClick={onOpenPalette} aria-label="Search or jump to anything" aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}>
+        <button className="search-box" onClick={onOpenPalette} aria-label="Search or jump to anything" aria-keyshortcuts={ariaKeys('palette', keymap)}>
           <Search size={16} strokeWidth={1.8} aria-hidden="true" />
           <span className="search-placeholder">Search or jump to…</span>
-          <kbd className="kbd" aria-hidden="true">
-            {isMac ? '⌘' : 'Ctrl'} K
-          </kbd>
+          {shortcutLabel('palette', keymap) && (
+            <kbd className="kbd" aria-hidden="true">
+              {shortcutLabel('palette', keymap).replace(/\+/g, ' ')}
+            </kbd>
+          )}
         </button>
         {layout}
         {onRoomSettings && (

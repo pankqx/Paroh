@@ -3,6 +3,7 @@ import { SPEECH_MODEL } from '../../../shared/speechModel';
 import type { BlockType } from '../../../shared/types/Note';
 import type { DockAction } from '../../domain/dictation';
 import { openRoomSettings } from '../../app/roomSettingsMenu';
+import { withKeys } from '../../app/keymap';
 import { formatMegabytes, useAiFeature, useSpeechModel } from '../../hooks/useAiStatus';
 import { clock } from './format';
 import type { DictationState } from './liveDictation';
@@ -127,7 +128,7 @@ export function DictationBar({ folded = false, onFold, live, error = null, edito
           </span>
         )}
         {onFold && (
-          <button className="icon-btn small np-dict-fold" onClick={() => onFold(false)} aria-label="Open the dictation bar" title="Open the dictation bar (Ctrl+J)">
+          <button className="icon-btn small np-dict-fold" onClick={() => onFold(false)} aria-label="Open the dictation bar" title={withKeys('Open the dictation bar', 'panelBottom')}>
             <ChevronUp size={16} aria-hidden="true" />
           </button>
         )}
@@ -223,7 +224,7 @@ export function DictationBar({ folded = false, onFold, live, error = null, edito
 
       {keys}
       {onFold && !recording && (
-        <button className="icon-btn small np-dict-fold" onClick={() => onFold(true)} aria-label="Fold the dictation bar" title="Fold the dictation bar (Ctrl+J)">
+        <button className="icon-btn small np-dict-fold" onClick={() => onFold(true)} aria-label="Fold the dictation bar" title={withKeys('Fold the dictation bar', 'panelBottom')}>
           <ChevronDown size={16} aria-hidden="true" />
         </button>
       )}

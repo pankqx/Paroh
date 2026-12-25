@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **Paroh for Claude.** A small connector in `mcp/` lets Claude Code or the
+  Claude desktop app on your laptop search and read your journal, notes, pages
+  and tasks, so Claude reads only the pages it needs. Read-only unless you
+  switch writing on; then Claude can add new notes, journal text and tasks,
+  each marked ✦. Money files, audio, photos and `.paroh/` are never shared.
+  Setup: `mcp/README.md`.
+
 ## 0.1.4
 
 - **Security.** Only Paroh's own page can now ask the app to read or write

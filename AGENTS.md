@@ -36,6 +36,8 @@ npm run build:windows  # NSIS installer
 npm run build:msstore  # .appx for the Microsoft Store
 npm run dev:mobile     # the phone build in a browser (vault in IndexedDB)
 npm run build:android  # debug APK (needs the Android SDK)
+npm run mcp:check      # the Claude connector's first view of the vault (mcp/README.md)
+npm run mcp:pack       # dist/paroh.mcpb, the connector as a Claude desktop extension
 ```
 
 Set `PAROH_VAULT=/some/folder` to run against a throwaway vault; it overrides the saved vault and skips onboarding. Lint, typecheck and tests must all pass before a PR.
@@ -173,6 +175,7 @@ The `docs/` folder began as planning documents and is not all current. Trust the
 - `src/shared/`: `ipc-contract.ts`, `types/`, `fs/VaultFs.ts`, the Markdown formats (`listMarkdown`, `noteMarkdown`, `moneyMarkdown`, `spendingMarkdown`, `loansMarkdown`, `ledgerMarkdown`), `flowDiagram.ts`, `recurrence.ts`, `wikilinks.ts`.
 - `src/mobile-main/`: the Capacitor entry and `mobileApi.ts`.
 - `tests/`: as above. `tools/`: `check-site.mjs`, `fake-ollama.mjs`, `stubs/`.
+- `mcp/`: the Paroh connector for Claude, a dependency-free MCP server in plain Node (`paroh-mcp.mjs` for the protocol, `vault.mjs` for reading, search and the three opt-in writes, `frontmatter.mjs`, `manifest.json` for the desktop extension). It runs outside the app, reads the vault files directly and never touches money files, media or `.paroh/`. Its writes follow the vault formats above (notes marked `✦`, tag `from-claude`), so keep it in step when a format changes; `tests/mcp/` checks it against the app's own serializers. Setup: `mcp/README.md`.
 - `assets/`: healing prompts, daily openers, spellcheck dictionaries. `build/`: icons and Store tiles.
 - `site/`: the public website (plain HTML, CSS and JS; no build step). `docs/`: design and planning notes. `references/`: design reference images. `android/`: the Capacitor Android project. `vault/`: a local dev vault, ignored by git.
 

@@ -1,0 +1,50 @@
+{
+  "manifest_version": "0.3",
+  "name": "paroh",
+  "display_name": "Paroh",
+  "version": "0.1.0",
+  "description": "Search and read your Paroh journal, notes, pages and tasks, so Claude reads only the pages a question needs.",
+  "long_description": "Paroh keeps everything you write as Markdown in a folder you own (~/Paroh). This extension lets Claude search that folder and read just the entries, notes and pages it needs. It is read-only unless you switch on writing; then Claude can add notes, journal text and tasks, each marked with ✦ so you can see what it wrote. Money files, audio, photos and Paroh's own .paroh folder are never shared. Nothing goes on the network from this extension.",
+  "author": { "name": "K S Pankaj", "url": "https://github.com/pankqx" },
+  "repository": { "type": "git", "url": "https://github.com/pankqx/Paroh" },
+  "homepage": "https://github.com/pankqx/Paroh",
+  "license": "GPL-3.0-only",
+  "server": {
+    "type": "node",
+    "entry_point": "paroh-mcp.mjs",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/paroh-mcp.mjs", "--vault", "${user_config.vault}"],
+      "env": { "PAROH_MCP_WRITE": "${user_config.allow_write}" }
+    }
+  },
+  "tools": [
+    { "name": "paroh_overview", "description": "A short summary of the vault, the latest entries and your About me page" },
+    { "name": "paroh_search", "description": "Search journal entries, notes, pages, tasks and habits" },
+    { "name": "paroh_read", "description": "Read one document, or a journal day" },
+    { "name": "paroh_list", "description": "List entries, notes or pages, newest first" },
+    { "name": "paroh_tasks", "description": "Your tasks from Tasks.md" },
+    { "name": "paroh_create_note", "description": "Add a note (only when writing is on)" },
+    { "name": "paroh_append_journal", "description": "Add text to a journal entry (only when writing is on)" },
+    { "name": "paroh_add_task", "description": "Add a task (only when writing is on)" }
+  ],
+  "user_config": {
+    "vault": {
+      "type": "directory",
+      "title": "Paroh vault folder",
+      "description": "The folder Paroh keeps your writing in.",
+      "required": true,
+      "default": "${HOME}/Paroh"
+    },
+    "allow_write": {
+      "type": "boolean",
+      "title": "Let Claude add notes, journal text and tasks",
+      "description": "Off: Claude can only read. On: Claude can add new notes, add text at the end of a journal entry and add tasks, each marked ✦. It never deletes or rewrites what you wrote.",
+      "default": false
+    }
+  },
+  "compatibility": {
+    "platforms": ["linux", "darwin", "win32"],
+    "runtimes": { "node": ">=18.0.0" }
+  }
+}

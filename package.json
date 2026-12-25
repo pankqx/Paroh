@@ -21,7 +21,9 @@
     "build:msstore": "electron-vite build && electron-builder --win appx --x64 --publish never",
     "build:mobile": "vite build -c vite.mobile.config.ts",
     "dev:mobile": "vite -c vite.mobile.config.ts",
-    "build:android": "npm run build:mobile && cap sync android && cd android && ./gradlew assembleDebug"
+    "build:android": "npm run build:mobile && cap sync android && cd android && ./gradlew assembleDebug",
+    "mcp:check": "node mcp/paroh-mcp.mjs --check",
+    "mcp:pack": "npx -y @anthropic-ai/mcpb pack mcp dist/paroh.mcpb"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^0.131.0",

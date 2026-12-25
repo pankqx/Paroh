@@ -206,6 +206,15 @@ ollama pull qwen2.5-coder:7b    # explain and fix code blocks
 
 The search index for Ask and By meaning is kept in Paroh's app folder (`~/.config/paroh/meaning/`), never in your vault, and is rebuilt from your files whenever something changes. Delete it with **Forget the index** under Ask my notes in Settings; it is read again the next time you ask. Ollama's own files are never touched.
 
+## Use Paroh with Claude
+
+`mcp/` holds a small connector (an MCP server) that lets Claude Code or the Claude desktop app on your laptop search and read your journal, notes, pages and tasks, so Claude reads only the pages a question needs instead of you pasting them. It is read-only unless you switch writing on, never sees your money files, audio or `.paroh/` folder, and uses no network. Setup takes two commands: see [mcp/README.md](mcp/README.md).
+
+```bash
+npm run mcp:check                                                  # what Claude would see first
+claude mcp add --transport stdio --scope user paroh -- node ~/code/Paroh/mcp/paroh-mcp.mjs
+```
+
 ## Website
 
 The public website lives in `site/`: plain HTML, CSS and one small script, with no build step, no cookies and no analytics. It uses the app's Paper theme with Newsreader and Inter (copied into `site/fonts/` with their licences) and screenshots of the real app in `site/img/`. The download section asks GitHub for the newest published release and links straight to its `.deb`, AppImage and installer; until the first release it shows the build steps. `site/privacy.html` is the privacy policy for the Snap Store and Microsoft Store listings.

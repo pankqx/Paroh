@@ -111,9 +111,18 @@ async function readMarkdown(root, path) {
   }
 }
 
-/** Paroh's own comments (like the one at the top of Tasks.md) are noise to Claude. */
+/**
+ * Paroh's own comments (like the one at the top of Tasks.md) are noise to Claude, so they are left out.
+ * Removing one can join the pieces of another (`<!<!-- x -->-- y -->`), so this repeats until none is left.
+ * The text only ever goes to Claude as plain text, never into a web page.
+ */
 function cleanBody(body) {
-  return body.replace(/<!--[\s\S]*?-->/g, '').replace(/\n{3,}/g, '\n\n').trim();
+  let text = body;
+  for (let before = ''; before !== text; ) {
+    before = text;
+    text = text.replace(/<!--[\s\S]*?-->/g, '');
+  }
+  return text.replace(/\n{3,}/g, '\n\n').trim();
 }
 
 /**

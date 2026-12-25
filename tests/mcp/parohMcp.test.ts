@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { serializeEntry, parseEntry } from '../../src/main/vault/frontmatter';
 import { parseNote, serializeNote } from '../../src/main/stores/NoteStore';
@@ -113,6 +113,12 @@ describe('what Claude may see', () => {
     expect(hits).toEqual(['2026-12/2026-12-21.md']);
   });
 
+  it('leaves out HTML comments, even ones nested to survive one pass', async () => {
+    await writeFile(join(vault, 'pages', 'c.md'), serializePage(page({ id: 'c', title: 'C', body: 'a <!<!-- x -->-- hidden --> b <!-- note -->c' })));
+    const doc = (await loadDocs(vault)).find((d: { path: string }) => d.path === 'pages/c.md');
+    expect(doc.body).toBe('a  b c');
+  });
+
   it('refuses paths outside the vault or into private files', async () => {
     expect(unreadable('../etc/passwd.md')).toBeTruthy();
     expect(unreadable('/home/x.md')).toBeTruthy();
@@ -216,11 +222,11 @@ describe('the MCP server', () => {
   it('finds the vault from the flag, the variable, Paroh settings, then ~/Paroh', async () => {
     const home = await mkdtemp(join(tmpdir(), 'paroh-home-'));
     expect(await findVault({ argv: ['--vault', '~/v'], env: {}, home })).toBe(join(home, 'v'));
-    expect(await findVault({ argv: [], env: { PAROH_VAULT: '/x/y' }, home })).toBe('/x/y');
+    expect(await findVault({ argv: [], env: { PAROH_VAULT: '/x/y' }, home })).toBe(resolve('/x/y'));
     expect(await findVault({ argv: [], env: {}, home })).toBe(join(home, 'Paroh'));
     await mkdir(join(home, 'snap', 'paroh', 'current', '.config', 'Paroh'), { recursive: true });
     await writeFile(join(home, 'snap', 'paroh', 'current', '.config', 'Paroh', 'settings.json'), JSON.stringify({ vaultPath: '/data/journal' }));
-    expect(await findVault({ argv: [], env: {}, home })).toBe('/data/journal');
+    expect(await findVault({ argv: [], env: {}, home })).toBe(resolve('/data/journal'));
     await rm(home, { recursive: true, force: true });
   });
 

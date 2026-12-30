@@ -1,6 +1,8 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import type { View } from './App';
 import { readFlag, setFlag, useFlag } from './devicePrefs';
+import { shortcutFor, shortcutLabel } from './keymap';
+import type { Keymap, ShortcutId } from '../domain/shortcuts';
 
 /*
  * Every side panel in Paroh can be hidden, like the sidebars in a code editor. Each screen says which
@@ -92,24 +94,26 @@ export function useFocusMode(): boolean {
   );
 }
 
-/** Ctrl+\ (left panel), Ctrl+Shift+\ (right panel), Ctrl+J (bottom bar), Ctrl+Alt+\ (the menu), Ctrl+. (focus mode). */
+/**
+ * Ctrl+\ (left panel), Ctrl+Shift+\ (right panel), Ctrl+J (bottom bar), Ctrl+Alt+\ (the menu), Ctrl+. (focus
+ * mode) on a fresh install; Settings → Keyboard shortcuts can change any of them (`keymap.ts`).
+ */
 export type PanelShortcut = 'left' | 'right' | 'bottom' | 'nav' | 'focus';
+const PANEL_ACTIONS: Record<PanelShortcut, ShortcutId> = { left: 'panelLeft', right: 'panelRight', bottom: 'panelBottom', nav: 'nav', focus: 'focus' };
+
 export function panelShortcut(e: Pick<KeyboardEvent, 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey' | 'code' | 'key'>): PanelShortcut | null {
-  if (!(e.ctrlKey || e.metaKey)) return null;
-  // By key position, so it works on keyboards where \ needs another key.
-  if (e.code === 'Backslash' || e.key === '\\' || e.key === '|') {
-    if (e.altKey) return 'nav';
-    return e.shiftKey ? 'right' : 'left';
-  }
-  if (!e.altKey && !e.shiftKey && (e.code === 'Period' || e.key === '.')) return 'focus';
-  if (!e.altKey && !e.shiftKey && (e.code === 'KeyJ' || e.key.toLowerCase() === 'j')) return 'bottom';
-  return null;
+  const id = shortcutFor(e);
+  if (!id) return null;
+  return (Object.keys(PANEL_ACTIONS) as PanelShortcut[]).find((p) => PANEL_ACTIONS[p] === id) ?? null;
 }
 
-export const SHORTCUT_LABELS: Record<PanelShortcut, string> = {
-  left: 'Ctrl+\\',
-  right: 'Ctrl+Shift+\\',
-  bottom: 'Ctrl+J',
-  nav: 'Ctrl+Alt+\\',
-  focus: 'Ctrl+.',
-};
+/** The keys for each panel toggle as they are set now, for tooltips. */
+export function panelKeys(map?: Keymap): Record<PanelShortcut, string> {
+  return {
+    left: shortcutLabel('panelLeft', map),
+    right: shortcutLabel('panelRight', map),
+    bottom: shortcutLabel('panelBottom', map),
+    nav: shortcutLabel('nav', map),
+    focus: shortcutLabel('focus', map),
+  };
+}

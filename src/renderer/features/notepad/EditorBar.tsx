@@ -37,11 +37,29 @@ const MODES: { id: EditorMode; label: string; tip: string }[] = [
  */
 export function EditorBar({ tabs, active, onOpen, onClose, onBoard, onGraph, onFiles, page = false }: Props) {
   const mode = useEditorMode();
+  const strip = useRef<HTMLDivElement>(null);
+  // The open tab always scrolls into sight, like a code editor's.
+  useEffect(() => {
+    strip.current?.querySelector<HTMLElement>('.np-tab.on')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [active, tabs.length]);
+  // A mouse wheel moves along the row of tabs (they only scroll sideways).
+  useEffect(() => {
+    const el = strip.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || el.scrollWidth <= el.clientWidth) return;
+      e.preventDefault();
+      el.scrollLeft += e.deltaY;
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
   return (
     <div className="np-bar">
-      <div className="np-tabs" role="group" aria-label="Open notes and pages">
+      <div className="np-tabs" role="group" aria-label="Open notes and pages" ref={strip}>
         {tabs.map((t) => (
-          <div key={t.id} className={`np-tab ${t.id === active ? 'on' : ''} ${t.page ? 'page' : ''}`}>
+          // `is-page`, not `page`: `.page` is the class of a whole screen and would stretch the tab.
+          <div key={t.id} className={`np-tab ${t.id === active ? 'on' : ''} ${t.page ? 'is-page' : ''}`}>
             <button aria-current={t.id === active ? 'page' : undefined} className="np-tab-name" onClick={() => onOpen(t.id)} onAuxClick={(e) => e.button === 1 && onClose(t.id)} title={t.title}>
               {t.title}
             </button>

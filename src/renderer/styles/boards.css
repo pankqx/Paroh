@@ -169,7 +169,7 @@
 .lib-body { display: flex; flex-direction: column; gap: 16px; }
 .lib-group { display: flex; flex-direction: column; gap: 8px; }
 .lib-head { margin: 0; font: 600 12.5px/1.2 var(--font-sans); color: var(--text-3); }
-.lib-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.blib-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .lib-el { aspect-ratio: 1; display: grid; place-items: center; padding: 0; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); cursor: grab; transition: border-color var(--dur-fast), transform var(--dur-fast) var(--ease-out); }
 .lib-el:hover { border-color: var(--accent); transform: translateY(-1px); }
 .lib-templates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }

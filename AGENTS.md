@@ -110,6 +110,7 @@ App settings are **not** in the vault: `settings.json`, `secrets.json` (API key,
 - `src/renderer/app/App.tsx` holds the `View` union (which screen is open) and the shell: `Sidebar` or `Dock` (Settings → Layout), `TopBar`, `CommandPalette` (Ctrl+K), `AskPanel`, room settings. There is no router library.
 - `src/renderer/app/navigation.ts` lists the tools (`TOOLS`), their groups (Write, Plan, Remember) and `LAB_TOOLS` (`boards`, `library`), which stay hidden until Labs is on in Settings.
 - `src/renderer/features/<name>/` holds one screen each. `src/renderer/hooks/` holds the data hooks (`useTasks`, `useEntries`, `useVault`, …). `src/renderer/domain/` holds pure logic (dates, streaks, loans, spending, dictation, beautify, daily words): no React, no I/O, enforced by ESLint.
+- Keyboard shortcuts: every app-wide shortcut is an action in `domain/shortcuts.ts` (id, label, default keys); `app/keymap.ts` keeps the person's changes in localStorage (`paroh.keymap`) and answers `isShortcut(e, id)` / `shortcutFor(e)`. One listener in `App.tsx` runs them; screens check their own (`save`, `record`, `newTask`) with `isShortcut`. Settings → Keyboard shortcuts (`features/settings/ShortcutsSetting.tsx`) edits them and `app/ShortcutSheet.tsx` is the Ctrl+/ cheat sheet. Never hard-code a key in a tooltip: use `withKeys(text, id)`. A new shortcut is a new entry in `SHORTCUT_ACTIONS`.
 - Styles: `src/renderer/styles/tokens.css` defines the design tokens for each palette (`paper` is the default; also snow, night, forest, sage, ocean, dusk, filament, pixels). Every other CSS file uses the tokens.
 - Editors:
   - Journal: `features/editor/EntryEditor.tsx`, TipTap with `contentExtensions.ts` (StarterKit, task lists, highlight, colour, media block, wikilinks) and Markdown in and out through `tiptap-markdown`. Autosave about 2 s after typing stops (`useAutosave.ts`).
@@ -140,6 +141,8 @@ App settings are **not** in the vault: `settings.json`, `secrets.json` (API key,
 - The snap is `core22`, strict, with plugs `audio-record`, `camera` and `removable-media` (`electron-builder.yml`). `audio-record` and `camera` need `sudo snap connect` until the store grants auto-connect.
 
 ## Gotchas (each one cost a bug)
+
+- **Generic class names clash.** `.page` is a whole screen (`shell.css`), `.timeline` is the Horizons canvas (`app.css`). A modifier such as `page` on a tab, or a screen called `timeline`, picks up those rules (the Notes tabs grew to 150 px this way). Prefix modifiers (`is-page`) and give screens their own name (`journal-timeline`).
 
 - **No native dialogs.** `window.confirm`, `alert` and `prompt` open GTK dialogs that can crash the snap. Use `askConfirm` / `showNotice` from `src/renderer/app/confirmQueue.ts` (drawn by `ConfirmHost`). ESLint blocks the native ones.
 - **Snap home.** Inside a snap `HOME` is `~/snap/paroh/<rev>`. The vault uses `SNAP_REAL_HOME` (`realHome()` in `settings.ts`). Paroh can't write to `~/.config` there, so the GNOME calendar file stays in `.paroh/calendar/` and the person links it with one command (`topBar.ts`).

@@ -8,6 +8,7 @@ import { TopBarSetting, isLinux } from './TopBarSetting';
 import { LocalModelsPanel } from './AiFeatureDetails';
 import { AiFeatureRow, ReminderField, useSettingsView } from './SettingRows';
 import { AboutSection } from './AboutSection';
+import { ShortcutsSetting } from './ShortcutsSetting';
 import { HOME_WORDS_KEY, LABS_KEY, SIDEBAR_SLIM_KEY, setFlag, setNavStyle, useHomeWords, useLabs, useNavStyle, useSidebarSlim, type NavStyle } from '../../app/devicePrefs';
 
 interface Props {
@@ -74,6 +75,8 @@ export function SettingsPage({ onVaultChanged }: Props) {
       </section>
 
       <LayoutSetting />
+
+      {!mobile && <ShortcutsSetting />}
 
       <HomeSetting />
 

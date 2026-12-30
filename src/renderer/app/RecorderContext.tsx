@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { isShortcut } from './keymap';
 
 interface RecorderState {
   recording: boolean;
@@ -88,7 +89,7 @@ export function RecorderProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'r') {
+      if (isShortcut(e, 'record')) {
         e.preventDefault();
         toggle();
       }

@@ -36,7 +36,10 @@
 .habit-swatch.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--habit); }
 .day-picker { display: inline-flex; gap: 4px; }
 .day-chip { position: relative; padding: 6px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-full); font: 500 12px/1.2 var(--font-sans); color: var(--text-2); background: var(--surface); }
+.day-chip { cursor: pointer; }
+.day-chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .day-chip.on { background: var(--habit, var(--ink)); color: #fff; border-color: transparent; }
+.day-chip:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* A habit: one row, opened for details */
 .habit-list { list-style: none; margin: var(--space-4) 0 0; padding: 0; display: flex; flex-direction: column; border-top: 1px solid var(--border); }

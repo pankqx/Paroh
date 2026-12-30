@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 
 export interface SuggestionItem {
   id: string;
@@ -20,6 +20,11 @@ interface Props {
 export const SuggestionList = forwardRef<SuggestionListHandle, Props>(function SuggestionList({ items, command, empty }, ref) {
   const [selected, setSelected] = useState(0);
   const [prevItems, setPrevItems] = useState(items);
+  const list = useRef<HTMLDivElement>(null);
+  // Arrow keys move the highlight; the list scrolls with it, so the picked block is always in sight.
+  useEffect(() => {
+    list.current?.querySelector<HTMLElement>('.suggestion-item.selected')?.scrollIntoView?.({ block: 'nearest' });
+  }, [selected, items]);
   if (items !== prevItems) {
     setPrevItems(items);
     setSelected(0);
@@ -37,7 +42,7 @@ export const SuggestionList = forwardRef<SuggestionListHandle, Props>(function S
   }));
 
   return (
-    <div className="suggestion-list" role="listbox">
+    <div className="suggestion-list" role="listbox" ref={list}>
       {items.length === 0 ? (
         <div className="suggestion-empty">{empty}</div>
       ) : (

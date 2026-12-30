@@ -141,7 +141,8 @@
   padding: 30px clamp(20px, 5vw, 72px) 28px;
   overflow-y: auto;
 }
-.np-page > * { width: 100%; max-width: 760px; }
+/* flex-shrink 0: in a long note the column overflows, and without it the title shrank to one clipped line. */
+.np-page > * { flex-shrink: 0; width: 100%; max-width: 760px; }
 .np-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .np-meta { font: 600 12.5px/1.4 var(--font-sans); color: var(--text-3); }
 .np-save { font: 600 12.5px/1.4 var(--font-sans); color: var(--accent); }
@@ -163,7 +164,10 @@
 .np-confirm span { flex: 1; min-width: 200px; }
 .np-archived { margin: 0; }
 .np-title {
+  /* Full width, so a long title wraps onto a second line and the box grows with it (no scroll arrows). */
   field-sizing: content;
+  width: 100%;
+  overflow: hidden;
   min-height: 1.2em;
   margin: 0;
   padding: 0;
@@ -576,17 +580,20 @@
 .nx-archived { margin-top: 4px; }
 
 /* The bar above a note: tabs, then Live / Source / Split and the page options. */
-.np-bar { flex: none; display: flex; align-items: stretch; min-height: 40px; border-bottom: 1px solid var(--border); background: var(--sidebar, var(--bg)); }
-.np-tabs { flex: 1; min-width: 0; display: flex; overflow-x: auto; scrollbar-width: none; }
-.np-tab { position: relative; display: flex; align-items: center; min-width: 0; max-width: 220px; flex-shrink: 1; border-right: 1px solid var(--border); color: var(--text-3); }
+.np-bar { flex: none; display: flex; align-items: stretch; height: 36px; border-bottom: 1px solid var(--border); background: var(--sidebar, var(--bg)); }
+/* Slim tabs from the left, like a code editor's; past the edge they scroll with the wheel, and the open tab
+   always scrolls into sight. No scroll bar: on Linux it would eat half the bar's height. */
+.np-tabs { flex: 1; min-width: 0; display: flex; align-items: stretch; justify-content: flex-start; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
+.np-tab { position: relative; flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; gap: 2px; min-width: 0; max-width: 200px; height: 100%; margin: 0; padding: 0; border-right: 1px solid var(--border); color: var(--text-3); }
+.np-tab:hover { background: color-mix(in srgb, var(--bg) 55%, transparent); color: var(--text-2); }
 .np-tab.on { background: var(--bg); color: var(--text); box-shadow: inset 0 2px 0 var(--accent); }
-.np-tab-name { min-width: 0; height: 100%; padding: 0 4px 0 14px; border: 0; background: none; color: inherit; font: 500 12.5px/1 var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.np-tab-x { display: grid; place-items: center; width: 22px; height: 22px; margin-right: 6px; padding: 0; border: 0; border-radius: 5px; background: none; color: inherit; opacity: 0.55; }
-.np-tab:hover .np-tab-x, .np-tab.on .np-tab-x { opacity: 1; }
+.np-tab-name { display: flex; align-items: center; min-width: 0; height: 100%; padding: 0 2px 0 12px; border: 0; background: none; color: inherit; font: 500 12.5px/1 var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+.np-tab-x { flex: none; display: grid; place-items: center; width: 20px; height: 20px; margin: 0 6px 0 2px; padding: 0; border: 0; border-radius: 5px; background: none; color: inherit; opacity: 0; }
+.np-tab:hover .np-tab-x, .np-tab.on .np-tab-x, .np-tab:focus-within .np-tab-x { opacity: 1; }
 .np-tab-x:hover { background: var(--surface-3); }
 .np-bar-tools { flex: none; display: flex; align-items: center; gap: 4px; padding: 0 8px; }
 .np-modes { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); }
-.np-mode { height: 26px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--text-3); font: 500 12.5px/1 var(--font-sans); }
+.np-mode { height: 24px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--text-3); font: 500 12.5px/1 var(--font-sans); }
 .np-mode:hover { color: var(--text); }
 .np-mode.on { background: var(--surface-3); color: var(--text); }
 .np-opts { position: relative; }
@@ -817,7 +824,7 @@ button.nb-col-name:hover { background: var(--surface-3); }
 .pages.shared-tabs .pg-tab, .pages.shared-tabs .pg-tab-new { display: none; }
 .pg-trash-btn { flex-shrink: 0; color: var(--text-3); }
 .pg-trash-btn:hover { color: var(--danger); }
-.np-tab.page .np-tab-name::before { content: '▤'; margin-right: 6px; font-size: 11px; color: var(--text-3); }
+.np-tab.is-page .np-tab-name::before { content: '▤'; flex: none; margin-right: 6px; font-size: 11px; color: var(--text-3); }
 
 /* Flow diagrams and board cards inside a note ---------------------------------------------------- */
 .np-blk.t-flow, .np-blk.t-board { flex-direction: column; align-items: stretch; gap: 6px; }

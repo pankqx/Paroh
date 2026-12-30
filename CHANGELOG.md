@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+- **Keyboard shortcuts you can change.** Settings → Keyboard shortcuts lists
+  every shortcut: press Change and then the new keys, Remove one, or Reset one
+  or all. A key already in use asks before it moves, and keys that belong to
+  typing (copy, paste, undo, bold) are refused. Ctrl+/ opens a cheat sheet of
+  them all. New shortcuts: Ctrl+1 to Ctrl+9 open Home, Today, Journal, Notes,
+  Calendar, Tasks, Habits, Money and Look back, and Ctrl+, opens Settings.
+- **Fixed: the tabs above a note were huge** when a page was open beside a
+  note: the page's tab took the size of a whole screen, the names floated in
+  the middle and the open tab was pushed to the far right. Tabs are slim again,
+  start on the left, scroll with the mouse wheel and keep the open one in view.
+- **Fixed: the Journal timeline sat inside a box**, borrowed from the life
+  timeline in Horizons (which in turn got the journal's width).
+- **Fixed: a long note title was cut to one line** with tiny scroll arrows; it
+  now wraps.
+- **Fixed:** the day chips in a custom habit picked up an older style, and the
+  board library's shape grid was laid out as columns of text.
+
 ## 0.1.4
 
 - **Security.** Only Paroh's own page can now ask the app to read or write

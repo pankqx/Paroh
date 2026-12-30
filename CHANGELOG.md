@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.5
 
 - **Keyboard shortcuts you can change.** Settings → Keyboard shortcuts lists
   every shortcut: press Change and then the new keys, Remove one, or Reset one

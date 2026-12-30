@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.5
+## Unreleased
 
 - **Local AI is gone; voice stays.** "Make it beautiful", Ask your notes,
   code help, the board AI and every other feature that ran a local model
@@ -28,6 +28,8 @@
 - **Fixed: the search box in the note list was squashed** in a big vault.
 - The app menu bar (File, Edit, View) no longer shows in the installed app on
   Linux and Windows.
+## 0.1.5
+
 - **Keyboard shortcuts you can change.** Settings → Keyboard shortcuts lists
   every shortcut: press Change and then the new keys, Remove one, or Reset one
   or all. A key already in use asks before it moves, and keys that belong to

@@ -23,8 +23,6 @@ import { useEntries } from '../hooks/useEntries';
 import { useVault } from '../hooks/useVault';
 import { AppFooter } from './AppFooter';
 import { CommandPalette } from './CommandPalette';
-import { AskContext, type AskStart } from '../features/ask/askContext';
-import { AskPanel } from '../features/ask/AskPanel';
 import { LibraryPage } from '../features/library/LibraryPage';
 import { Dock } from './Dock';
 import { GROUPS, tool, toolOf, type ToolId } from './navigation';
@@ -75,9 +73,6 @@ export type Navigate = (view: View) => void;
 
 export function App() {
   const [view, setView] = useState<View>({ name: 'canvas' });
-  // Ask Paroh opens beside whatever screen is showing.
-  const [ask, setAsk] = useState<{ key: number; start?: AskStart } | null>(null);
-  const openAsk = useCallback((start?: AskStart) => setAsk((a) => (a && !start ? a : { key: Date.now(), start })), []);
   const { entries, error, refresh } = useEntries();
   const vault = useVault(useCallback(() => void refresh(), [refresh]));
   const today = toEntryDate(new Date());
@@ -236,8 +231,7 @@ export function App() {
       )}
       {ready && onboarded && (
         <RecorderProvider>
-          <AskContext.Provider value={openAsk}>
-            <div className={`app nav-${navStyle} ${navOpen ? 'nav-open' : ''} ${ask ? 'ask-open' : ''} ${navHidden ? 'nav-hidden' : ''} ${focusMode ? 'focus-mode' : ''} ${ownFrame ? 'own-frame' : ''} ${MAC_INSET ? 'mac-inset' : ''}`}>
+            <div className={`app nav-${navStyle} ${navOpen ? 'nav-open' : ''} ${navHidden ? 'nav-hidden' : ''} ${focusMode ? 'focus-mode' : ''} ${ownFrame ? 'own-frame' : ''} ${MAC_INSET ? 'mac-inset' : ''}`}>
               {navOpen && <div className="nav-backdrop" aria-hidden="true" onClick={() => setNavOpen(false)} />}
               <Sidebar view={view} today={today} vaultPath={vault.path} onNavigate={navigate} onChooseVault={vault.choose} onOpenPalette={() => setPaletteOpen(true)} />
               <div className="app-body">
@@ -335,10 +329,7 @@ export function App() {
               {!focusMode && <UpdateReadyCard />}
               {sheetOpen && <ShortcutSheet onClose={() => setSheetOpen(false)} onEdit={() => (setSheetOpen(false), navigate({ name: 'settings' }), window.setTimeout(() => document.getElementById('set-keys')?.scrollIntoView({ block: 'start' }), 120))} />}
               {paletteOpen && <PaletteWithRecorder today={today} onClose={() => setPaletteOpen(false)} onNavigate={navigate} onSearch={(query) => navigate({ name: 'entries', query })} />}
-              {/* Keyed by how it was opened, so asking again from Ctrl K starts a fresh panel. */}
-              {ask && <AskPanel key={ask.key} start={ask.start} onClose={() => setAsk(null)} onNavigate={navigate} />}
             </div>
-          </AskContext.Provider>
         </RecorderProvider>
       )}
     </MotionConfig>

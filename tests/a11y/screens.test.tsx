@@ -59,18 +59,11 @@ import { CommandPalette } from '../../src/renderer/app/CommandPalette';
 import { Dock } from '../../src/renderer/app/Dock';
 import { SectionTabs } from '../../src/renderer/app/SectionTabs';
 import { AppFooter } from '../../src/renderer/app/AppFooter';
-import { Editor } from '@tiptap/core';
-import CodeBlock from '@tiptap/extension-code-block';
-import Document from '@tiptap/extension-document';
-import Paragraph from '@tiptap/extension-paragraph';
-import Text from '@tiptap/extension-text';
-import { AskPanel } from '../../src/renderer/features/ask/AskPanel';
 import { UpdatePill } from '../../src/renderer/app/UpdatePill';
 import { UpdatesPanel } from '../../src/renderer/features/settings/UpdatesPanel';
 import { UpdateReadyCard } from '../../src/renderer/app/UpdateReadyCard';
 import { LibraryPage } from '../../src/renderer/features/library/LibraryPage';
 import { ReadAloudCard, readVoiceSettings } from '../../src/renderer/features/notepad/SideCards';
-import { CodeHelpBar } from '../../src/renderer/features/pages/CodeHelpBar';
 import { TodayPanel } from '../../src/renderer/features/today/TodayPanel';
 import { TopBarSetting } from '../../src/renderer/features/settings/TopBarSetting';
 
@@ -603,8 +596,8 @@ describe('accessibility (axe-core)', () => {
     for (const room of ['notepad', 'home', 'pages', 'habits'] as const) {
       expect(await violations(<RoomSettings room={room} label={room} anchor={gear} onClose={noop} onOpenAll={noop} />, 'div', undefined, '.room-settings')).toEqual([]);
     }
-    aiFeatures = { transcription: true, 'read-aloud': true, 'notepad-ai': true };
-    expect(await violations(<RoomSettings room="notepad" label="Notepad" focus="transcription" anchor={gear} onClose={noop} onOpenAll={noop} />, 'div', undefined, '.room-settings-models')).toEqual([]);
+    aiFeatures = { transcription: true, 'read-aloud': true };
+    expect(await violations(<RoomSettings room="notepad" label="Notepad" focus="transcription" anchor={gear} onClose={noop} onOpenAll={noop} />, 'div', undefined, '.room-settings')).toEqual([]);
   });
 
   it('the camera has no violations, even when there is no camera to open', async () => {
@@ -777,15 +770,9 @@ describe('accessibility (axe-core)', () => {
     expect(await violations(<MetadataRail mood="sad" tags={['family']} words={12} minutes={1} backlinks={[{ date: '2026-09-29', title: 'Linked' }]} onOpenEntry={noop} onMood={noop} onTags={noop} onDelete={noop} />)).toEqual([]);
   });
 
-  it('local AI has no violations: Ask Paroh, Library, Read aloud, code help, AI mind map and model choices', async () => {
+  it('Library, Read aloud and Boards have no violations', async () => {
     const noop = () => {};
-    expect(await violations(<AskPanel onClose={noop} onNavigate={noop} />, 'div')).toEqual([]);
-    aiFeatures = { 'ask-notes': true };
-    expect(await violations(<AskPanel onClose={noop} onNavigate={noop} />, 'div')).toEqual([]);
-    expect(await violations(<AskPanel start={{ kind: 'ask', question: 'What did I decide about the project?' }} onClose={noop} onNavigate={noop} />, 'div')).toEqual([]);
     expect(await violations(<LibraryPage onNavigate={noop} />)).toEqual([]);
-    const byMeaning = (host: HTMLElement) => host.querySelector<HTMLButtonElement>('.lib-meaning')?.click();
-    expect(await violations(<LibraryPage onNavigate={noop} />, 'main', byMeaning, '.lib-meaning[aria-pressed="true"]')).toEqual([]);
 
     const settings = readVoiceSettings();
     const card = (props: Partial<Parameters<typeof ReadAloudCard>[0]>) => (
@@ -796,27 +783,14 @@ describe('accessibility (axe-core)', () => {
     expect(await violations(card({ voiceModel: { state: 'ready', bytes: 99_000_000 }, playing: true, loading: 40, error: 'The neural voice stopped.' }))).toEqual([]);
     expect(await violations(card({ engine: 'system' }))).toEqual([]);
 
-    const editor = new Editor({ extensions: [Document, Paragraph, Text, CodeBlock], content: '<pre><code class="language-ts">const a = 1;</code></pre>' });
-    editor.commands.setTextSelection(3);
-    expect(await violations(<CodeHelpBar editor={editor} enabled={false} onTurnOn={noop} onSuggest={noop} />, 'main', undefined, '.pg-codebar')).toEqual([]);
-    expect(await violations(<CodeHelpBar editor={editor} enabled onTurnOn={noop} onSuggest={noop} />, 'main', undefined, '.pg-codebar button')).toEqual([]);
-    editor.destroy();
-
     const board: Board = { schema_version: 1, id: 'ideas', title: 'Ideas', createdAt: '2026-10-02T09:00:00.000Z', updatedAt: '2026-10-02T09:00:00.000Z', items: [] };
     const capture = HTMLElement.prototype.setPointerCapture;
     HTMLElement.prototype.setPointerCapture = () => {};
-    const aiPop = [
-      (host: HTMLElement) => host.querySelector<HTMLButtonElement>('button[aria-label="AI mind map"]')?.click(),
-      (host: HTMLElement) => host.querySelector('.board-stage')?.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: 200, clientY: 200, button: 0 })),
-    ];
     try {
-      expect(await violations(<BoardEditor initial={board} today="2026-10-02" onBack={noop} />, 'main', aiPop, '.board-ai-pop')).toEqual([]);
-      aiFeatures = { 'board-ai': true, 'ask-notes': true, 'notepad-ai': true, 'read-aloud': true };
-      expect(await violations(<BoardEditor initial={board} today="2026-10-02" onBack={noop} />, 'main', aiPop, '.board-ai-pop input')).toEqual([]);
+      expect(await violations(<BoardEditor initial={board} today="2026-10-02" onBack={noop} />, 'main')).toEqual([]);
     } finally {
       HTMLElement.prototype.setPointerCapture = capture;
     }
-    expect(await violations(<SettingsPage onVaultChanged={noop} />, 'main', undefined, '.ai-roles select')).toEqual([]);
   });
 
   it('updates have no violations in any state, and the top-bar chip only shows when a version waits', async () => {

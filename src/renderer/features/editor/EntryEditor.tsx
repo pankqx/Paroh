@@ -3,16 +3,13 @@ import Placeholder from '@tiptap/extension-placeholder';
 import { Focus } from '@tiptap/extensions';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { canOfferTemplates, ENTRY_TEMPLATES, entryTemplate } from './entryTemplates';
-import { ArrowLeft, Check, CheckCircle2, ListPlus, Loader2, Settings2, Sparkles, Undo2, X } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { ArrowLeft, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { acceptFor, type MediaKind } from '../../../shared/media';
 import type { Entry, EntrySummary } from '../../../shared/types/Entry';
 import type { Mood } from '../../../shared/types/Mood';
 import { isEntryDate } from '../../../shared/types/Entry';
 import { isShortcut } from '../../app/keymap';
-import { beautify, type BeautifyResult } from '../../domain/beautify';
-import { coverForMood } from '../../domain/covers';
 import { formatLongDate } from '../../domain/dates';
 import { countWords, readMinutes } from '../../domain/wordCount';
 import { contentExtensions, getMarkdown } from './contentExtensions';
@@ -30,9 +27,6 @@ import { useVoiceNote } from './useVoiceNote';
 import { useJournalDictation } from './useJournalDictation';
 import { PageStyleMenu } from './PageStyleMenu';
 import { pageStyleProps, usePageStyle } from './pageStyle';
-import { POLISH_STYLE_KEY, hasWriting, polishMarkdown } from './storyPolish';
-import { POLISH_STYLES, type PolishStyle } from '../../../shared/noteTools';
-import { openRoomSettings } from '../../app/roomSettingsMenu';
 import { VOICE_TYPING, takeVoiceTypingRequest } from '../../app/voiceTyping';
 
 interface Props {
@@ -49,35 +43,10 @@ interface Props {
   tabs?: ReactNode;
 }
 
-/** "Make it beautiful" with the local model: running, done (ready to keep or undo) or failed. */
-type Polish =
-  | { stage: 'running'; style: PolishStyle; before: string; run: number }
-  | { stage: 'done'; style: PolishStyle; before: string; model: string }
-  | { stage: 'error'; style: PolishStyle; message: string; setup: boolean };
-
-function savedPolishStyle(): PolishStyle {
-  try {
-    const v = localStorage.getItem(POLISH_STYLE_KEY);
-    return POLISH_STYLES.some((s) => s.id === v) ? (v as PolishStyle) : 'story';
-  } catch {
-    return 'story';
-  }
-}
-
-interface Beautified {
-  result: BeautifyResult;
-  before: Entry;
-  added?: number;
-}
 
 export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenEntry, onOpenPage, onOpenNote, onBack, onSaved, tabs }: Props) {
   const [entry, setEntry] = useState<Entry>(initial);
   const [message, setMessage] = useState<string | null>(null);
-  const [beautified, setBeautified] = useState<Beautified | null>(null);
-  const [shimmer, setShimmer] = useState(0);
-  const [polish, setPolish] = useState<Polish | null>(null);
-  const [polishStyle, setPolishStyle] = useState<PolishStyle>(savedPolishStyle);
-  const polishRun = useRef(0);
   const page = usePageStyle();
   const entryRef = useRef(entry);
   const { status, change, flush, isDirty } = useAutosave(onSaved);
@@ -270,86 +239,6 @@ export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenE
     editor.commands.focus('start');
   }
 
-  function makeBeautiful() {
-    if (!editor) return;
-    setPolish(null);
-    const before = entryRef.current;
-    const result = beautify({ title: before.title, body: getMarkdown(editor), date: before.date });
-    editor.commands.setContent(result.body, { emitUpdate: false });
-    update({ title: result.title, body: getMarkdown(editor), cover: before.cover ?? coverForMood(before.mood) });
-    setBeautified({ result, before });
-    setShimmer((n) => n + 1);
-  }
-
-  function undoBeautify() {
-    if (!editor || !beautified) return;
-    editor.commands.setContent(beautified.before.body, { emitUpdate: false });
-    update({ title: beautified.before.title, body: beautified.before.body, cover: beautified.before.cover });
-    setBeautified(null);
-  }
-
-  async function makeItBeautiful(style: PolishStyle) {
-    if (!editor || polish?.stage === 'running') return;
-    setPolishStyle(style);
-    try {
-      localStorage.setItem(POLISH_STYLE_KEY, style);
-    } catch {
-      // Remembered for this session only.
-    }
-    // Trying another style starts again from what you wrote, not from the last rewrite.
-    const before = polish?.stage === 'done' ? polish.before : getMarkdown(editor);
-    if (polish?.stage === 'done') editor.commands.setContent(before, { emitUpdate: false });
-    const { from, to, empty } = editor.state.selection;
-    const selected = empty ? '' : editor.state.doc.textBetween(from, to, '\n\n', '\n');
-    const source = selected.trim().length > 20 ? selected : before;
-    if (!hasWriting(source)) {
-      setPolish({ stage: 'error', style, message: 'Write a few lines first, then make them beautiful.', setup: false });
-      return;
-    }
-    const run = ++polishRun.current;
-    setBeautified(null);
-    setPolish({ stage: 'running', style, before, run });
-    const result = await polishMarkdown(source, entryRef.current.title, style, async (input, s) => {
-      const r = await window.paroh.localAi.run('polish', input, s);
-      if (!r.ok) return r;
-      return r.value.kind === 'blocks' ? { ok: true, value: { blocks: r.value.blocks, model: r.value.model } } : { ok: false, error: 'The model sent back something unexpected. Try again.' };
-    }, () => polishRun.current !== run);
-    if (polishRun.current !== run || editor.isDestroyed) return;
-    if (!result.ok) {
-      setPolish({ stage: 'error', style, message: result.error, setup: /turn on|ollama|model/i.test(result.error) });
-      return;
-    }
-    if (source === selected) editor.chain().focus().insertContentAt({ from, to }, result.value.markdown).run();
-    else editor.commands.setContent(result.value.markdown, { emitUpdate: false });
-    update({ body: getMarkdown(editor) });
-    setPolish({ stage: 'done', style, before, model: result.value.model });
-    setShimmer((n) => n + 1);
-  }
-
-  function undoPolish() {
-    if (!editor || polish?.stage !== 'done') return;
-    editor.commands.setContent(polish.before, { emitUpdate: false });
-    update({ body: getMarkdown(editor) });
-    setPolish(null);
-  }
-
-  function stopPolish() {
-    polishRun.current++;
-    void window.paroh.localAi.cancel();
-    setPolish(null);
-  }
-
-  async function addPlansToTodo() {
-    if (!beautified) return;
-    let added = 0;
-    for (const t of beautified.result.tasks) {
-      const r = await window.paroh.tasks.create({ text: t.text, ...(t.due ? { dueDate: t.due } : {}) });
-      if (r.ok) added++;
-      else setMessage(r.error);
-    }
-    setBeautified({ ...beautified, added });
-  }
-
   async function remove() {
     if (!(await askConfirm({ title: `Delete the entry for ${formatLongDate(entry.date)}?`, message: 'This removes the file from your vault.', confirmLabel: 'Delete', danger: true }))) return;
     const result = await window.paroh.entries.delete(entry.date);
@@ -400,10 +289,6 @@ export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenE
           onOpenCamera={() => setCamera(true)}
           voice={voice}
           speak={{ listening, ready: dictation.ready, hearing: !!dictation.state?.hearing, toggle: () => void dictation.toggle() }}
-          onPolish={(s) => void makeItBeautiful(s)}
-          polishing={polish?.stage === 'running'}
-          polishStyle={polishStyle}
-          onBeautify={makeBeautiful}
         />
         {listening && dictation.state && <ListeningBar state={dictation.state} onStop={() => void dictation.toggle()} />}
         {camera && (
@@ -415,87 +300,6 @@ export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenE
             }}
           />
         )}
-        <AnimatePresence>
-          {polish && (
-            <motion.div key="polish" className="beautify-card" role="status" initial={{ opacity: 0, y: -8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}>
-              {polish.stage === 'running' ? <Loader2 size={18} className="beautify-icon spin" aria-hidden="true" /> : <Sparkles size={18} className="beautify-icon" aria-hidden="true" />}
-              <div className="grow">
-                <div className="beautify-title">
-                  {polish.stage === 'running' ? 'Making it beautiful on this computer…' : polish.stage === 'done' ? `Rewritten in the ${POLISH_STYLES.find((x) => x.id === polish.style)?.label ?? ''} style` : 'Could not make it beautiful'}
-                </div>
-                <div className="beautify-detail">
-                  {polish.stage === 'running' && 'Your words stay on this computer. A long entry can take a little while.'}
-                  {polish.stage === 'done' && (
-                    <span className="polish-styles" role="group" aria-label="Try another style">
-                      Try another:
-                      {POLISH_STYLES.filter((x) => x.id !== polish.style).map((x) => (
-                        <button key={x.id} className="chip chip-small" onClick={() => void makeItBeautiful(x.id)} title={x.hint}>
-                          {x.label}
-                        </button>
-                      ))}
-                    </span>
-                  )}
-                  {polish.stage === 'error' && polish.message}
-                </div>
-              </div>
-              {polish.stage === 'running' && (
-                <button className="btn btn-small" onClick={stopPolish}>
-                  Stop
-                </button>
-              )}
-              {polish.stage === 'done' && (
-                <>
-                  <button className="btn btn-small btn-accent" onClick={() => setPolish(null)}>
-                    <Check size={14} aria-hidden="true" />
-                    Keep
-                  </button>
-                  <button className="btn btn-small" onClick={undoPolish}>
-                    <Undo2 size={14} aria-hidden="true" />
-                    Undo
-                  </button>
-                </>
-              )}
-              {polish.stage === 'error' && polish.setup && (
-                <button className="btn btn-small" onClick={() => openRoomSettings({ focus: 'notepad-ai' })}>
-                  <Settings2 size={14} aria-hidden="true" />
-                  Set up
-                </button>
-              )}
-              {polish.stage !== 'running' && (
-                <button className="icon-btn small" aria-label="Close" onClick={() => setPolish(null)}>
-                  <X size={15} aria-hidden="true" />
-                </button>
-              )}
-            </motion.div>
-          )}
-          {beautified && (
-            <motion.div className="beautify-card" role="status" initial={{ opacity: 0, y: -8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>
-              <Sparkles size={18} className="beautify-icon" aria-hidden="true" />
-              <div className="grow">
-                <div className="beautify-title">Made beautiful, right here on your device</div>
-                <div className="beautify-detail">{beautified.result.changes.length ? sentence(beautified.result.changes) : 'It was already lovely. Nothing needed changing.'}</div>
-              </div>
-              {beautified.result.tasks.length > 0 &&
-                (beautified.added !== undefined ? (
-                  <span className="beautify-added">
-                    <CheckCircle2 size={15} aria-hidden="true" /> Added to To-Do
-                  </span>
-                ) : (
-                  <button className="btn btn-small btn-accent" onClick={() => void addPlansToTodo()}>
-                    <ListPlus size={15} aria-hidden="true" />
-                    Add {beautified.result.tasks.length} to To-Do
-                  </button>
-                ))}
-              <button className="btn btn-small" onClick={undoBeautify}>
-                <Undo2 size={14} aria-hidden="true" />
-                Undo
-              </button>
-              <button className="icon-btn small" aria-label="Close" onClick={() => setBeautified(null)}>
-                <X size={15} aria-hidden="true" />
-              </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
         {!templatesHidden && canOfferTemplates(entry.body) && (
           <div className="entry-templates" role="group" aria-label="Start from a template">
             <span className="entry-templates-label">Start from</span>
@@ -510,7 +314,6 @@ export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenE
           </div>
         )}
         <div className="editor-body-wrap">
-          {shimmer > 0 && <div className="beautify-shimmer" key={shimmer} aria-hidden="true" />}
           <EditorContent editor={editor} className={`editor-body ${dropCap ? 'dropcap' : ''}`} />
         </div>
         <MetadataRail
@@ -564,11 +367,6 @@ function keepLineCentred(view: { dom: HTMLElement; coordsAtPos: (pos: number) =>
   } catch {
     // The caret is not laid out yet.
   }
-}
-
-function sentence(parts: string[]): string {
-  const text = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
-  return `${text[0].toUpperCase()}${text.slice(1)}.`;
 }
 
 function SaveStatusText({ status, isNew }: { status: SaveStatus; isNew: boolean }) {

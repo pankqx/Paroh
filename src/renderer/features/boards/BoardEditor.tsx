@@ -98,7 +98,6 @@ const TOOLS: { id: Tool; label: string; key?: string; Icon: LucideIcon }[] = [
   { id: 'text', label: 'Text', key: 'T', Icon: Type },
   { id: 'frame', label: 'Frame', key: 'F', Icon: Frame },
   { id: 'mind', label: 'Mind map', key: 'M', Icon: Network },
-  { id: 'ai-mind', label: 'AI mind map', Icon: Sparkles },
   { id: 'image', label: 'Picture', key: 'I', Icon: ImageIcon },
   { id: 'table', label: 'Table', Icon: Table },
   { id: 'chart', label: 'Chart', Icon: ChartColumn },

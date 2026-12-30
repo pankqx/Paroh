@@ -1,12 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { SPEECH_MODEL } from '../../../shared/speechModel';
 import type { SettingsView } from '../../../shared/ipc-contract';
 import { VOICE_MODEL } from '../../../shared/voiceModel';
 import { formatMegabytes, useSpeechModel, useVoiceModel } from '../../hooks/useAiStatus';
-import { MODEL_ROLES, type IndexStatus, type ModelRole } from '../../../shared/localAi';
-import { AI_CHANGED } from '../../hooks/useAiStatus';
-import { useLocalModels } from '../ask/useLocalModels';
-import { useLocalAi } from '../notepad/useLocalAi';
 
 /** The Anthropic API key for Editor's Note. The key goes to main once and never comes back. */
 export function ApiKeyField({ settings, onChanged }: { settings: SettingsView; onChanged: () => void }) {
@@ -147,119 +143,6 @@ function DownloadedModelPanel({ kind }: { kind: 'speech' | 'voice' }) {
           {error ?? (status?.state === 'error' ? status.message : '')}
         </p>
       )}
-    </div>
-  );
-}
-
-/** Whether Ollama is running here and which model the Notepad's tools will use. */
-export function LocalAiPanel() {
-  const { status, refresh } = useLocalAi();
-  return (
-    <div className="ai-details" aria-live="polite">
-      {status === null && <span className="small muted">Looking for Ollama…</span>}
-      {status && status.reachable && status.model && (
-        <span className="small">
-          Ollama is running. Notes and the journal write with <b>{status.model}</b>; change it under “Models on this laptop” below.
-        </span>
-      )}
-      {status && (!status.reachable || !status.model) && (
-        <div className="settings-actions">
-          <span className="small">{status.error}</span>
-          <button className="btn" onClick={() => void refresh()}>
-            Check again
-          </button>
-        </div>
-      )}
-      <p className="micro muted">
-        Get Ollama from <a href="https://ollama.com/download" target="_blank" rel="noreferrer">ollama.com</a>, then run “ollama pull qwen3.5:4b”. Paroh only ever talks to Ollama on this computer.
-      </p>
-    </div>
-  );
-}
-
-/** Which Ollama model does which job. "Automatic" lets Paroh pick the best one installed. */
-export function LocalModelsPanel() {
-  const { view, refresh } = useLocalModels();
-  async function pick(role: ModelRole, name: string) {
-    await window.paroh.localAi.setModel(role, name || null);
-    window.dispatchEvent(new Event(AI_CHANGED));
-    await refresh();
-  }
-  if (!view) return <p className="small muted">Looking for Ollama…</p>;
-  if (!view.reachable) {
-    return (
-      <div className="settings-actions">
-        <span className="small">{view.error ?? 'Ollama is not running on this computer.'}</span>
-        <button className="btn" onClick={() => void refresh()}>
-          Check again
-        </button>
-      </div>
-    );
-  }
-  return (
-    <div className="ai-roles">
-      {MODEL_ROLES.map((role) => {
-        const choices = view.installed.filter((m) => m.embedding === role.embedding);
-        const using = view.roles[role.id];
-        return (
-          <label key={role.id} className="ai-role">
-            <span className="ai-role-label">
-              {role.label}
-              {!using && <span className="micro muted">Nothing installed yet · ollama pull {role.suggested}</span>}
-            </span>
-            <select value={view.picked[role.id] ?? ''} onChange={(e) => void pick(role.id, e.target.value)}>
-              <option value="">Automatic{using && !view.picked[role.id] ? ` (${using})` : ''}</option>
-              {choices.map((m) => (
-                <option key={m.name} value={m.name}>
-                  {m.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        );
-      })}
-      <p className="micro muted">Suggested: {MODEL_ROLES.map((r) => r.suggested).join(', ')}. Pull them with “ollama pull &lt;name&gt;”.</p>
-    </div>
-  );
-}
-
-/** The meaning index behind Ask Paroh: how big it is, and a way to delete it. It is rebuilt from your files when needed. */
-export function AskIndexPanel() {
-  const [status, setStatus] = useState<IndexStatus | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    void window.paroh.localAi.index.status().then((s) => live && setStatus(s));
-    const off = window.paroh.localAi.index.onChanged(setStatus);
-    return () => {
-      live = false;
-      off();
-    };
-  }, []);
-
-  async function forget() {
-    const r = await window.paroh.localAi.index.forget();
-    setMessage(r.ok ? 'Forgotten. Paroh reads your notes again the next time you ask.' : r.error);
-    setStatus(await window.paroh.localAi.index.status());
-  }
-
-  const text =
-    status === null
-      ? 'Reading the index…'
-      : status.state === 'indexing'
-        ? `Reading your notes… ${status.done} of ${status.total}`
-        : status.passages > 0
-          ? `${status.passages} passages indexed${status.model ? ` with ${status.model}` : ''}, kept in Paroh’s app folder, not your vault.`
-          : 'Nothing indexed yet. Paroh reads your notes the first time you ask.';
-  return (
-    <div className="ai-details" aria-live="polite">
-      <div className="settings-actions">
-        <span className="small">{text}</span>
-        <button className="btn" onClick={() => void forget()} disabled={!status || status.passages === 0 || status.state === 'indexing'}>
-          Forget the index
-        </button>
-      </div>
-      {message && <p className="micro muted">{message}</p>}
     </div>
   );
 }

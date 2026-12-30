@@ -9,8 +9,6 @@ import type { PageSummary } from '../../../shared/types/Page';
 import type { Task } from '../../../shared/types/Task';
 import type { Navigate } from '../../app/App';
 import { formatLongDate } from '../../domain/dates';
-import { useAiFeature } from '../../hooks/useAiStatus';
-import { openRoomSettings } from '../../app/roomSettingsMenu';
 
 type Kind = 'Notes' | 'Voice' | 'Pages' | 'Boards' | 'Journal' | 'Tasks';
 const FILTERS = ['All', 'Notes', 'Voice', 'Pages', 'Boards', 'Journal', 'Tasks', 'Starred'] as const;
@@ -90,15 +88,15 @@ export function libraryItems(d: Data, onNavigate: Navigate): Item[] {
 
 /**
  * Library: everything written, said, planned and drawn, in one place. Search by words, or by meaning
- * (Ollama on this computer, when Ask Paroh is turned on).
+ * (search by meaning was taken out with the local AI features).
  */
 export function LibraryPage({ onNavigate }: { onNavigate: Navigate }) {
   const [data, setData] = useState<Data | null>(null);
   const [filter, setFilter] = useState<Filter>('All');
   const [query, setQuery] = useState('');
-  const [meaning, setMeaning] = useState(false);
+  // Search by meaning used a local model; it was taken out with the other local AI features.
+  const meaning = false as boolean;
   const [hits, setHits] = useState<{ query: string; hits: MeaningHit[] } | { query: string; error: string } | null>(null);
-  const askOn = useAiFeature('ask-notes');
 
   useEffect(() => {
     let live = true;
@@ -176,10 +174,6 @@ export function LibraryPage({ onNavigate }: { onNavigate: Navigate }) {
             </button>
           )}
         </label>
-        <button className={`lib-meaning ${meaning ? 'on' : ''}`} aria-pressed={meaning} onClick={() => (askOn === false && !meaning ? openRoomSettings({ focus: 'ask-notes' }) : setMeaning((m) => !m))} title={askOn === false ? 'Search by meaning is off: opens the switch (Ollama on this computer)' : 'Find things that mean the same, not just the same words'}>
-          <Sparkles size={15} aria-hidden="true" />
-          By meaning
-        </button>
       </div>
 
       <div className="lib-filters" role="tablist" aria-label="Show">

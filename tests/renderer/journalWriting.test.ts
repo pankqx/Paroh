@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PAGE, pageStyleProps, parsePageStyle } from '../../src/renderer/features/editor/pageStyle';
-import { hasWriting, polishMarkdown, splitForPolish, type Polisher } from '../../src/renderer/features/editor/storyPolish';
 import { phraseParts } from '../../src/renderer/features/editor/useJournalDictation';
 
 describe('Voice typing in the journal', () => {
@@ -38,38 +37,5 @@ describe('The journal page', () => {
     expect(vars['--page-width']).toBe('100%');
     expect(vars['--page-size']).toBe('25px');
     expect((pageStyleProps(DEFAULT_PAGE).style as Record<string, string>)['--page-width']).toBe('980px');
-  });
-});
-
-describe('Make it beautiful', () => {
-  const entry = ['i woke up late and the sun was out', '', '![beach](photo.jpg)', '', 'we went to the sea', '', '```', 'code stays', '```'].join('\n');
-
-  it('keeps photos and code apart from the writing', () => {
-    const parts = splitForPolish(entry);
-    expect(parts.map((p) => p.fixed)).toEqual([false, true, false, true]);
-    expect(parts[1].markdown).toBe('![beach](photo.jpg)');
-    expect(hasWriting('![a](b.png)')).toBe(false);
-    expect(hasWriting(entry)).toBe(true);
-  });
-
-  it('rewrites only the writing and leaves every photo where it was', async () => {
-    const seen: string[] = [];
-    const polish: Polisher = async (input) => {
-      seen.push(input.blocks.map((b) => b.text).join(' '));
-      return { ok: true, value: { model: 'qwen3.5:4b', blocks: input.blocks.map((b, i) => ({ ...b, id: `b${i}`, text: b.text.toUpperCase() })) } };
-    };
-    const r = await polishMarkdown(entry, '', 'story', polish);
-    expect(r.ok).toBe(true);
-    if (!r.ok) return;
-    expect(seen).toHaveLength(2);
-    expect(r.value.markdown).toContain('I WOKE UP LATE');
-    expect(r.value.markdown).toContain('![beach](photo.jpg)');
-    expect(r.value.markdown).toContain('code stays');
-    expect(r.value.markdown.indexOf('photo.jpg')).toBeLessThan(r.value.markdown.indexOf('WE WENT'));
-  });
-
-  it('stops at the first failure so nothing is half changed', async () => {
-    const r = await polishMarkdown(entry, '', 'clear', async () => ({ ok: false, error: 'Ollama is not running.' }));
-    expect(r).toEqual({ ok: false, error: 'Ollama is not running.' });
   });
 });

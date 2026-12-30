@@ -1,8 +1,7 @@
 import { X } from 'lucide-react';
 import { useEffect, useRef, type RefObject } from 'react';
-import { OLLAMA_FEATURES, type AiFeatureId } from '../../shared/aiFeatures';
+import { RETIRED_AI_FEATURES, type AiFeatureId } from '../../shared/aiFeatures';
 import { CompactAppearance } from '../components/AppearancePicker';
-import { LocalModelsPanel } from '../features/settings/AiFeatureDetails';
 import { AiFeatureRow, ReminderField, useSettingsView } from '../features/settings/SettingRows';
 import { ROOM_SETTINGS } from './roomSettingsMenu';
 import type { ToolId } from './navigation';
@@ -28,10 +27,10 @@ export function RoomSettings({ room, label, focus, anchor, onClose, onOpenAll }:
   const mobile = window.paroh.platform === 'mobile';
   const spec = ROOM_SETTINGS[room];
   // On the phone, AI features and the reminder live in the desktop app. A switch asked for from somewhere
-  // else in the room (Ask Paroh opens anywhere) is shown first even if it isn't one of the room's own.
-  const features = mobile ? [] : focus && !spec.features.includes(focus) ? [focus, ...spec.features] : spec.features;
+  // else in the room is shown first even if it isn't one of the room's own.
+  const asked = focus && !RETIRED_AI_FEATURES.includes(focus) ? focus : undefined;
+  const features = mobile ? [] : asked && !spec.features.includes(asked) ? [asked, ...spec.features] : spec.features;
   const reminder = !mobile && spec.reminder;
-  const showModels = features.some((id) => OLLAMA_FEATURES.includes(id) && settings?.aiFeatures[id] === true);
 
   // Esc or a click anywhere else closes it; focus goes back to the gear.
   useEffect(() => {
@@ -93,12 +92,6 @@ export function RoomSettings({ room, label, focus, anchor, onClose, onOpenAll }:
             <AiFeatureRow key={id} id={id} settings={settings} onChanged={() => void load()} />
           ))}
         </ul>
-      )}
-      {showModels && (
-        <details className="room-settings-models">
-          <summary>Models on this laptop</summary>
-          <LocalModelsPanel />
-        </details>
       )}
       {reminder && (
         <section className="room-settings-part" aria-labelledby="room-reminder">

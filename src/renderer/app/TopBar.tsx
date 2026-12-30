@@ -1,6 +1,5 @@
 import { UpdatePill } from './UpdatePill';
 import { ariaKeys, shortcutLabel, useKeymap } from './keymap';
-import { LocalAiPill } from '../features/ask/LocalAiPill';
 import { Menu, Search, Settings as Gear } from 'lucide-react';
 import type { ReactNode, Ref } from 'react';
 import { BrandMark } from '../components/BrandMark';
@@ -42,7 +41,6 @@ export function TopBar({ crumb, navOpen, onMenu, onOpenPalette, onOpenSettings, 
       </div>
       <div className="topbar-actions">
         <UpdatePill onOpen={onOpenSettings} />
-        <LocalAiPill />
         <button className="search-box" onClick={onOpenPalette} aria-label="Search or jump to anything" aria-keyshortcuts={ariaKeys('palette', keymap)}>
           <Search size={16} strokeWidth={1.8} aria-hidden="true" />
           <span className="search-placeholder">Search or jump to…</span>

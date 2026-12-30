@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
-import { AI_FEATURES, OLLAMA_FEATURES } from '../../../shared/aiFeatures';
+import { AI_FEATURES } from '../../../shared/aiFeatures';
 import { SupportLine } from '../../components/SupportLine';
 import { AppearancePicker } from '../../components/AppearancePicker';
 import { chooseVaultFolder } from '../../hooks/useVault';
 import { UpdatesPanel } from './UpdatesPanel';
 import { TopBarSetting, isLinux } from './TopBarSetting';
-import { LocalModelsPanel } from './AiFeatureDetails';
 import { AiFeatureRow, ReminderField, useSettingsView } from './SettingRows';
 import { AboutSection } from './AboutSection';
 import { ShortcutsSetting } from './ShortcutsSetting';
@@ -161,21 +160,12 @@ export function SettingsPage({ onVaultChanged }: Props) {
             <h2 className="card-title" id="set-ai">
               AI features
             </h2>
-            <p className="small muted">Every AI feature is off until you switch it on, one at a time. Paroh works fully without any of them.</p>
+            <p className="small muted">Every AI feature is off until you switch it on, one at a time. Paroh works fully without any of them, and none of them uses a chat model on your laptop.</p>
             <ul className="ai-list">
               {AI_FEATURES.map((f) => (
                 <AiFeatureRow key={f.id} id={f.id} settings={settings} onChanged={() => void load()} />
               ))}
             </ul>
-            {settings && OLLAMA_FEATURES.some((id) => settings.aiFeatures[id] === true) && (
-              <div className="ai-models">
-                <h3 className="ai-name" id="set-ai-models">
-                  Models on this laptop
-                </h3>
-                <p className="small muted">Ollama runs these. Each job can use its own model; Automatic picks the best one you have.</p>
-                <LocalModelsPanel />
-              </div>
-            )}
           </section>
         </>
       )}

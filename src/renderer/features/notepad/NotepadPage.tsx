@@ -2,16 +2,12 @@ import { Archive, ArchiveRestore, Camera, ChevronLeft, Copy, Folder, ImagePlus, 
 import { CameraDialog } from '../../components/CameraDialog';
 import { PHOTO_OR_VIDEO, pickFiles, uploadMedia } from '../editor/mediaUpload';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { cleanTags, cloneBlocks, keepMedia, newBlock, plainText, wordCount } from '../../../shared/noteBlocks';
-import { NOTE_TONES, NOTE_TOOLS, toolInput, type NoteTone, type NoteToolId } from '../../../shared/noteTools';
+import { cleanTags, cloneBlocks, newBlock, plainText, wordCount } from '../../../shared/noteBlocks';
 import type { Block, BlockType, Note, NoteVersion } from '../../../shared/types/Note';
-import { appendBlocks, prependBlocks } from '../../domain/noteEditing';
 import { CaretDictation, nextListNumber, phraseIntoTitle, type DockAction } from '../../domain/dictation';
 import { transcribeAudio } from '../transcription/transcribe';
-import { AiResultCard, AiToolsPanel, type AiApply, type AiRun } from './AiTools';
 import { BlockEditorView } from './BlockEditorView';
 import type { BlockEditor } from './blockEditor';
-import { openRoomSettings } from '../../app/roomSettingsMenu';
 import { DictationBar } from './DictationBar';
 import { agoShort, noteLabel, noteMeta } from './format';
 import { LiveDictation, openMicrophone, type DictationState } from './liveDictation';
@@ -34,7 +30,6 @@ import { hasTag, type LibraryFilter } from './library';
 import type { PageSummary } from '../../../shared/types/Page';
 import type { Navigate } from '../../app/App';
 import { PagesPage } from '../pages/PagesPage';
-import { useLocalAi } from './useLocalAi';
 import { useWritingStyle, writingStyleProps } from './writingStyle';
 import { useFocusMode, usePanel } from '../../app/panels';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
@@ -54,12 +49,6 @@ interface Props {
 
 type SaveState = { state: 'saved'; at?: string } | { state: 'pending' } | { state: 'saving' } | { state: 'error'; message: string };
 
-interface Snapshot {
-  title: string;
-  tags: string[];
-  blocks: Block[];
-  history: NoteVersion[];
-}
 
 const LANG_KEY = 'paroh.dictation.lang';
 const TABS_KEY = 'paroh.notes.tabs';
@@ -161,11 +150,6 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
   const [language, setLanguage] = useState(readLang);
   const [discardArmed, setDiscardArmed] = useState(false);
   const [dictError, setDictError] = useState<string | null>(null);
-
-  const ai = useLocalAi();
-  const [aiRun, setAiRun] = useState<AiRun | null>(null);
-  const aiNote = useRef<string | null>(null);
-  const undoRef = useRef<Snapshot | null>(null);
 
   const [voice, setVoice] = useState(readVoiceSettings);
   const reader = useReadAloudEngine(voice);
@@ -394,7 +378,6 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
   const select = useCallback(
     (id: string) => {
       setConfirmDelete(false);
-      setAiRun(null);
       stopSpeech.current?.();
       onOpen(id);
     },
@@ -626,84 +609,6 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [live, stopDictation]);
-
-  // ---------- AI ----------
-
-  const runTool = useCallback(
-    async (tool: NoteToolId, tone?: NoteTone) => {
-      const n = noteRef.current;
-      if (!n) return;
-      const label = tool === 'tone' ? `Rewrite · ${NOTE_TONES.find((t) => t.id === tone)?.label ?? 'Calm'}` : (NOTE_TOOLS.find((t) => t.id === tool)?.label ?? 'AI');
-      aiNote.current = n.id;
-      setAiRun({ state: 'running', tool, label });
-      const r = await window.paroh.localAi.run(tool, toolInput(n.title, n.blocks), tone, ai.model);
-      if (aiNote.current !== n.id || noteRef.current?.id !== n.id) return;
-      if (r.ok) setAiRun({ state: 'result', tool, label, result: r.value });
-      else if (r.error === 'Stopped.') setAiRun(null);
-      else setAiRun({ state: 'error', tool, label, message: r.error });
-    },
-    [ai.model],
-  );
-
-  function snapshot(n: Note): Snapshot {
-    return { title: n.title, tags: [...n.tags], blocks: cloneBlocks(n.blocks), history: n.history };
-  }
-
-  function applyChange(next: (n: Note) => Note, message: string, label: string) {
-    const n = noteRef.current;
-    if (!n) return;
-    undoRef.current = snapshot(n);
-    const changed = next(n);
-    if (changed.blocks !== n.blocks) editorRef.current?.setBlocks(changed.blocks, true);
-    update(() => changed, true);
-    setAiRun({ state: 'applied', tool: aiRun?.tool ?? 'cleanup', label, message, canUndo: true });
-  }
-
-  async function applyAi(how: AiApply) {
-    if (aiRun?.state !== 'result') return;
-    const { result, label } = aiRun;
-    const n = noteRef.current;
-    if (!n) return;
-    const keep = (version: string): NoteVersion => ({ at: new Date().toISOString(), label: version, title: n.title, blocks: cloneBlocks(n.blocks) });
-    if (how === 'copy') {
-      const text =
-        result.kind === 'blocks'
-          ? plainText(result.blocks)
-          : result.kind === 'summary'
-            ? [result.text, ...result.points.map((p) => `• ${p}`)].join('\n')
-            : result.kind === 'items'
-              ? result.items.map((i) => `[ ] ${i}`).join('\n')
-              : [...result.titles, result.tags.map((t) => `#${t}`).join(' ')].join('\n');
-      await navigator.clipboard.writeText(text).catch(() => undefined);
-      return flash('Copied');
-    }
-    if (result.kind === 'blocks') {
-      if (how === 'replace') applyChange((x) => ({ ...x, blocks: keepMedia(x.blocks, result.blocks), history: [keep(`Before: ${label}`), ...x.history] }), 'Replaced. The version before is kept under “Original and earlier versions”.', label);
-      else applyChange((x) => ({ ...x, blocks: appendBlocks(x.blocks, result.blocks) }), 'Added under your note.', label);
-    } else if (result.kind === 'summary') {
-      const top = [newBlock('h', 'Summary', { ai: true }), newBlock('p', result.text, { ai: true }), ...result.points.map((p) => newBlock('ul', p, { ai: true }))];
-      applyChange((x) => ({ ...x, blocks: prependBlocks(x.blocks, top), summary: { text: result.text, points: result.points, at: new Date().toISOString(), model: result.model } }), 'Summary added at the top.', label);
-    } else if (result.kind === 'items') {
-      const todos = result.items.map((t) => newBlock('todo', t, { ai: true }));
-      if (how === 'tasks') {
-        let sent = 0;
-        for (const text of result.items) if ((await window.paroh.tasks.create({ text: text.slice(0, 300) })).ok) sent++;
-        setAiRun({ state: 'applied', tool: aiRun.tool, label, message: sent === result.items.length ? `Sent ${sent} to Tasks.` : `Sent ${sent} of ${result.items.length} to Tasks.`, canUndo: false });
-      } else if (how === 'replace') applyChange((x) => ({ ...x, blocks: keepMedia(x.blocks, todos), history: [keep(`Before: ${label}`), ...x.history] }), 'Your note is now a checklist. The version before is kept below.', label);
-      else applyChange((x) => ({ ...x, blocks: appendBlocks(x.blocks, [newBlock('h', label, { ai: true }), ...todos]) }), 'Added under your note.', label);
-    } else if (result.kind === 'title' && how === 'append') {
-      applyChange((x) => ({ ...x, tags: cleanTags([...x.tags, ...result.tags]) }), 'Tags added.', label);
-    }
-  }
-
-  function undoAi() {
-    const snap = undoRef.current;
-    if (!snap) return;
-    undoRef.current = null;
-    editorRef.current?.setBlocks(snap.blocks, true);
-    update((n) => ({ ...n, title: snap.title, tags: snap.tags, blocks: snap.blocks, history: snap.history }), true);
-    setAiRun((r) => (r ? { state: 'applied', tool: r.tool, label: r.label, message: 'Undone. Your note is back as it was.', canUndo: false } : null));
-  }
 
   // ---------- read aloud ----------
 
@@ -1138,17 +1043,6 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
                 }}
               />
             )}
-            {aiRun && (
-              <AiResultCard
-                run={aiRun}
-                onApply={(how) => void applyAi(how)}
-                onPickTitle={(title) => applyChange((x) => ({ ...x, title }), `Title set to “${title}”.`, aiRun.label)}
-                onAddTags={(tags) => applyChange((x) => ({ ...x, tags: cleanTags([...x.tags, ...tags]) }), `Added ${tags.map((t) => `#${t}`).join(' ')}.`, aiRun.label)}
-                onUndo={undoAi}
-                onStop={() => void window.paroh.localAi.cancel()}
-                onDismiss={() => setAiRun(null)}
-              />
-            )}
             <VersionsPanel
               original={shown.original}
               history={shown.history}
@@ -1223,20 +1117,10 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
         )}
       </section>
 
-      <aside className="np-side" aria-label="AI tools and Read aloud" onKeyDown={(e) => e.key === 'Escape' && setToolsOpen(false)}>
-        <button className="icon-btn np-side-close" onClick={() => setToolsOpen(false)} aria-label="Close AI tools and Read aloud">
+      <aside className="np-side" aria-label="Read aloud" onKeyDown={(e) => e.key === 'Escape' && setToolsOpen(false)}>
+        <button className="icon-btn np-side-close" onClick={() => setToolsOpen(false)} aria-label="Close Read aloud">
           <X size={17} aria-hidden="true" />
         </button>
-        <AiToolsPanel
-          status={ai.status}
-          model={ai.model}
-          busy={aiRun?.state === 'running' || recording}
-          hasText={hasText}
-          onEnable={() => openRoomSettings({ focus: 'notepad-ai' })}
-          onRefresh={() => void ai.refresh()}
-          onChooseModel={ai.chooseModel}
-          onRun={(tool, tone) => void runTool(tool, tone)}
-        />
         <ReadAloudCard
           playing={playing}
           hasText={hasText}

@@ -17,10 +17,6 @@ import { pageContentExtensions } from './editor/pageExtensions';
 import { PageSlash, type SlashContext } from './editor/pageSlash';
 import { usePagesEnv } from './pagesContext';
 import { PageProperties } from './PageProperties';
-import { CodeHelpBar } from './CodeHelpBar';
-import { CodeGhost, codeContext, showGhost, type CodeContext } from './editor/codeGhost';
-import { useAiFeature } from '../../hooks/useAiStatus';
-import { openRoomSettings } from '../../app/roomSettingsMenu';
 
 export interface OutlineItem {
   label: string;
@@ -176,9 +172,6 @@ function PageBody({ page, env, focused, save, databases, update, onMeta, onFocus
   const [message, setMessage] = useState<string | null>(null);
   const [outline, setOutline] = useState<OutlineItem[]>([]);
   const [inTable, setInTable] = useState(false);
-  const [inCode, setInCode] = useState(false);
-  const codeHelp = useAiFeature('code-help');
-  const suggest = useRef<(ctx: CodeContext) => void>(() => {});
 
   // The editor is made once per page; its menus read the latest lists through these refs.
   const slash = useRef<SlashContext | null>(null);
@@ -202,8 +195,6 @@ function PageBody({ page, env, focused, save, databases, update, onMeta, onFocus
         emptyText: 'No page with that name yet',
         onCreate: (t) => createLink.current(t),
       }),
-      // eslint-disable-next-line react-hooks/refs
-      CodeGhost.configure({ onSuggest: (ctx) => suggest.current(ctx) }),
     ],
     content: page.body,
     onCreate: ({ editor }) => setOutline(outlineOf(editor)),
@@ -213,7 +204,6 @@ function PageBody({ page, env, focused, save, databases, update, onMeta, onFocus
     },
     onSelectionUpdate: ({ editor }) => {
       setInTable(editor.isActive('table'));
-      setInCode(editor.isActive('codeBlock'));
     },
     onFocus: () => onFocus(),
     editorProps: {
@@ -234,18 +224,6 @@ function PageBody({ page, env, focused, save, databases, update, onMeta, onFocus
     },
   });
 
-  useEffect(() => {
-    // Asks the quick coder model what comes next, then shows it greyed at the cursor if it hasn't moved.
-    suggest.current = (ctx) => {
-      if (!editor) return;
-      if (codeHelp === false) return setMessage('Turn on coder models in code blocks (the gear at the top, or Settings) to get suggestions.');
-      void window.paroh.localAi.code.suggest(ctx.before, ctx.after, ctx.language).then((r) => {
-        if (!r.ok) setMessage(r.error);
-        else if (!r.value.trim()) setMessage('The model had nothing to add here.');
-        else showGhost(editor, ctx.pos, r.value);
-      });
-    };
-  }, [editor, codeHelp]);
   useEffect(() => {
     slash.current = {
       newDatabase: async () => {
@@ -395,18 +373,6 @@ function PageBody({ page, env, focused, save, databases, update, onMeta, onFocus
           </p>
         )}
         {inTable && editor && <TableBar editor={editor} />}
-        {inCode && editor && (
-          <CodeHelpBar
-            editor={editor}
-            enabled={codeHelp}
-            onTurnOn={() => openRoomSettings({ focus: 'code-help' })}
-            onSuggest={() => {
-              const ctx = codeContext(editor);
-              if (ctx) suggest.current(ctx);
-              editor.commands.focus();
-            }}
-          />
-        )}
         <EditorContent editor={editor} className="pg-editor" />
       </div>
     </article>

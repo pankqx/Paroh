@@ -8,7 +8,7 @@ import { TopBarSetting, isLinux } from './TopBarSetting';
 import { AiFeatureRow, ReminderField, useSettingsView } from './SettingRows';
 import { AboutSection } from './AboutSection';
 import { ShortcutsSetting } from './ShortcutsSetting';
-import { HOME_WORDS_KEY, LABS_KEY, SIDEBAR_SLIM_KEY, setFlag, setNavStyle, setWindowButtonsSide, useHomeWords, useLabs, useNavStyle, useSidebarSlim, useWindowButtonsSide, type NavStyle, type WindowButtonsSide } from '../../app/devicePrefs';
+import { HOME_WORDS_KEY, LABS_KEY, SIDEBAR_SLIM_KEY, setFlag, setNavStyle, setSplashStyle, setWindowButtonsSide, useHomeWords, useSplashStyle, useLabs, useNavStyle, useSidebarSlim, useWindowButtonsSide, type NavStyle, type SplashStyle, type WindowButtonsSide } from '../../app/devicePrefs';
 
 interface Props {
   onVaultChanged: () => void;
@@ -276,10 +276,17 @@ const WINDOW_CHOICES: { id: WindowButtonsSide; label: string; desc: string }[] =
   { id: 'left', label: 'On the left', desc: 'Close, minimise and maximise as three coloured lights at the top left, like a Mac.' },
 ];
 
+const SPLASH_CHOICES: { id: SplashStyle; label: string; desc: string }[] = [
+  { id: 'full', label: 'Full', desc: 'About two and a half seconds: the dots fly in and form the P, a ring of light, then the name. Any key or click skips it.' },
+  { id: 'short', label: 'Short', desc: 'Under a second: the mark and the name, then straight in.' },
+  { id: 'off', label: 'Off', desc: 'No opening at all: Paroh opens straight on Home.' },
+];
+
 function LayoutSetting() {
   const nav = useNavStyle();
   const slim = useSidebarSlim();
   const winSide = useWindowButtonsSide();
+  const splash = useSplashStyle();
   const desktop = window.paroh.platform === 'desktop';
   return (
     <section className="card settings-section" aria-labelledby="set-layout">
@@ -315,6 +322,17 @@ function LayoutSetting() {
           <p className="small muted">{WINDOW_CHOICES.find((c) => c.id === winSide)?.desc}</p>
         </>
       )}
+      <h3 className="ai-name" id="set-splash">
+        Opening animation
+      </h3>
+      <div className="segmented" role="radiogroup" aria-labelledby="set-splash">
+        {SPLASH_CHOICES.map((c) => (
+          <button key={c.id} role="radio" aria-checked={splash === c.id} className={`seg-btn ${splash === c.id ? 'on' : ''}`} onClick={() => setSplashStyle(c.id)}>
+            {c.label}
+          </button>
+        ))}
+      </div>
+      <p className="small muted">{SPLASH_CHOICES.find((c) => c.id === splash)?.desc} It shows the next time Paroh opens.</p>
     </section>
   );
 }

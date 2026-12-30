@@ -560,7 +560,7 @@
 .nx-section-head.drop { background: var(--accent-soft); color: var(--text); }
 .nx-fold { justify-content: flex-start; }
 .nx-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
-.nx-row { display: flex; align-items: center; gap: 7px; width: 100%; height: 28px; padding: 0 8px 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--text-2); font: 400 13.5px/1 var(--font-sans); text-align: left; white-space: nowrap; }
+.nx-row { content-visibility: auto; contain-intrinsic-size: auto 28px; display: flex; align-items: center; gap: 7px; width: 100%; height: 28px; padding: 0 8px 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--text-2); font: 400 13.5px/1 var(--font-sans); text-align: left; white-space: nowrap; }
 .nx-row:hover { background: var(--surface-2); color: var(--text); }
 .nx-row.on { background: var(--surface-3); color: var(--text); font-weight: 600; box-shadow: inset 2px 0 0 var(--accent); }
 .nx-ico { flex: none; color: var(--text-3); }

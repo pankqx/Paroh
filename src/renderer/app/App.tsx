@@ -1,38 +1,25 @@
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { toEntryDate } from '../domain/dates';
-import { AllEntriesPage } from '../features/all-entries/AllEntriesPage';
-import { AudioLogsPage } from '../features/audio-logs/AudioLogsPage';
-import { CalendarPage } from '../features/calendar/CalendarPage';
 import { TimelinePage } from '../features/timeline/TimelinePage';
 import { CanvasPage } from '../features/canvas/CanvasPage';
 import { EditorPage } from '../features/editor/EditorPage';
-import { ChaptersPage } from '../features/chapters/ChaptersPage';
-import { HabitsPage } from '../features/habits/HabitsPage';
-import { HorizonsPage } from '../features/horizons/HorizonsPage';
 import { LookBackSwitch } from '../features/lookback/LookBackSwitch';
 import { OnboardingPage } from '../features/onboarding/OnboardingPage';
-import { SettingsPage } from '../features/settings/SettingsPage';
-import { HealingPromptsPage } from '../features/healing/HealingPromptsPage';
-import { TodoPage } from '../features/todo/TodoPage';
-import { MoneyPage } from '../features/money/MoneyPage';
-import { BoardsPage } from '../features/boards/BoardsPage';
-import { PlannerPage } from '../features/planner/PlannerPage';
 import { NotepadPage } from '../features/notepad/NotepadPage';
 import { useEntries } from '../hooks/useEntries';
 import { useVault } from '../hooks/useVault';
 import { AppFooter } from './AppFooter';
 import { CommandPalette } from './CommandPalette';
-import { LibraryPage } from '../features/library/LibraryPage';
 import { Dock } from './Dock';
 import { GROUPS, tool, toolOf, type ToolId } from './navigation';
-import { useNavStyle } from './devicePrefs';
+import { readSplashStyle, useNavStyle } from './devicePrefs';
 import { RecorderProvider, useRecorder } from './RecorderContext';
 import { SectionTabs } from './SectionTabs';
 import { Sidebar } from './Sidebar';
 import { RoomSettings } from './RoomSettings';
 import { OPEN_ROOM_SETTINGS, type OpenRoomSettingsDetail } from './roomSettingsMenu';
-import { Splash } from './Splash';
+import { Splash, SPLASH_MS } from './Splash';
 import { TopBar } from './TopBar';
 import { WindowControls, useOwnWindowFrame } from './WindowControls';
 import { UpdateReadyCard } from './UpdateReadyCard';
@@ -46,6 +33,40 @@ import type { ShortcutId } from '../domain/shortcuts';
 import { screenOf, setFocusMode, toggleFocusMode, toggleNav, togglePanel, PANELS, useFocusMode, useNavHidden } from './panels';
 
 // On macOS the system's traffic lights sit inside the window (main/windowFrame.ts); the frame leaves them room.
+/*
+ * Screens used less often load on first use, so Paroh starts with less code to read. A moment after the window
+ * opens they are fetched in the background, so the first visit to each one is quick too.
+ */
+const SCREENS = {
+  AllEntriesPage: () => import('../features/all-entries/AllEntriesPage').then((m) => ({ default: m.AllEntriesPage })),
+  AudioLogsPage: () => import('../features/audio-logs/AudioLogsPage').then((m) => ({ default: m.AudioLogsPage })),
+  CalendarPage: () => import('../features/calendar/CalendarPage').then((m) => ({ default: m.CalendarPage })),
+  ChaptersPage: () => import('../features/chapters/ChaptersPage').then((m) => ({ default: m.ChaptersPage })),
+  HabitsPage: () => import('../features/habits/HabitsPage').then((m) => ({ default: m.HabitsPage })),
+  HorizonsPage: () => import('../features/horizons/HorizonsPage').then((m) => ({ default: m.HorizonsPage })),
+  SettingsPage: () => import('../features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })),
+  HealingPromptsPage: () => import('../features/healing/HealingPromptsPage').then((m) => ({ default: m.HealingPromptsPage })),
+  TodoPage: () => import('../features/todo/TodoPage').then((m) => ({ default: m.TodoPage })),
+  MoneyPage: () => import('../features/money/MoneyPage').then((m) => ({ default: m.MoneyPage })),
+  BoardsPage: () => import('../features/boards/BoardsPage').then((m) => ({ default: m.BoardsPage })),
+  PlannerPage: () => import('../features/planner/PlannerPage').then((m) => ({ default: m.PlannerPage })),
+  LibraryPage: () => import('../features/library/LibraryPage').then((m) => ({ default: m.LibraryPage })),
+};
+const AllEntriesPage = lazy(SCREENS.AllEntriesPage);
+const AudioLogsPage = lazy(SCREENS.AudioLogsPage);
+const CalendarPage = lazy(SCREENS.CalendarPage);
+const ChaptersPage = lazy(SCREENS.ChaptersPage);
+const HabitsPage = lazy(SCREENS.HabitsPage);
+const HorizonsPage = lazy(SCREENS.HorizonsPage);
+const SettingsPage = lazy(SCREENS.SettingsPage);
+const HealingPromptsPage = lazy(SCREENS.HealingPromptsPage);
+const TodoPage = lazy(SCREENS.TodoPage);
+const MoneyPage = lazy(SCREENS.MoneyPage);
+const BoardsPage = lazy(SCREENS.BoardsPage);
+const PlannerPage = lazy(SCREENS.PlannerPage);
+const LibraryPage = lazy(SCREENS.LibraryPage);
+const prefetchScreens = () => Object.values(SCREENS).forEach((load) => void load().catch(() => undefined));
+
 const MAC_INSET = typeof navigator !== 'undefined' && /Mac/.test(navigator.platform) && window.paroh?.platform === 'desktop';
 
 export type View =
@@ -105,14 +126,20 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [navOpen]);
 
-  // The splash stays for a short beat even when the vault opens instantly, so the opening never flickers;
-  // short, because it is seen every time Paroh opens.
-  const [splashDone, setSplashDone] = useState(false);
+  // The opening plays over the app while it gets ready underneath (Settings → Layout: Full, Short or Off),
+  // so the room is already there when it lifts. Any key or click ends it sooner.
+  const [splashStyle] = useState(readSplashStyle);
+  const [splashDone, setSplashDone] = useState(splashStyle === 'off');
+  const skipSplash = useCallback(() => setSplashDone(true), []);
   useEffect(() => {
     void window.paroh.settings.get().then((s) => setOnboarded(s.onboarded));
-    const t = window.setTimeout(() => setSplashDone(true), SPLASH_MIN_MS);
-    return () => window.clearTimeout(t);
-  }, []);
+    const t = window.setTimeout(() => setSplashDone(true), SPLASH_MS[splashStyle]);
+    const later = window.setTimeout(prefetchScreens, 2500);
+    return () => {
+      window.clearTimeout(t);
+      window.clearTimeout(later);
+    };
+  }, [splashStyle]);
 
   // Back and forward, like a browser or a file manager: Alt+Left and Alt+Right, or the mouse's side buttons.
   const viewRef = useRef(view);
@@ -228,10 +255,10 @@ export function App() {
   const openEntry = useCallback((date: string) => setView({ name: 'editor', date }), []);
   const refreshList = useCallback(() => void refresh(), [refresh]);
 
-  const ready = onboarded !== null && splashDone;
+  const ready = onboarded !== null;
   return (
     <MotionConfig reducedMotion="user">
-      <AnimatePresence>{!ready && <Splash key="splash" />}</AnimatePresence>
+      <AnimatePresence>{!splashDone && splashStyle !== 'off' && <Splash key="splash" style={splashStyle} onSkip={skipSplash} />}</AnimatePresence>
       {ready && !onboarded && (
         <OnboardingPage
           onDone={() => {
@@ -268,12 +295,13 @@ export function App() {
                   <motion.div
                     key={view.name === 'editor' ? `editor:${view.date}` : view.name}
                     className={view.name === 'notepad' || view.name === 'pages' || view.name === 'planner' ? 'view view-fill' : 'view'}
-                    initial={{ opacity: 0, y: 6 }}
+                    initial={{ opacity: 0, y: 4 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                    transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
                   >
                     {/* A screen that throws shows a calm card here; the menu and top bar keep working. */}
                     <ErrorBoundary onLeave={view.name === 'canvas' ? undefined : { label: 'Go home', run: () => navigate({ name: 'canvas' }) }}>
+                      <Suspense fallback={null}>
                       {view.name === 'canvas' && (
                         // The footer (the big Paroh mark, links and the vault path) lives on the Settings page only.
                         <HomeCanvas today={today} entries={entries} loadError={error} onOpenEntry={openEntry} onEntriesChanged={refreshList} onNavigate={navigate} />
@@ -319,6 +347,7 @@ export function App() {
                           tabs={<SectionTabs view={view} today={today} onNavigate={navigate} />}
                         />
                       )}
+                      </Suspense>
                     </ErrorBoundary>
                   </motion.div>
                 </main>
@@ -348,8 +377,6 @@ export function App() {
     </MotionConfig>
   );
 }
-
-const SPLASH_MIN_MS = 650;
 
 /** The "Go to" shortcuts and the tool each one opens. */
 const GO_TO: Partial<Record<ShortcutId, ToolId>> = {

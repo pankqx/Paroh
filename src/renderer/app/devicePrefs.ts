@@ -91,3 +91,11 @@ export const WINDOW_BUTTONS: readonly WindowButtonsSide[] = ['right', 'left'];
 export const WINDOW_BUTTONS_KEY = 'paroh.window.buttons';
 export const useWindowButtonsSide = () => useChoice<WindowButtonsSide>(WINDOW_BUTTONS_KEY, WINDOW_BUTTONS, 'right');
 export const setWindowButtonsSide = (side: WindowButtonsSide) => setChoice(WINDOW_BUTTONS_KEY, side);
+
+/** The opening animation: Full (about 2.5 seconds, the default), Short, or Off. Any key or click skips it. */
+export type SplashStyle = 'full' | 'short' | 'off';
+export const SPLASH_STYLES: readonly SplashStyle[] = ['full', 'short', 'off'];
+export const SPLASH_KEY = 'paroh.splash';
+export const readSplashStyle = () => readChoice<SplashStyle>(SPLASH_KEY, SPLASH_STYLES, 'full');
+export const useSplashStyle = () => useChoice<SplashStyle>(SPLASH_KEY, SPLASH_STYLES, 'full');
+export const setSplashStyle = (style: SplashStyle) => setChoice(SPLASH_KEY, style);

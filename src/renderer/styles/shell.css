@@ -543,3 +543,26 @@ html, body, .app-main { overscroll-behavior: none; }
 /* Quick switcher (Ctrl+O) */
 .switcher-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .switcher-where { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 12.5px/1 var(--font-sans); color: var(--text-3); }
+
+/* Page frames: Framed ------------------------------------------------------ */
+/* Every panel in its own closed box with rounded corners and a small gap around it, like a code editor's
+   panes. The ground between the boxes is the sidebar's colour, so the boxes read as raised. Switch in
+   Settings → Layout → Page frames. */
+.app.framed { --frame-gap: 6px; --frame-radius: 10px; gap: var(--frame-gap); padding: var(--frame-gap); background: var(--sidebar, var(--bg)); }
+.app.framed::before { display: none; }
+.app.framed .side { border: 1px solid var(--border); border-radius: var(--frame-radius); background: var(--bg); }
+.app.framed .app-body { gap: var(--frame-gap); }
+.app.framed .topbar { border: 1px solid var(--border); border-radius: var(--frame-radius); background: var(--bg); }
+.app.framed .app-main { border: 1px solid var(--border); border-radius: var(--frame-radius); background: var(--bg); }
+/* Notes: the list, the page and the side panel each get their own box instead of one box around all three. */
+.app.framed .app-main:has(.notepad) { border: 0; border-radius: 0; background: none; }
+.app.framed .notepad { gap: var(--frame-gap); }
+.app.framed .np-list,
+.app.framed .np-main,
+.app.framed .np-side { border: 1px solid var(--border); border-radius: var(--frame-radius); background: var(--bg); overflow: hidden; }
+.app.framed .np-list,
+.app.framed .np-side { overflow-y: auto; }
+.app.framed .np-bar { border-radius: var(--frame-radius) var(--frame-radius) 0 0; }
+.app.framed.nav-dock .side { border-radius: 0 var(--frame-radius) var(--frame-radius) 0; }
+.app.framed.focus-mode { padding: 0; gap: 0; }
+.app.framed.focus-mode .app-main { border: 0; border-radius: 0; }

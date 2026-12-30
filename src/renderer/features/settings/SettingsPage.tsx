@@ -8,7 +8,7 @@ import { TopBarSetting, isLinux } from './TopBarSetting';
 import { AiFeatureRow, ReminderField, useSettingsView } from './SettingRows';
 import { AboutSection } from './AboutSection';
 import { ShortcutsSetting } from './ShortcutsSetting';
-import { HOME_WORDS_KEY, LABS_KEY, SIDEBAR_SLIM_KEY, setFlag, setNavStyle, setSplashStyle, setWindowButtonsSide, useHomeWords, useSplashStyle, useLabs, useNavStyle, useSidebarSlim, useWindowButtonsSide, type NavStyle, type SplashStyle, type WindowButtonsSide } from '../../app/devicePrefs';
+import { HOME_WORDS_KEY, LABS_KEY, SIDEBAR_SLIM_KEY, setFlag, setNavStyle, setFrameStyle, setSplashStyle, setWindowButtonsSide, useFrameStyle, useHomeWords, useSplashStyle, useLabs, useNavStyle, useSidebarSlim, useWindowButtonsSide, type FrameStyle, type NavStyle, type SplashStyle, type WindowButtonsSide } from '../../app/devicePrefs';
 
 interface Props {
   onVaultChanged: () => void;
@@ -282,11 +282,17 @@ const SPLASH_CHOICES: { id: SplashStyle; label: string; desc: string }[] = [
   { id: 'off', label: 'Off', desc: 'No opening at all: Paroh opens straight on Home.' },
 ];
 
+const FRAME_CHOICES: { id: FrameStyle; label: string; desc: string }[] = [
+  { id: 'open', label: 'Open', desc: 'The sidebar, lists and page meet on thin lines.' },
+  { id: 'framed', label: 'Framed', desc: 'Each panel sits in its own closed box with rounded corners, like a code editor.' },
+];
+
 function LayoutSetting() {
   const nav = useNavStyle();
   const slim = useSidebarSlim();
   const winSide = useWindowButtonsSide();
   const splash = useSplashStyle();
+  const frames = useFrameStyle();
   const desktop = window.paroh.platform === 'desktop';
   return (
     <section className="card settings-section" aria-labelledby="set-layout">
@@ -307,6 +313,17 @@ function LayoutSetting() {
           <span className="ai-name">Fold the sidebar to icons</span>
         </label>
       )}
+      <h3 className="ai-name" id="set-frames">
+        Page frames
+      </h3>
+      <div className="segmented" role="radiogroup" aria-labelledby="set-frames">
+        {FRAME_CHOICES.map((c) => (
+          <button key={c.id} role="radio" aria-checked={frames === c.id} className={`seg-btn ${frames === c.id ? 'on' : ''}`} onClick={() => setFrameStyle(c.id)}>
+            {c.label}
+          </button>
+        ))}
+      </div>
+      <p className="small muted">{FRAME_CHOICES.find((c) => c.id === frames)?.desc}</p>
       {desktop && (
         <>
           <h3 className="ai-name" id="set-winbtns">

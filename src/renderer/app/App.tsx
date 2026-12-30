@@ -13,7 +13,7 @@ import { AppFooter } from './AppFooter';
 import { CommandPalette } from './CommandPalette';
 import { Dock } from './Dock';
 import { GROUPS, tool, toolOf, type ToolId } from './navigation';
-import { readSplashStyle, useNavStyle } from './devicePrefs';
+import { readSplashStyle, useFrameStyle, useNavStyle } from './devicePrefs';
 import { RecorderProvider, useRecorder } from './RecorderContext';
 import { SectionTabs } from './SectionTabs';
 import { Sidebar } from './Sidebar';
@@ -104,6 +104,7 @@ export function App() {
   const [navOpen, setNavOpen] = useState(false);
   // The sidebar, or the floating menu along the bottom (Settings → Layout).
   const navStyle = useNavStyle();
+  const frames = useFrameStyle();
   // Every panel can be hidden (Ctrl+\ and friends); focus mode hides all of them at once.
   const navHidden = useNavHidden();
   const focusMode = useFocusMode();
@@ -269,7 +270,7 @@ export function App() {
       )}
       {ready && onboarded && (
         <RecorderProvider>
-            <div className={`app nav-${navStyle} ${navOpen ? 'nav-open' : ''} ${navHidden ? 'nav-hidden' : ''} ${focusMode ? 'focus-mode' : ''} ${ownFrame ? 'own-frame' : ''} ${MAC_INSET ? 'mac-inset' : ''}`}>
+            <div className={`app nav-${navStyle} ${navOpen ? 'nav-open' : ''} ${navHidden ? 'nav-hidden' : ''} ${focusMode ? 'focus-mode' : ''} ${ownFrame ? 'own-frame' : ''} ${MAC_INSET ? 'mac-inset' : ''} ${frames === 'framed' ? 'framed' : ''}`}>
               {navOpen && <div className="nav-backdrop" aria-hidden="true" onClick={() => setNavOpen(false)} />}
               <Sidebar view={view} today={today} vaultPath={vault.path} onNavigate={navigate} onChooseVault={vault.choose} onOpenPalette={() => setPaletteOpen(true)} />
               <div className="app-body">

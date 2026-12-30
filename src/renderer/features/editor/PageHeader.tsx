@@ -2,7 +2,7 @@ import { ImagePlus, Move, Palette, Trash2, Upload } from 'lucide-react';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { acceptFor } from '../../../shared/media';
 import type { Entry } from '../../../shared/types/Entry';
-import { MOOD_EMOJI } from '../../components/MoodSelector';
+import { MoodPick, TagPick } from './EntryMeta';
 import { GRADIENT_COVERS, gradientCss, isLightCover } from '../../domain/covers';
 import { formatLongDate } from '../../domain/dates';
 import { useMediaUrl } from '../../hooks/useMediaUrl';
@@ -125,19 +125,11 @@ export function PageHeader({ entry, minutes, autoFocus, onChange, onTitleEnter, 
   const byline = (
     <div className="page-byline">
       <span>{formatLongDate(entry.date)}</span>
-      {entry.mood && (
-        <>
-          <span className="dot-sep" aria-hidden="true" />
-          <span aria-label={`Mood: ${entry.mood}`}>{MOOD_EMOJI[entry.mood]}</span>
-        </>
-      )}
       <span className="dot-sep" aria-hidden="true" />
       <span>{minutes < 1 ? 'Under a minute' : `${minutes} min read`}</span>
-      {entry.tags.slice(0, 4).map((t) => (
-        <span key={t} className="byline-tag">
-          #{t}
-        </span>
-      ))}
+      <span className="dot-sep" aria-hidden="true" />
+      <MoodPick mood={entry.mood} onMood={(mood) => onChange({ mood })} />
+      <TagPick tags={entry.tags} onTags={(tags) => onChange({ tags })} />
     </div>
   );
 

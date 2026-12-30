@@ -157,12 +157,27 @@
 .media-block:hover .media-caption::placeholder, .media-caption:focus::placeholder { opacity: 1; }
 
 /* Page details, at the foot of the page */
-.metadata-rail { margin-top: var(--space-12); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); padding: var(--space-6); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
-.metadata-rail section { display: flex; flex-direction: column; gap: var(--space-2); }
-.metadata-rail > :last-child { justify-self: start; align-self: end; }
+.metadata-rail { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: var(--space-12); padding: var(--space-4) 0 var(--space-2); border-top: 1px solid var(--border); font: 400 12.5px/1.4 var(--font-sans); color: var(--text-3); }
+.metadata-rail .link-btn { font-size: inherit; }
+.rail-words { color: var(--text-2); font-weight: 500; }
+.rail-links { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.rail-delete { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 4px 8px; border: 0; border-radius: 8px; background: none; color: var(--text-3); font: inherit; cursor: pointer; }
+.rail-delete:hover, .rail-delete:focus-visible { background: var(--danger-soft); color: var(--danger); }
+
+/* Mood and tags, under the title */
+.meta-mood { position: relative; display: inline-flex; }
+.meta-chip { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border: 1px solid transparent; border-radius: 999px; background: var(--tag-neutral-bg); color: inherit; font: 500 12px/1 var(--font-sans); cursor: pointer; transition: background-color var(--dur-fast), border-color var(--dur-fast); }
+.meta-chip.empty { background: none; border-color: var(--border); border-style: dashed; color: var(--text-3); }
+.meta-chip:hover { border-color: var(--border-strong); color: var(--text); }
+.meta-mood-pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; display: flex; gap: 2px; padding: 4px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-popover); animation: rise 140ms var(--ease-out) both; }
+.meta-face { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 10px; background: none; font-size: 19px; cursor: pointer; transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast); }
+.meta-face:hover { background: var(--surface-2); transform: scale(1.12); }
+.meta-face.on { background: var(--accent-soft); }
+.meta-tag { display: inline-flex; align-items: center; gap: 3px; }
+.meta-tag-x { display: grid; place-items: center; width: 0; height: 14px; margin-left: -3px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; opacity: 0; overflow: hidden; cursor: pointer; transition: width var(--dur-fast), opacity var(--dur-fast); }
+.meta-tag:hover .meta-tag-x, .meta-tag-x:focus-visible { width: 14px; margin-left: 0; opacity: 0.8; }
+.meta-tag-input { width: 96px; height: 24px; padding: 0 9px; border: 1px solid var(--accent); border-radius: 999px; outline: 0; background: var(--surface); color: var(--text); font: 500 12px/1 var(--font-sans); }
 .rail-label { margin: 0; font: 600 13px/1.4 var(--font-sans); color: var(--text-3); }
-.rail-stats { flex-direction: row !important; gap: var(--space-8) !important; }
-.rail-stats div > div { font: 500 24px/1.2 var(--font-serif); }
 
 @media (min-width: 1101px) {
   /* On the narrow column the toolbar runs as wide as wide photos, so every tool fits on one line. */
@@ -186,7 +201,6 @@
   .toolbar .tool { min-width: 31px; height: 32px; padding: 0 5px; }
   .tool-group { display: contents; }
   .beautify-btn span { display: none; }
-  .metadata-rail { grid-template-columns: 1fr; }
   .editor-body .tiptap { font-size: min(var(--page-size, 17px), 19px); }
   .speak-btn span, .beautify-split .beautify-btn span { display: none; }
   .page-style-pop { right: -8px; width: min(340px, calc(100vw - 24px)); }
@@ -282,3 +296,4 @@
   pointer-events: none;
   background: repeating-linear-gradient(to bottom, transparent 0 790px, color-mix(in srgb, var(--text) 14%, transparent) 790px 792px);
 }
+.with-cover .meta-chip { background: var(--night-bg); color: var(--night-text); border-color: transparent; }

@@ -40,7 +40,7 @@ export function Sidebar({ view, today, vaultPath, onNavigate, onChooseVault, onO
   return (
     <nav className={`side ${slim ? 'slim' : ''}`} aria-label="Main">
       <div className="side-head">
-        <WindowControls />
+        <WindowControls side="left" />
         <button className="side-brand" onClick={() => onNavigate({ name: 'canvas' })} aria-label="Paroh, home">
           <BrandMark size={26} />
           <span className="side-brand-name">Paroh</span>

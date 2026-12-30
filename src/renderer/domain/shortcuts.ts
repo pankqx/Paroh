@@ -7,11 +7,12 @@
  * \ needs another key. Cmd on a Mac counts as Ctrl, as it always has in Paroh.
  */
 
-export type ShortcutGroup = 'general' | 'go' | 'layout' | 'write';
+export type ShortcutGroup = 'general' | 'go' | 'notes' | 'layout' | 'write';
 
 export const SHORTCUT_GROUPS: readonly { id: ShortcutGroup; label: string }[] = [
   { id: 'general', label: 'General' },
   { id: 'go', label: 'Go to' },
+  { id: 'notes', label: 'Notes and pages' },
   { id: 'layout', label: 'Panels and layout' },
   { id: 'write', label: 'Writing and recording' },
 ];
@@ -33,6 +34,13 @@ export type ShortcutId =
   | 'goMoney'
   | 'goAudio'
   | 'goLookback'
+  | 'quickSwitcher'
+  | 'newNote'
+  | 'closeTab'
+  | 'nextTab'
+  | 'prevTab'
+  | 'toggleSource'
+  | 'notesGraph'
   | 'panelLeft'
   | 'panelRight'
   | 'panelBottom'
@@ -73,6 +81,14 @@ export const SHORTCUT_ACTIONS: readonly ShortcutAction[] = [
   { id: 'goAudio', label: 'Audio logs', group: 'go', fallback: null },
   { id: 'goLookback', label: 'Look back', group: 'go', fallback: 'Ctrl+9' },
 
+  { id: 'quickSwitcher', label: 'Open a note or page by name', group: 'notes', fallback: 'Ctrl+O' },
+  { id: 'newNote', label: 'New note', group: 'notes', fallback: 'Ctrl+N' },
+  { id: 'closeTab', label: 'Close the tab', group: 'notes', fallback: 'Ctrl+W', where: 'Notes' },
+  { id: 'nextTab', label: 'Next tab', group: 'notes', fallback: 'Ctrl+Tab', where: 'Notes' },
+  { id: 'prevTab', label: 'Previous tab', group: 'notes', fallback: 'Ctrl+Shift+Tab', where: 'Notes' },
+  { id: 'toggleSource', label: 'Switch between Live and Source', group: 'notes', fallback: 'Ctrl+E', where: 'Notes' },
+  { id: 'notesGraph', label: 'Open the graph', group: 'notes', fallback: 'Ctrl+G', where: 'Notes' },
+
   { id: 'panelLeft', label: 'Show or hide the left panel', group: 'layout', fallback: 'Ctrl+\\', where: 'The menu on screens with no left panel' },
   { id: 'panelRight', label: 'Show or hide the right panel', group: 'layout', fallback: 'Ctrl+Shift+\\' },
   { id: 'panelBottom', label: 'Fold or open the dictation bar', group: 'layout', fallback: 'Ctrl+J', where: 'Notes' },
@@ -111,7 +127,6 @@ const RESERVED: Record<string, string> = {
   'Ctrl+I': 'italic',
   'Ctrl+U': 'underline',
   'Ctrl+Q': 'quit',
-  'Ctrl+W': 'close the window',
   'Ctrl+Alt+T': "Ubuntu's terminal",
   'Ctrl+Alt+Delete': 'the system',
   'Ctrl+Alt+L': "Ubuntu's lock screen",

@@ -9,6 +9,7 @@ import { transcribeAudio } from '../transcription/transcribe';
 import { BlockEditorView } from './BlockEditorView';
 import type { BlockEditor } from './blockEditor';
 import { DictationBar } from './DictationBar';
+import { shortcutFor } from '../../app/keymap';
 import { agoShort, noteLabel, noteMeta } from './format';
 import { LiveDictation, openMicrophone, type DictationState } from './liveDictation';
 import { NoteExplorer } from './NoteExplorer';
@@ -19,7 +20,7 @@ import { InsertMenu } from './InsertMenu';
 import { EditorBar, type NoteTab } from './EditorBar';
 import { SourceEditor } from './SourceEditor';
 import { NotePreview } from './NotePreview';
-import { marginCss, setLineNumbers, useEditorMode, useLineNumbers, useMarginColor, useMarginLine, useWidePage } from './notePrefs';
+import { marginCss, readEditorMode, setEditorMode, setLineNumbers, useEditorMode, useLineNumbers, useMarginColor, useMarginLine, useWidePage } from './notePrefs';
 import { blocksToMarkdown, markdownToBlocks } from '../../../shared/noteMarkdown';
 import pcmTapUrl from './pcm.worklet.ts?worker&url';
 import { speak } from './readAloud';
@@ -772,6 +773,34 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
   const openBoard = useCallback(() => openOverview('board'), [openOverview]);
   const openFiles = useCallback(() => openOverview('files'), [openOverview]);
   const openGraph = useCallback(() => openOverview('graph'), [openOverview]);
+  // Obsidian-style keys for the tabs (Settings → Keyboard shortcuts can change them): close, next, previous,
+  // Live or Source, and the graph.
+  const tabKeys = useRef({ openTabs, frontId, openTab, closeTab, openGraph, page });
+  useEffect(() => {
+    tabKeys.current = { openTabs, frontId, openTab, closeTab, openGraph, page };
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const id = shortcutFor(e);
+      if (!id) return;
+      const t = tabKeys.current;
+      if (id === 'closeTab') {
+        if (t.frontId) t.closeTab(t.frontId);
+      } else if (id === 'nextTab' || id === 'prevTab') {
+        if (t.openTabs.length < 2) return e.preventDefault();
+        const i = t.frontId ? t.openTabs.indexOf(t.frontId) : -1;
+        const step = id === 'nextTab' ? 1 : -1;
+        t.openTab(t.openTabs[(i + step + t.openTabs.length) % t.openTabs.length]);
+      } else if (id === 'toggleSource') {
+        if (t.page) return;
+        setEditorMode(readEditorMode() === 'source' ? 'live' : 'source');
+      } else if (id === 'notesGraph') t.openGraph();
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   const openFromBoard = useCallback(
     (id: string) => {
       setBoardOpen(false);

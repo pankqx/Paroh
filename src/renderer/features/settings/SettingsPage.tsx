@@ -8,7 +8,7 @@ import { TopBarSetting, isLinux } from './TopBarSetting';
 import { AiFeatureRow, ReminderField, useSettingsView } from './SettingRows';
 import { AboutSection } from './AboutSection';
 import { ShortcutsSetting } from './ShortcutsSetting';
-import { HOME_WORDS_KEY, LABS_KEY, SIDEBAR_SLIM_KEY, setFlag, setNavStyle, useHomeWords, useLabs, useNavStyle, useSidebarSlim, type NavStyle } from '../../app/devicePrefs';
+import { HOME_WORDS_KEY, LABS_KEY, SIDEBAR_SLIM_KEY, setFlag, setNavStyle, setWindowButtonsSide, useHomeWords, useLabs, useNavStyle, useSidebarSlim, useWindowButtonsSide, type NavStyle, type WindowButtonsSide } from '../../app/devicePrefs';
 
 interface Props {
   onVaultChanged: () => void;
@@ -271,9 +271,16 @@ const NAV_CHOICES: { id: NavStyle; label: string; desc: string }[] = [
 ];
 
 /** How you move around: the sidebar or the floating menu. Saved on this device only. */
+const WINDOW_CHOICES: { id: WindowButtonsSide; label: string; desc: string }[] = [
+  { id: 'right', label: 'On the right', desc: 'Minimise, maximise and close at the top right, like Ubuntu and Windows.' },
+  { id: 'left', label: 'On the left', desc: 'Close, minimise and maximise as three coloured lights at the top left, like a Mac.' },
+];
+
 function LayoutSetting() {
   const nav = useNavStyle();
   const slim = useSidebarSlim();
+  const winSide = useWindowButtonsSide();
+  const desktop = window.paroh.platform === 'desktop';
   return (
     <section className="card settings-section" aria-labelledby="set-layout">
       <h2 className="card-title" id="set-layout">
@@ -292,6 +299,21 @@ function LayoutSetting() {
           <input type="checkbox" role="switch" checked={slim} onChange={(e) => setFlag(SIDEBAR_SLIM_KEY, e.target.checked)} />
           <span className="ai-name">Fold the sidebar to icons</span>
         </label>
+      )}
+      {desktop && (
+        <>
+          <h3 className="ai-name" id="set-winbtns">
+            Window buttons
+          </h3>
+          <div className="segmented" role="radiogroup" aria-labelledby="set-winbtns">
+            {WINDOW_CHOICES.map((c) => (
+              <button key={c.id} role="radio" aria-checked={winSide === c.id} className={`seg-btn ${winSide === c.id ? 'on' : ''}`} onClick={() => setWindowButtonsSide(c.id)}>
+                {c.label}
+              </button>
+            ))}
+          </div>
+          <p className="small muted">{WINDOW_CHOICES.find((c) => c.id === winSide)?.desc}</p>
+        </>
       )}
     </section>
   );

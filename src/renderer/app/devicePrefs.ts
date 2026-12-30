@@ -84,3 +84,10 @@ export const useSidebarSlim = () => useFlag(SIDEBAR_SLIM_KEY, false);
 /** The Daily English card on Home (a word and a Gen Z word each day). On until switched off in Settings. */
 export const HOME_WORDS_KEY = 'paroh.home.words';
 export const useHomeWords = () => useFlag(HOME_WORDS_KEY, true);
+
+/** Where the window's own buttons sit: on the right like Ubuntu (the default), or on the left as Mac lights. */
+export type WindowButtonsSide = 'right' | 'left';
+export const WINDOW_BUTTONS: readonly WindowButtonsSide[] = ['right', 'left'];
+export const WINDOW_BUTTONS_KEY = 'paroh.window.buttons';
+export const useWindowButtonsSide = () => useChoice<WindowButtonsSide>(WINDOW_BUTTONS_KEY, WINDOW_BUTTONS, 'right');
+export const setWindowButtonsSide = (side: WindowButtonsSide) => setChoice(WINDOW_BUTTONS_KEY, side);

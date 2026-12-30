@@ -40,6 +40,8 @@ import { LayoutToggles } from './LayoutToggles';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { OPEN_SHORTCUTS, shortcutFor, withKeys } from './keymap';
 import { ShortcutSheet } from './ShortcutSheet';
+import { QuickSwitcher } from './QuickSwitcher';
+import { openNewNote } from '../features/notepad/newNote';
 import type { ShortcutId } from '../domain/shortcuts';
 import { screenOf, setFocusMode, toggleFocusMode, toggleNav, togglePanel, PANELS, useFocusMode, useNavHidden } from './panels';
 
@@ -149,6 +151,8 @@ export function App() {
   );
   // Every app-wide shortcut, read from the keymap (Settings → Keyboard shortcuts can change each one).
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+  const closeSwitcher = useCallback(() => setSwitcherOpen(false), []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat) return;
@@ -164,6 +168,13 @@ export function App() {
           break;
         case 'settings':
           navigate({ name: 'settings' });
+          break;
+        case 'quickSwitcher':
+          setPaletteOpen(false);
+          setSwitcherOpen(true);
+          break;
+        case 'newNote':
+          void openNewNote(navigate);
           break;
         case 'quickNote':
           void window.paroh.quickNote.open();
@@ -190,7 +201,7 @@ export function App() {
           break;
         }
         default:
-          // The rest (save, record, new task) belong to the screen that has them.
+          // The rest (save, record, new task, the Notes tabs) belong to the screen that has them.
           if (!target) return;
           navigate(tool(target).open(toEntryDate(new Date())));
       }
@@ -317,7 +328,8 @@ export function App() {
               {focusMode && ownFrame && (
                 <>
                   <div className="focus-drag" aria-hidden="true" />
-                  <WindowControls className="focus-win" />
+                  <WindowControls className="focus-win" side="left" />
+                  <WindowControls className="focus-win focus-win-right" side="right" />
                 </>
               )}
               {focusMode && (
@@ -327,6 +339,7 @@ export function App() {
               )}
               {/* A downloaded update: restart now or later. Kept out of focus mode so writing is never interrupted. */}
               {!focusMode && <UpdateReadyCard />}
+              {switcherOpen && <QuickSwitcher entries={entries} onClose={closeSwitcher} onNavigate={navigate} />}
               {sheetOpen && <ShortcutSheet onClose={() => setSheetOpen(false)} onEdit={() => (setSheetOpen(false), navigate({ name: 'settings' }), window.setTimeout(() => document.getElementById('set-keys')?.scrollIntoView({ block: 'start' }), 120))} />}
               {paletteOpen && <PaletteWithRecorder today={today} onClose={() => setPaletteOpen(false)} onNavigate={navigate} onSearch={(query) => navigate({ name: 'entries', query })} />}
             </div>

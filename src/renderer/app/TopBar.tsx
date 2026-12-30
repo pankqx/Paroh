@@ -28,7 +28,7 @@ export function TopBar({ crumb, navOpen, onMenu, onOpenPalette, onOpenSettings, 
   const keymap = useKeymap();
   return (
     <header className={`topbar ${showSearch ? 'with-search' : ''}`}>
-      <WindowControls />
+      <WindowControls side="left" />
       {/* Only shown on narrow screens, where the sidebar becomes a drawer. */}
       <button className="menu-btn icon-btn" aria-label="Menu" aria-expanded={navOpen} onClick={onMenu}>
         <Menu size={20} strokeWidth={1.8} aria-hidden="true" />
@@ -56,6 +56,7 @@ export function TopBar({ crumb, navOpen, onMenu, onOpenPalette, onOpenSettings, 
             <Gear size={18} strokeWidth={1.8} aria-hidden="true" />
           </button>
         )}
+        <WindowControls side="right" />
       </div>
     </header>
   );

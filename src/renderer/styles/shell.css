@@ -465,8 +465,10 @@ html, body, .app-main { overscroll-behavior: none; }
 
 /* Where the lights sit: in the sidebar's head while the sidebar is shown, otherwise at the start of the top bar. */
 .side-head .win-controls { display: none; }
+/* On the right, the buttons always sit at the end of the top bar, whatever the menu is doing. */
+.app.nav-sidebar:not(.nav-hidden) .topbar .win-controls.right { display: flex; }
 .app.nav-sidebar:not(.nav-hidden) .side-head .win-controls { display: flex; }
-.app.nav-sidebar:not(.nav-hidden) .topbar .win-controls { display: none; }
+.app.nav-sidebar:not(.nav-hidden) .topbar .win-controls.left { display: none; }
 .side-head:has(.win-controls) { flex-wrap: wrap; }
 .side-head .win-controls { order: -1; width: 100%; padding: 0 2px 6px; }
 .side.slim .side-head .win-controls { justify-content: center; gap: 6px; }
@@ -476,6 +478,7 @@ html, body, .app-main { overscroll-behavior: none; }
   .app.nav-sidebar:not(.nav-hidden) .topbar .win-controls { display: flex; }
 }
 /* Focus mode hides the frame, so a quiet copy waits in the corner and shows on hover. */
+.focus-win.focus-win-right { left: auto; right: 0; }
 .focus-win { position: fixed; top: 0; left: 0; z-index: 60; display: none; padding: 12px 16px; opacity: 0.18; transition: opacity var(--dur); }
 .focus-win:hover, .focus-win:focus-within { opacity: 1; }
 .app.focus-mode .focus-win { display: block; }
@@ -499,3 +502,17 @@ html, body, .app-main { overscroll-behavior: none; }
 .mac-inset .side, .mac-inset .topbar { -webkit-app-region: drag; }
 .mac-inset .side :is(button, a, input), .mac-inset .topbar :is(button, a, input, .layout-toggles) { -webkit-app-region: no-drag; }
 .mac-inset.nav-dock .topbar, .mac-inset.nav-hidden .topbar { padding-left: 88px; }
+
+/* Window buttons on the right, like Ubuntu: minimise, maximise, close, as quiet round icons. */
+.win-controls.right { gap: 6px; margin-left: 4px; padding: 0; }
+.win-btn { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--text) 7%, transparent); color: var(--text-2); transition: background-color var(--dur-fast), color var(--dur-fast); }
+.win-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.win-btn:hover { background: color-mix(in srgb, var(--text) 14%, transparent); color: var(--text); }
+.win-btn.close:hover { background: #e0443e; color: #fff; }
+.win-btn:active { transform: scale(0.94); }
+.win-btn:focus-visible { outline: 2px solid var(--accent-ring, var(--accent)); outline-offset: 2px; }
+.win-controls.right.blurred:not(:hover) .win-btn { opacity: 0.6; }
+
+/* Quick switcher (Ctrl+O) */
+.switcher-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.switcher-where { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 12.5px/1 var(--font-sans); color: var(--text-3); }

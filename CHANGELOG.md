@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.5
 
 - **Local AI is gone; voice stays.** "Make it beautiful", Ask your notes,
   code help, the board AI and every other feature that ran a local model

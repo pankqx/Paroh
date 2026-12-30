@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react';
-import { AI_FEATURES, OLLAMA_FEATURES } from '../../../shared/aiFeatures';
+import { AI_FEATURES } from '../../../shared/aiFeatures';
 import { SupportLine } from '../../components/SupportLine';
 import { AppearancePicker } from '../../components/AppearancePicker';
 import { chooseVaultFolder } from '../../hooks/useVault';
 import { UpdatesPanel } from './UpdatesPanel';
 import { TopBarSetting, isLinux } from './TopBarSetting';
-import { LocalModelsPanel } from './AiFeatureDetails';
 import { AiFeatureRow, ReminderField, useSettingsView } from './SettingRows';
 import { AboutSection } from './AboutSection';
 import { ShortcutsSetting } from './ShortcutsSetting';
-import { HOME_WORDS_KEY, LABS_KEY, SIDEBAR_SLIM_KEY, setFlag, setNavStyle, useHomeWords, useLabs, useNavStyle, useSidebarSlim, type NavStyle } from '../../app/devicePrefs';
+import { HOME_WORDS_KEY, LABS_KEY, SIDEBAR_SLIM_KEY, setFlag, setNavStyle, setFrameStyle, setSplashStyle, setWindowButtonsSide, useFrameStyle, useHomeWords, useSplashStyle, useLabs, useNavStyle, useSidebarSlim, useWindowButtonsSide, type FrameStyle, type NavStyle, type SplashStyle, type WindowButtonsSide } from '../../app/devicePrefs';
 
 interface Props {
   onVaultChanged: () => void;
@@ -161,21 +160,12 @@ export function SettingsPage({ onVaultChanged }: Props) {
             <h2 className="card-title" id="set-ai">
               AI features
             </h2>
-            <p className="small muted">Every AI feature is off until you switch it on, one at a time. Paroh works fully without any of them.</p>
+            <p className="small muted">Every AI feature is off until you switch it on, one at a time. Paroh works fully without any of them, and none of them uses a chat model on your laptop.</p>
             <ul className="ai-list">
               {AI_FEATURES.map((f) => (
                 <AiFeatureRow key={f.id} id={f.id} settings={settings} onChanged={() => void load()} />
               ))}
             </ul>
-            {settings && OLLAMA_FEATURES.some((id) => settings.aiFeatures[id] === true) && (
-              <div className="ai-models">
-                <h3 className="ai-name" id="set-ai-models">
-                  Models on this laptop
-                </h3>
-                <p className="small muted">Ollama runs these. Each job can use its own model; Automatic picks the best one you have.</p>
-                <LocalModelsPanel />
-              </div>
-            )}
           </section>
         </>
       )}
@@ -281,9 +271,29 @@ const NAV_CHOICES: { id: NavStyle; label: string; desc: string }[] = [
 ];
 
 /** How you move around: the sidebar or the floating menu. Saved on this device only. */
+const WINDOW_CHOICES: { id: WindowButtonsSide; label: string; desc: string }[] = [
+  { id: 'right', label: 'On the right', desc: 'Minimise, maximise and close at the top right, like Ubuntu and Windows.' },
+  { id: 'left', label: 'On the left', desc: 'Close, minimise and maximise as three coloured lights at the top left, like a Mac.' },
+];
+
+const SPLASH_CHOICES: { id: SplashStyle; label: string; desc: string }[] = [
+  { id: 'full', label: 'Full', desc: 'About two and a half seconds: the dots fly in and form the P, a ring of light, then the name. Any key or click skips it.' },
+  { id: 'short', label: 'Short', desc: 'Under a second: the mark and the name, then straight in.' },
+  { id: 'off', label: 'Off', desc: 'No opening at all: Paroh opens straight on Home.' },
+];
+
+const FRAME_CHOICES: { id: FrameStyle; label: string; desc: string }[] = [
+  { id: 'open', label: 'Open', desc: 'The sidebar, lists and page meet on thin lines.' },
+  { id: 'framed', label: 'Framed', desc: 'Each panel sits in its own closed box with rounded corners, like a code editor.' },
+];
+
 function LayoutSetting() {
   const nav = useNavStyle();
   const slim = useSidebarSlim();
+  const winSide = useWindowButtonsSide();
+  const splash = useSplashStyle();
+  const frames = useFrameStyle();
+  const desktop = window.paroh.platform === 'desktop';
   return (
     <section className="card settings-section" aria-labelledby="set-layout">
       <h2 className="card-title" id="set-layout">
@@ -303,6 +313,43 @@ function LayoutSetting() {
           <span className="ai-name">Fold the sidebar to icons</span>
         </label>
       )}
+      <h3 className="ai-name" id="set-frames">
+        Page frames
+      </h3>
+      <div className="segmented" role="radiogroup" aria-labelledby="set-frames">
+        {FRAME_CHOICES.map((c) => (
+          <button key={c.id} role="radio" aria-checked={frames === c.id} className={`seg-btn ${frames === c.id ? 'on' : ''}`} onClick={() => setFrameStyle(c.id)}>
+            {c.label}
+          </button>
+        ))}
+      </div>
+      <p className="small muted">{FRAME_CHOICES.find((c) => c.id === frames)?.desc}</p>
+      {desktop && (
+        <>
+          <h3 className="ai-name" id="set-winbtns">
+            Window buttons
+          </h3>
+          <div className="segmented" role="radiogroup" aria-labelledby="set-winbtns">
+            {WINDOW_CHOICES.map((c) => (
+              <button key={c.id} role="radio" aria-checked={winSide === c.id} className={`seg-btn ${winSide === c.id ? 'on' : ''}`} onClick={() => setWindowButtonsSide(c.id)}>
+                {c.label}
+              </button>
+            ))}
+          </div>
+          <p className="small muted">{WINDOW_CHOICES.find((c) => c.id === winSide)?.desc}</p>
+        </>
+      )}
+      <h3 className="ai-name" id="set-splash">
+        Opening animation
+      </h3>
+      <div className="segmented" role="radiogroup" aria-labelledby="set-splash">
+        {SPLASH_CHOICES.map((c) => (
+          <button key={c.id} role="radio" aria-checked={splash === c.id} className={`seg-btn ${splash === c.id ? 'on' : ''}`} onClick={() => setSplashStyle(c.id)}>
+            {c.label}
+          </button>
+        ))}
+      </div>
+      <p className="small muted">{SPLASH_CHOICES.find((c) => c.id === splash)?.desc} It shows the next time Paroh opens.</p>
     </section>
   );
 }

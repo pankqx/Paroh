@@ -1,4 +1,4 @@
-import { setChoice, setFlag, useChoice, useFlag } from '../../app/devicePrefs';
+import { readChoice, setChoice, setFlag, useChoice, useFlag } from '../../app/devicePrefs';
 
 /*
  * How the Notes editor looks on this computer: which view, how wide the page is, and the margin line.
@@ -11,6 +11,7 @@ export const EDITOR_MODES: readonly EditorMode[] = ['live', 'source', 'split'];
 const MODE_KEY = 'paroh.notes.mode';
 export const useEditorMode = () => useChoice<EditorMode>(MODE_KEY, EDITOR_MODES, 'live');
 export const setEditorMode = (mode: EditorMode) => setChoice(MODE_KEY, mode);
+export const readEditorMode = () => readChoice<EditorMode>(MODE_KEY, EDITOR_MODES, 'live');
 
 /** Readable keeps a comfortable line length; full uses the whole width. */
 const WIDE_KEY = 'paroh.notes.wide';

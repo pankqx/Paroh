@@ -24,28 +24,6 @@ export const AI_FEATURES: readonly AiFeature[] = [
       'Nothing about you leaves this computer. Paroh downloads a speech model from Hugging Face once, then turns recordings into text here, offline.',
   },
   {
-    id: 'notepad-ai',
-    label: 'Writing AI with Ollama: Make it beautiful, clean up, summarise',
-    leavesDevice:
-      'Nothing leaves this computer. When you run a tool, that one entry or note is sent to Ollama on this computer (127.0.0.1) and the answer comes back to you to keep or discard.',
-  },
-  {
-    id: 'ask-notes',
-    label: 'Ask Paroh and search by meaning',
-    leavesDevice:
-      'Nothing leaves this computer. Your journal, notes and pages are read by Ollama on this computer (127.0.0.1) to build a search-by-meaning index, kept in Paroh’s app folder and never in your vault. A question and the passages that answer it go to the same local model.',
-  },
-  {
-    id: 'code-help',
-    label: 'Coder models in code blocks',
-    leavesDevice: 'Nothing leaves this computer. Only the code block you ask about is sent to Ollama on this computer (127.0.0.1).',
-  },
-  {
-    id: 'board-ai',
-    label: 'AI mind maps on Boards',
-    leavesDevice: 'Nothing leaves this computer. Only the idea you type is sent to Ollama on this computer (127.0.0.1); the branches come back as a mind map you can change.',
-  },
-  {
     id: 'read-aloud',
     label: 'Read aloud with a neural voice',
     leavesDevice:
@@ -53,9 +31,18 @@ export const AI_FEATURES: readonly AiFeature[] = [
   },
 ];
 
-/** The switches that use Ollama; the choice of models shows when any of them is on. */
-export const OLLAMA_FEATURES: readonly AiFeatureId[] = ['notepad-ai', 'ask-notes', 'code-help', 'board-ai'];
+/**
+ * The features that used Ollama (a local language model): Make it beautiful, the Notes AI tools, Ask Paroh and
+ * search by meaning, code help and AI mind maps. Taken out of Paroh in 0.1.6 at the person's request: they are
+ * no longer listed, no switch turns them on, and the main process refuses them even when an older settings
+ * file still says on (`aiFeatureEnabled`). Voice (transcription, read aloud) runs its own small models and stays.
+ */
+export const RETIRED_AI_FEATURES: readonly AiFeatureId[] = ['notepad-ai', 'ask-notes', 'code-help', 'board-ai'];
 
+/** No feature uses Ollama any more; kept so older code that asks reads "none". */
+export const OLLAMA_FEATURES: readonly AiFeatureId[] = [];
+
+/** A feature that can still be switched on. */
 export function isAiFeatureId(id: unknown): id is AiFeatureId {
   return AI_FEATURES.some((f) => f.id === id);
 }

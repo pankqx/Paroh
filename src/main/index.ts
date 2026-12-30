@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { app, BrowserWindow, net, protocol, safeStorage, session, shell } from 'electron';
+import { app, BrowserWindow, Menu, net, protocol, safeStorage, session, shell } from 'electron';
 import { pathToFileURL } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { mkdir, stat } from 'node:fs/promises';
@@ -204,6 +204,9 @@ app.on('second-instance', (_e, argv) => {
 if (process.platform === 'win32') app.setAppUserModelId('org.paroh.app');
 
 app.whenReady().then(async () => {
+  // No hidden application menu in an installed Paroh on Linux and Windows: Electron's default one owns Ctrl+W
+  // (close the window), Ctrl+R (reload) and others, which would beat Paroh's own shortcuts (keymap.ts).
+  if (app.isPackaged && process.platform !== 'darwin') Menu.setApplicationMenu(null);
   if (process.platform === 'linux') {
     // Any dictionary Paroh did not ship is asked of a local address where nothing listens, never of Google.
     session.defaultSession.setSpellCheckerDictionaryDownloadURL(NO_DOWNLOADS);

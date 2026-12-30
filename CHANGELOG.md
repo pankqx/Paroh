@@ -1,5 +1,33 @@
 # Changelog
 
+## Unreleased
+
+- **Local AI is gone; voice stays.** "Make it beautiful", Ask your notes,
+  code help, the board AI and every other feature that ran a local model
+  (Ollama) are taken out. Dictation (Whisper on this computer) and Read aloud
+  stay, and so does the opt-in Editor's Note.
+- **Faster.** Rarely used screens load on first visit (and quietly in the
+  background a moment after Paroh opens), so the app starts sooner; screens
+  change in about 0.15 seconds; long note lists only draw the rows you see.
+- **A new opening animation**: dots fly in and form the P, a ring of light,
+  then the name, in about 2.5 seconds. Any key or click skips it. Settings →
+  Layout → Opening animation: Full, Short or Off.
+- **Window buttons on the right**, quiet and round, like Ubuntu. Settings →
+  Layout → Window buttons puts them back on the left as Mac lights.
+- **Page frames.** Settings → Layout → Page frames → Framed puts the sidebar,
+  the top bar, the note list, the page and the side panel each in a closed box
+  with rounded corners, like a code editor. Open is the old look.
+- **Shortcuts like Obsidian**: Ctrl+O opens a quick switcher for notes, pages
+  and journal days; Ctrl+N a new note; Ctrl+W closes the tab; Ctrl+Tab and
+  Ctrl+Shift+Tab move between tabs; Ctrl+E switches Live and Source; Ctrl+G
+  opens the notes graph. All can be changed in Settings.
+- **Journal: mood and tags under the title**, next to the date, instead of a
+  bar at the foot of the page. The foot is one quiet line.
+- **Fixed: the slash menu and the link menu did not scroll** when the arrow
+  keys moved past the last visible item.
+- **Fixed: the search box in the note list was squashed** in a big vault.
+- The app menu bar (File, Edit, View) no longer shows in the installed app on
+  Linux and Windows.
 ## 0.1.5
 
 - **Keyboard shortcuts you can change.** Settings → Keyboard shortcuts lists

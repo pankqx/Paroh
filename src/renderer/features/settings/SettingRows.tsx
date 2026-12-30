@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AI_FEATURES, type AiFeatureId } from '../../../shared/aiFeatures';
 import type { SettingsView } from '../../../shared/ipc-contract';
 import { AI_CHANGED } from '../../hooks/useAiStatus';
-import { ApiKeyField, AskIndexPanel, LocalAiPanel, SpeechModelPanel, VoiceModelPanel } from './AiFeatureDetails';
+import { ApiKeyField, SpeechModelPanel, VoiceModelPanel } from './AiFeatureDetails';
 
 /** The settings as main has them, read again whenever an AI switch changes anywhere in the window. */
 export function useSettingsView(): [SettingsView | null, () => Promise<void>] {
@@ -23,9 +23,9 @@ export function useSettingsView(): [SettingsView | null, () => Promise<void>] {
   return [settings, load];
 }
 
-/** One AI feature: its switch, what (if anything) leaves the computer, and its setup (downloads, key, Ollama) once on. */
+/** One AI feature: its switch, what (if anything) leaves the computer, and its setup (downloads, key) once on. */
 export function AiFeatureRow({ id, settings, onChanged }: { id: AiFeatureId; settings: SettingsView | null; onChanged: () => void }) {
-  const f = AI_FEATURES.find((x) => x.id === id)!;
+  const f = AI_FEATURES.find((x) => x.id === id);
   const saved = settings?.aiFeatures[id] === true;
   // The switch moves at once; the saved value takes over again when the settings are read back.
   const [flipped, setFlipped] = useState<{ to: boolean; from: boolean } | null>(null);
@@ -42,6 +42,8 @@ export function AiFeatureRow({ id, settings, onChanged }: { id: AiFeatureId; set
     onChanged();
   }
 
+  // A retired feature (the old local-model ones) has no row.
+  if (!f) return null;
   return (
     <li className="ai-row" data-feature={id}>
       <label className="switch-label">
@@ -58,9 +60,7 @@ export function AiFeatureRow({ id, settings, onChanged }: { id: AiFeatureId; set
       )}
       {on && settings && id === 'editors-note' && <ApiKeyField settings={settings} onChanged={onChanged} />}
       {on && id === 'transcription' && <SpeechModelPanel />}
-      {on && id === 'notepad-ai' && <LocalAiPanel />}
       {on && id === 'read-aloud' && <VoiceModelPanel />}
-      {on && id === 'ask-notes' && <AskIndexPanel />}
     </li>
   );
 }

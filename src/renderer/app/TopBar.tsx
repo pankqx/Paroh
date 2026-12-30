@@ -1,6 +1,5 @@
 import { UpdatePill } from './UpdatePill';
 import { ariaKeys, shortcutLabel, useKeymap } from './keymap';
-import { LocalAiPill } from '../features/ask/LocalAiPill';
 import { Menu, Search, Settings as Gear } from 'lucide-react';
 import type { ReactNode, Ref } from 'react';
 import { BrandMark } from '../components/BrandMark';
@@ -29,7 +28,7 @@ export function TopBar({ crumb, navOpen, onMenu, onOpenPalette, onOpenSettings, 
   const keymap = useKeymap();
   return (
     <header className={`topbar ${showSearch ? 'with-search' : ''}`}>
-      <WindowControls />
+      <WindowControls side="left" />
       {/* Only shown on narrow screens, where the sidebar becomes a drawer. */}
       <button className="menu-btn icon-btn" aria-label="Menu" aria-expanded={navOpen} onClick={onMenu}>
         <Menu size={20} strokeWidth={1.8} aria-hidden="true" />
@@ -42,7 +41,6 @@ export function TopBar({ crumb, navOpen, onMenu, onOpenPalette, onOpenSettings, 
       </div>
       <div className="topbar-actions">
         <UpdatePill onOpen={onOpenSettings} />
-        <LocalAiPill />
         <button className="search-box" onClick={onOpenPalette} aria-label="Search or jump to anything" aria-keyshortcuts={ariaKeys('palette', keymap)}>
           <Search size={16} strokeWidth={1.8} aria-hidden="true" />
           <span className="search-placeholder">Search or jump to…</span>
@@ -58,6 +56,7 @@ export function TopBar({ crumb, navOpen, onMenu, onOpenPalette, onOpenSettings, 
             <Gear size={18} strokeWidth={1.8} aria-hidden="true" />
           </button>
         )}
+        <WindowControls side="right" />
       </div>
     </header>
   );

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { appShell } from '../../app/shell';
 import { AI_FEATURES } from '../../../shared/aiFeatures';
 import { SupportLine } from '../../components/SupportLine';
 import { AppearancePicker } from '../../components/AppearancePicker';
@@ -21,6 +22,7 @@ export function SettingsPage({ onVaultChanged }: Props) {
   const [settings, load] = useSettingsView();
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
   const mobile = window.paroh.platform === 'mobile';
+  const shell = appShell();
   const labs = useLabs();
 
   useEffect(() => {
@@ -102,12 +104,16 @@ export function SettingsPage({ onVaultChanged }: Props) {
         <h2 className="card-title" id="set-vault">
           Vault
         </h2>
-        {mobile ? (
+        {shell === 'web' ? (
+          <p className="small muted">Your journal is kept in this browser, on this device only, and nothing is sent anywhere. Clearing this site’s data in the browser deletes it, so for a journal you want to keep for years, use the desktop or phone app.</p>
+        ) : shell === 'ios' ? (
+          <p className="small muted">Your journal is a folder of plain Markdown files. In the Files app it is under On My iPhone › Paroh › Paroh. To keep it in step with your computer, copy or sync that folder.</p>
+        ) : mobile ? (
           <p className="small muted">Your journal is a folder of plain Markdown files in this phone’s Documents/Paroh folder. To keep it in step with your computer, point a sync app such as Syncthing at that folder.</p>
         ) : (
           <p className="small muted">Your journal is a folder of plain Markdown files. You can open it in any editor, back it up, or sync it with tools you already trust.</p>
         )}
-        <code className="vault-path-full">{settings?.vaultPath ?? '…'}</code>
+        <code className="vault-path-full">{shell === 'web' ? 'This browser (IndexedDB)' : (settings?.vaultPath ?? '…')}</code>
         {!mobile && (
           <div className="settings-actions">
             <button className="btn" onClick={() => void window.paroh.vault.reveal()}>

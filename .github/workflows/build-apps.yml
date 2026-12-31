@@ -1,0 +1,108 @@
+name: Build Android
+
+# The phone app: the web bundle (npm run build:mobile) wrapped by Capacitor as a debug APK, signed with the fixed
+# public debug key in android/app, so each new APK installs over the last. (The ios/ project is kept for later and
+# is not built here; docs/mobile.md says how.)
+# Pull requests only build. A push to main (or a manual run) also puts the APK on the rolling `apps-latest`
+# pre-release, whose download link never changes:
+#   https://github.com/pankqx/Paroh/releases/download/apps-latest/Paroh-android.apk
+# It is marked pre-release and not latest, so the desktop updater and the website's versioned links ignore it.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "android/**"
+      - "src/**"
+      - "assets/**"
+      - "capacitor.config.ts"
+      - "vite.mobile.config.ts"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/build-apps.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "android/**"
+      - "src/**"
+      - "assets/**"
+      - "capacitor.config.ts"
+      - "vite.mobile.config.ts"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/build-apps.yml"
+  workflow_dispatch: {}
+
+# Read-only token: only the publish job, which runs no npm code, may write the release (SECURITY.md).
+permissions:
+  contents: read
+
+concurrency:
+  group: apps-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - run: npm run build:mobile
+      - run: npx cap sync android
+      - name: Build the APK
+        working-directory: android
+        run: |
+          export PAROH_VERSION_NAME=$(node -p "require('../package.json').version")
+          export PAROH_VERSION_CODE=${{ github.run_number }}
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../Paroh-android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paroh-android-debug
+          path: Paroh-android.apk
+          if-no-files-found: error
+
+  publish:
+    needs: android
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - name: Update the apps-latest pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag=apps-latest
+          cat > notes.md <<NOTES
+          The newest Android app, built from \`${GITHUB_SHA::7}\` on $(date -u +%Y-%m-%d). These links always point at the newest build.
+
+          **Android** (7 and newer): download \`Paroh-android.apk\` on the phone and open it. Android asks once to allow installs from your browser. A new APK installs over the old one, and your journal stays in \`Documents/Paroh\`.
+
+          **Web app**: https://pankqx.github.io/Paroh/app/ (entries stay in that browser).
+          NOTES
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$tag" -f sha="$GITHUB_SHA" -F force=true >/dev/null
+            gh release edit "$tag" --notes-file notes.md --prerelease --latest=false
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --title "Paroh for Android (newest build)" \
+              --notes-file notes.md --prerelease --latest=false
+          fi
+          gh release upload "$tag" files/* --clobber

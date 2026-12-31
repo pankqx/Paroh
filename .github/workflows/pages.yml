@@ -1,6 +1,7 @@
 name: Website
 
-# Publishes site/ to GitHub Pages at https://pankqx.github.io/Paroh/.
+# Publishes site/ to GitHub Pages at https://pankqx.github.io/Paroh/, with the web app (the phone build,
+# npm run build:mobile, whose vault lives in the browser's IndexedDB) at https://pankqx.github.io/Paroh/app/.
 # One-time setup in the repository: Settings → Pages → Build and deployment → Source: GitHub Actions.
 # Pull requests only run the check; a push to main checks and then publishes.
 
@@ -9,6 +10,11 @@ on:
     branches: [main]
     paths:
       - "site/**"
+      - "src/**"
+      - "assets/**"
+      - "vite.mobile.config.ts"
+      - "package.json"
+      - "package-lock.json"
       - "tools/check-site.mjs"
       - ".github/workflows/pages.yml"
   pull_request:
@@ -39,9 +45,30 @@ jobs:
       - name: Check links, pictures and the feature list
         run: node tools/check-site.mjs
 
-  deploy:
+  # Builds the site with the web app. Runs npm code, so it gets only the read-only token.
+  build:
     needs: check
     if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Build the web app into site/app
+        run: |
+          npm run build:mobile
+          cp -R out/mobile site/app
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+  deploy:
+    needs: build
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -50,12 +77,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: site
       - id: deployment
         uses: actions/deploy-pages@v4

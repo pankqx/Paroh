@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { isMediaPath, mediaType } from '../../shared/media';
+import { isMediaPath, mediaType, sniffAudioMime } from '../../shared/media';
 
 // One object URL per file for the life of the window: covers and photos appear on many screens,
 // and reading a photo off disk once is enough.
@@ -11,7 +11,9 @@ export function mediaUrl(path: string): Promise<string> {
   if (!hit) {
     hit = window.paroh.media.read(path).then((r) => {
       if (!r.ok) throw new Error(r.error);
-      return URL.createObjectURL(new Blob([r.value as BlobPart], { type: mediaType(path)?.mime ?? 'application/octet-stream' }));
+      const type = mediaType(path);
+      const mime = type?.kind === 'audio' ? sniffAudioMime(r.value, type.mime) : (type?.mime ?? 'application/octet-stream');
+      return URL.createObjectURL(new Blob([r.value as BlobPart], { type: mime }));
     });
     // A failed read is retried next time instead of being remembered.
     hit.catch(() => cache.delete(path));

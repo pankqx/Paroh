@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { MediaOwner } from '../../../shared/media';
+import { recorderOptions, type MediaOwner } from '../../../shared/media';
 
 /**
  * A voice note recorded straight into the page. Unlike Audio Logs (streamed to disk as it records),
@@ -22,7 +22,7 @@ export function useVoiceNote(onSaved: (path: string) => void, owner?: MediaOwner
     setError(null);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const recorder = new MediaRecorder(stream, MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? { mimeType: 'audio/webm;codecs=opus' } : undefined);
+      const recorder = new MediaRecorder(stream, recorderOptions((t) => MediaRecorder.isTypeSupported(t)));
       const chunks: Blob[] = [];
       recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
       recorder.onstop = async () => {

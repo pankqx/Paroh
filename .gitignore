@@ -33,3 +33,6 @@ snapcraft-login*
 *.keystore
 android/local.properties
 secrets.json
+
+# The fixed public debug key for CI-built APKs (android/app/build.gradle). Not a secret.
+!android/app/debug.keystore

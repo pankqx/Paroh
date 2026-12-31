@@ -18,7 +18,7 @@ Paroh is a calm, offline-first, privacy-first desktop app with journaling at its
 - **@huggingface/transformers** (Whisper, in a web worker) for on-device transcription; a Kokoro voice worker for read aloud.
 - **Ollama** on `127.0.0.1` for local AI; **@anthropic-ai/sdk** only for the opt-in Editor's Note, with the person's own key.
 - **electron-updater** for self-updates of the .deb, AppImage and Windows builds (the stores update their own copies).
-- **Capacitor 8** for the Android build. **Vitest 5** (+ jsdom and axe-core for accessibility), **ESLint 9** with typescript-eslint.
+- **Capacitor 8** for the Android and iPhone builds (`android/`, `ios/`); the same bundle is the web app. **Vitest 5** (+ jsdom and axe-core for accessibility), **ESLint 9** with typescript-eslint.
 
 ## Run it
 
@@ -50,7 +50,7 @@ Electron runs three kinds of code. Keep each kind in its folder:
 | `src/preload/bridge.ts` | Preload (isolated) | `contextBridge`, `ipcRenderer` | Exposes one typed object, `window.paroh`, and nothing else |
 | `src/renderer/` | The web page (Chromium) | DOM, React | All UI. Never touches disk; only calls `window.paroh` |
 | `src/shared/` | Both | Pure TypeScript | Types, the IPC contract, Markdown parsers and serializers shared by main, renderer and mobile |
-| `src/mobile-main/` | Android web view | Capacitor | Builds `window.paroh` without a main process (`mobileApi.ts`), then starts the same React app |
+| `src/mobile-main/` | Android / iPhone web view, or a browser (web app) | Capacitor | Builds `window.paroh` without a main process (`mobileApi.ts`), then starts the same React app |
 
 Windows are created in `src/main/index.ts` with `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`. The same renderer bundle serves three windows, picked by the URL hash in `src/renderer/main.tsx`: the main app, `#quick-note` (Ctrl+Alt+N, `src/main/quickNote.ts`) and `#today-panel` (top bar icon or `paroh --today`, `src/main/topBar.ts`). Only one Paroh runs at a time (`requestSingleInstanceLock`); a second launch calls `focusMain()`.
 
@@ -132,7 +132,7 @@ App settings are **not** in the vault: `settings.json`, `secrets.json` (API key,
 ## Build, release and the stores
 
 - `.github/workflows/ci.yml`: lint and typecheck, then tests on Ubuntu **and** Windows, then accessibility, on every PR and push to `main`.
-- `.github/workflows/build-ubuntu.yml`: builds the .deb, AppImage and snap, installs each on a clean runner and checks Paroh starts. `build-windows.yml` and `build-android.yml` build those targets. `pages.yml` checks and publishes `site/` to GitHub Pages (https://pankqx.github.io/Paroh/).
+- `.github/workflows/build-ubuntu.yml`: builds the .deb, AppImage and snap, installs each on a clean runner and checks Paroh starts. `build-windows.yml` builds Windows. `build-apps.yml` builds the Android APK and the iPhone app (macOS runner, unsigned .ipa plus a simulator smoke test) and, on a push to `main`, puts them on the rolling `apps-latest` pre-release (stable download links, see `docs/mobile.md`). `pages.yml` checks and publishes `site/` to GitHub Pages (https://pankqx.github.io/Paroh/), with the web app (the phone build) at `/Paroh/app/`.
 - `.github/workflows/release.yml` runs on a tag `v*`:
   1. Fails unless the tag equals `v` + `version` in `package.json`.
   2. Creates a **draft** GitHub Release and uploads the .deb, AppImage, Windows installer and `latest-linux.yml` / `latest.yml` (read by electron-updater).
@@ -179,7 +179,7 @@ The `docs/` folder began as planning documents and is not all current. Trust the
 - `src/mobile-main/`: the Capacitor entry and `mobileApi.ts`.
 - `tests/`: as above. `tools/`: `check-site.mjs`, `fake-ollama.mjs`, `stubs/`.
 - `assets/`: healing prompts, daily openers, spellcheck dictionaries. `build/`: icons and Store tiles.
-- `site/`: the public website (plain HTML, CSS and JS; no build step). `docs/`: design and planning notes. `references/`: design reference images. `android/`: the Capacitor Android project. `vault/`: a local dev vault, ignored by git.
+- `site/`: the public website (plain HTML, CSS and JS; no build step). `docs/`: design and planning notes. `references/`: design reference images. `android/` and `ios/`: the Capacitor projects. `vault/`: a local dev vault, ignored by git.
 
 ## Project rules
 

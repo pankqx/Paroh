@@ -20,7 +20,13 @@ sudo snap connect paroh:audio-record   # lets voice notes, audio logs and dictat
 sudo snap connect paroh:camera         # lets you take photos and videos into a note
 ```
 
-The Snap Store keeps it up to date. Your vault is the folder `~/Paroh`, so your writing stays even if you remove the snap. Windows and Android builds are on the way; until then you can build them yourself (below).
+The Snap Store keeps it up to date. Your vault is the folder `~/Paroh`, so your writing stays even if you remove the snap. Windows builds are on the way; until then you can build them yourself (below). The phone apps and the web app are ready to try:
+
+- Android: [Paroh-android.apk](https://github.com/pankqx/Paroh/releases/download/apps-latest/Paroh-android.apk)
+- iPhone: [Paroh-ios-unsigned.ipa](https://github.com/pankqx/Paroh/releases/download/apps-latest/Paroh-ios-unsigned.ipa), installed with Sideloadly or AltStore and your Apple ID
+- Web: [pankqx.github.io/Paroh/app](https://pankqx.github.io/Paroh/app/), with your journal kept in that browser
+
+These links always point at the newest build from `main` (`docs/mobile.md`).
 
 ## What it does
 

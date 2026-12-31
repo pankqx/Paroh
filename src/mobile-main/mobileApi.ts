@@ -257,7 +257,7 @@ export async function createMobileApi(fs: VaultFs, version: string): Promise<Par
     },
     updates: (() => {
       // The phone gets new versions from wherever Paroh was installed.
-      const status = async () => ({ phase: 'unsupported' as const, reason: 'On Android, new versions come from wherever you installed Paroh.', current: version, installer: null, auto: false });
+      const status = async () => ({ phase: 'unsupported' as const, reason: 'On the phone and the web, new versions come from wherever you got Paroh.', current: version, installer: null, auto: false });
       return { status, setEnabled: status, setAuto: status, check: status, download: status, install: status, onChanged: () => () => {} };
     })(),
     ai: {

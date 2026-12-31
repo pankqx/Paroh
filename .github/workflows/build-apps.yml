@@ -1,0 +1,172 @@
+name: Build phone apps
+
+# The phone apps: one web bundle (npm run build:mobile) wrapped by Capacitor for Android and for iPhone.
+# - Android: a debug APK, signed with the fixed public debug key in android/app, so each new APK installs over the last.
+# - iPhone: an unsigned .ipa (to sideload with your own Apple ID) and a simulator build that is started and
+#   screenshotted on the Mac runner as a smoke test. A real App Store or TestFlight build needs a paid Apple
+#   Developer account and its signing files as secrets (docs/mobile.md).
+# Pull requests only build. A push to main (or a manual run) also puts the files on the rolling `apps-latest`
+# pre-release, whose download links never change:
+#   https://github.com/pankqx/Paroh/releases/download/apps-latest/Paroh-android.apk
+#   https://github.com/pankqx/Paroh/releases/download/apps-latest/Paroh-ios-unsigned.ipa
+# It is marked pre-release and not latest, so the desktop updater and the website's versioned links ignore it.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "android/**"
+      - "ios/**"
+      - "src/**"
+      - "assets/**"
+      - "capacitor.config.ts"
+      - "vite.mobile.config.ts"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/build-apps.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "android/**"
+      - "ios/**"
+      - "src/**"
+      - "assets/**"
+      - "capacitor.config.ts"
+      - "vite.mobile.config.ts"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/build-apps.yml"
+  workflow_dispatch: {}
+
+# Read-only token: only the publish job, which runs no npm code, may write the release (SECURITY.md).
+permissions:
+  contents: read
+
+concurrency:
+  group: apps-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - run: npm run build:mobile
+      - run: npx cap sync android
+      - name: Build the APK
+        working-directory: android
+        run: |
+          export PAROH_VERSION_NAME=$(node -p "require('../package.json').version")
+          export PAROH_VERSION_CODE=${{ github.run_number }}
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../Paroh-android.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paroh-android-debug
+          path: Paroh-android.apk
+          if-no-files-found: error
+
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build:mobile
+      - run: npx cap sync ios
+      - name: Build for iPhone (unsigned)
+        run: |
+          version=$(node -p "require('./package.json').version")
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/ios-device \
+            MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          mkdir Payload
+          cp -R build/ios-device/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry Paroh-ios-unsigned.ipa Payload
+      - name: Build for the simulator
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/ios-sim build
+          (cd build/ios-sim/Build/Products/Debug-iphonesimulator && zip -qry "$GITHUB_WORKSPACE/Paroh-ios-simulator.zip" App.app)
+      - name: Start Paroh in the iPhone simulator
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          devices = json.load(sys.stdin)['devices']
+          print(next(d['udid'] for runtime, ds in sorted(devices.items(), reverse=True) if 'iOS' in runtime for d in ds if d['name'].startswith('iPhone')))")
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl install "$udid" build/ios-sim/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch "$udid" org.paroh.app
+          sleep 25
+          xcrun simctl io "$udid" screenshot paroh-ios-simulator.png
+          if ! xcrun simctl spawn "$udid" launchctl list | grep -q org.paroh.app; then
+            echo "::error::Paroh quit right after starting in the simulator."
+            exit 1
+          fi
+          echo "::notice::Paroh started in the iPhone simulator and was still running after 25 seconds."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paroh-ios
+          path: |
+            Paroh-ios-unsigned.ipa
+            Paroh-ios-simulator.zip
+            paroh-ios-simulator.png
+          if-no-files-found: error
+
+  publish:
+    needs: [android, ios]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - name: Update the apps-latest pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag=apps-latest
+          cat > notes.md <<NOTES
+          The newest phone apps, built from \`${GITHUB_SHA::7}\` on $(date -u +%Y-%m-%d). These links always point at the newest build.
+
+          **Android** (7 and newer): download \`Paroh-android.apk\` on the phone and open it. Android asks once to allow installs from your browser. A new APK installs over the old one, and your journal stays in \`Documents/Paroh\`.
+
+          **iPhone** (iOS 15 and newer): \`Paroh-ios-unsigned.ipa\` is not signed by Apple, so it can't be opened straight from Safari. Install it with a sideloading tool such as Sideloadly or AltStore on a computer, signed with your own Apple ID (a free Apple ID works, but the app must be refreshed every 7 days; a paid Apple Developer account lasts a year). Your journal shows in the Files app under On My iPhone › Paroh.
+
+          **Web app**: https://pankqx.github.io/Paroh/app/ (entries stay in that browser).
+
+          \`Paroh-ios-simulator.zip\` is for the Xcode simulator on a Mac. \`paroh-ios-simulator.png\` is what the simulator showed after start-up.
+          NOTES
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$tag" -f sha="$GITHUB_SHA" -F force=true >/dev/null
+            gh release edit "$tag" --notes-file notes.md --prerelease --latest=false
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --title "Paroh phone apps (newest build)" \
+              --notes-file notes.md --prerelease --latest=false
+          fi
+          gh release upload "$tag" files/* --clobber

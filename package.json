@@ -29,6 +29,7 @@
     "@capacitor/cli": "^8.5.2",
     "@capacitor/core": "^8.5.2",
     "@capacitor/filesystem": "^8.1.4",
+    "@capacitor/ios": "^8.5.2",
     "@eslint/js": "^9.39.5",
     "@fontsource-variable/caveat": "^5.3.1",
     "@fontsource-variable/fraunces": "^5.3.0",

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **A new Home, made for writing.** Paroh opens on a sheet of ruled paper under
+  a living sky. The sky is new on every visit (northern ribbons, light beams,
+  your month in stars or a mood tide, in a fresh palette), warms as you write,
+  and sends sparks up from the page; every few words a star joins tonight's
+  sky. What you type is added to the end of today's entry and saved by itself.
+  Under the page, everything in Paroh sits on big cards in a sliding reel.
 - **Local AI is gone; voice stays.** "Make it beautiful", Ask your notes,
   code help, the board AI and every other feature that ran a local model
   (Ollama) are taken out. Dictation (Whisper on this computer) and Read aloud

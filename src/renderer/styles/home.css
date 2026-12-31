@@ -269,3 +269,131 @@
 @media (prefers-reduced-motion: reduce) {
   .home2-brand .brand-mark, .home2-brand-word { animation: none !important; transition: none; }
 }
+
+/* Home, the writing night ---------------------------------------------------
+   A new sky on every visit (LivingSky), the day in large letters, and a sheet of ruled paper where
+   today's page begins. Under it, everything in Paroh as a sliding reel of cards. The sky is a night (or a
+   dawn, on the light palettes) whatever the theme, so the colours inside it are set here. */
+.home3-night {
+  --text: #f5f2ff;
+  --text-2: #d3cdea;
+  --border: rgb(255 255 255 / 0.18);
+  --border-strong: rgb(255 255 255 / 0.34);
+  --surface: rgb(255 255 255 / 0.08);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: clamp(720px, 94vh, 1000px);
+  padding: clamp(20px, 3.4vw, 44px) clamp(16px, 4vw, 56px) clamp(28px, 4vw, 48px);
+  border-radius: 32px;
+  overflow: hidden;
+  background: #070814;
+  color: var(--text);
+}
+.home3-sky-canvas { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; display: block; }
+.home3-top { width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3); }
+.home3-skyline { font: 400 14px/1.4 var(--font-sans); color: var(--text-2); }
+.home3-greet { margin: var(--space-2) 0 0; font: 400 16px/1.3 var(--font-sans); color: var(--text-2); animation: home2-rise 0.9s var(--ease-out) both; }
+.home3-date { margin: 0; text-align: center; font: 400 clamp(44px, 6.2vw, 88px)/1.02 var(--font-serif); letter-spacing: -0.01em; color: #fff; text-shadow: 0 6px 40px rgb(0 0 0 / 0.45); }
+.home3-letter { display: inline-block; animation: home3-letter 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes home3-letter { from { opacity: 0; transform: translateY(36px) rotate(8deg); filter: blur(10px); } }
+.home3-line { margin: 0; max-width: 640px; text-align: center; font: italic 400 19px/1.45 'Newsreader Variable', Georgia, serif; color: var(--text-2); animation: home2-rise 1s var(--ease-out) 0.5s both; }
+.home3-line-by { font-style: normal; font-family: var(--font-sans); font-size: 14px; }
+
+/* The paper: cream, ruled in blue with a red margin, two older pages tucked behind. */
+.home3-paper-stack { position: relative; width: min(780px, 100%); margin-top: var(--space-4); animation: home3-land 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.35s both; }
+@keyframes home3-land { from { opacity: 0; transform: translateY(50px) rotate(-2deg) scale(0.97); } }
+.home3-paper-under { position: absolute; inset: 4px 8px -4px -8px; border-radius: 6px; background: #efe7d5; transform: rotate(-1.6deg); box-shadow: 0 20px 50px rgb(0 0 0 / 0.4); }
+.home3-paper-under.is-back { inset: 10px -14px -10px 14px; background: #e6dcc6; transform: rotate(2.2deg); }
+.home3-paper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 26px 36px 18px 92px;
+  border-radius: 6px;
+  color: #22201c;
+  background-color: #f8f2e4;
+  background-image: linear-gradient(90deg, transparent 67px, rgb(200 70 80 / 0.35) 67px, rgb(200 70 80 / 0.35) 69px, transparent 69px),
+    repeating-linear-gradient(to bottom, transparent 0, transparent 35px, rgb(60 90 160 / 0.16) 35px, rgb(60 90 160 / 0.16) 36px);
+  background-position: 0 0, 0 26px;
+  box-shadow: 0 40px 100px rgb(0 0 0 / 0.55);
+  transform: rotate(-0.4deg);
+}
+.home3-paper-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; min-height: 36px; }
+.home3-paper-date { font: 400 22px/36px 'Newsreader Variable', Georgia, serif; }
+.home3-paper-number { font: 400 13px/36px var(--font-sans); color: #645c4d; }
+.home3-paper-text {
+  display: block;
+  width: 100%;
+  height: clamp(252px, 40vh, 432px);
+  padding: 0;
+  border: 0;
+  resize: none;
+  background: transparent;
+  color: #1f2a4a;
+  font: 400 21px/36px 'Newsreader Variable', Georgia, serif;
+  caret-color: #3554c9;
+}
+.home3-paper-text:focus { outline: none; }
+.home3-paper:focus-within { box-shadow: 0 40px 100px rgb(0 0 0 / 0.55), 0 0 0 3px rgb(53 84 201 / 0.45); }
+.home3-paper-text::placeholder { color: #7d7466; font-style: italic; }
+.home3-paper-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; min-height: 36px; padding-top: 6px; }
+.home3-paper-status { font: 400 14px/1.4 var(--font-sans); color: #5a5344; }
+.home3-paper-status.is-error { color: #a12a2a; }
+.home3-paper-open { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 1px solid #d3c8b1; border-radius: 999px; background: #fffaf0; color: #22201c; font: 500 14px/1 var(--font-sans); }
+.home3-paper-open:hover { border-color: #a99c80; }
+.home3-under { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-4); margin-top: var(--space-4); }
+.home3-mood .mood-selector { justify-content: center; }
+
+/* The reel: every place in Paroh on a big card; the middle one lit, the others leaning away. */
+.home3-reel { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--space-3); overflow: hidden; padding-block: var(--space-2); scroll-margin-top: 24px; touch-action: pan-y; }
+.home3-reel-title { margin: 0; font: 400 clamp(30px, 3.4vw, 44px)/1.1 var(--font-serif); }
+.home3-reel-stage { position: relative; width: 100%; height: 500px; perspective: 1500px; }
+.home3-card {
+  position: absolute;
+  left: 50%;
+  top: 16px;
+  width: 340px;
+  height: 460px;
+  margin-left: -170px;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  border-radius: 28px;
+  overflow: hidden;
+  text-align: left;
+  color: #fff;
+  background: radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--tint) 75%, transparent), transparent 58%), linear-gradient(160deg, color-mix(in srgb, var(--tint) 80%, #1b1330) 0%, #1b1330 82%);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
+  filter: saturate(0.8) brightness(0.8);
+  transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.8s, filter 0.8s, box-shadow 0.8s;
+}
+.home3-card.is-front { filter: none; box-shadow: 0 40px 110px color-mix(in srgb, var(--tint) 45%, transparent), inset 0 0 0 1px rgb(255 255 255 / 0.3); }
+.home3-card-glow { position: absolute; left: 30px; top: 50px; width: 200px; height: 200px; border-radius: 50%; background: var(--tint); opacity: 0.55; filter: blur(46px); animation: home3-float 7s ease-in-out infinite; }
+@keyframes home3-float { 50% { transform: translate(14px, -16px); } }
+.home3-card-icon { position: absolute; left: 50%; top: 64px; margin-left: -56px; color: #fff; filter: drop-shadow(0 0 16px rgb(255 255 255 / 0.75)); }
+.home3-card-text { position: absolute; inset: auto 0 0 0; display: flex; flex-direction: column; gap: 8px; padding: 26px; background: linear-gradient(to top, rgb(12 8 24 / 0.82), rgb(12 8 24 / 0)); }
+.home3-card-name { font: 400 42px/1 var(--font-serif); }
+.home3-card-line { font: 400 15px/1.45 var(--font-sans); color: rgb(255 255 255 / 0.9); }
+.home3-card-open { font: 600 14px/1.4 var(--font-sans); }
+.home3-card:not(.is-front) .home3-card-text { opacity: 0.35; }
+.home3-card:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+.home3-reel-arrow { position: absolute; top: 220px; z-index: 200; display: grid; place-items: center; width: 52px; height: 52px; border: 1px solid var(--border-strong); border-radius: 50%; background: color-mix(in srgb, var(--surface) 80%, transparent); color: var(--text); backdrop-filter: blur(12px); }
+.home3-reel-arrow.is-prev { left: max(8px, calc(50% - 520px)); }
+.home3-reel-arrow.is-next { right: max(8px, calc(50% - 520px)); }
+.home3-reel-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
+.home3-dot { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; background: none; }
+.home3-dot span { width: 8px; height: 8px; border-radius: 4px; background: var(--border-strong); transition: width 0.4s, background 0.4s; }
+.home3-dot.is-on span { width: 26px; background: var(--text); }
+@media (max-width: 700px) {
+  .home3-night { border-radius: 22px; }
+  .home3-paper { padding-left: 60px; background-image: linear-gradient(90deg, transparent 39px, rgb(200 70 80 / 0.35) 39px, rgb(200 70 80 / 0.35) 41px, transparent 41px), repeating-linear-gradient(to bottom, transparent 0, transparent 35px, rgb(60 90 160 / 0.16) 35px, rgb(60 90 160 / 0.16) 36px); }
+  .home3-card { width: 280px; height: 420px; margin-left: -140px; }
+  .home3-reel-stage { height: 460px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home3-letter, .home3-greet, .home3-line, .home3-paper-stack, .home3-card-glow { animation: none; }
+  .home3-card, .home3-dot span { transition: none; }
+}

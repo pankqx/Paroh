@@ -10,6 +10,8 @@ Paroh is a free, open-source personal operating system with journaling at its he
 
 ![Paroh's Home: today's date, a place to write, this week's journal ring, tasks and habits](docs/screenshots/home.webp)
 
+**Home** opens on a page to write on, under a sky that is different every time you open Paroh and warms as you write. Whatever you type there is added to the end of today's entry and saved on its own. Under it, a sliding reel of cards opens every other part of Paroh: use the arrows, the dots, the arrow keys or a swipe.
+
 ## Install
 
 On Ubuntu (and any Linux with snaps):

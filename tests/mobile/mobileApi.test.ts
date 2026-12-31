@@ -107,4 +107,30 @@ describe('the phone app’s window.paroh', () => {
     const listed = await api.entries.list();
     expect(listed.ok && listed.value.map((e) => e.title)).toEqual(['Written on the laptop']);
   });
+
+  // tests/shared/zipAndAudio.test.ts checks that the desktop import reads this archive format back.
+  it('downloads the whole vault as a .zip in the web app', async () => {
+    const got: { name: string; bytes: Uint8Array; mime: string }[] = [];
+    const api = await createMobileApi(new CapacitorVaultFs(), '0.1.0', { download: (name, bytes, mime) => got.push({ name, bytes, mime }) });
+    await api.entries.save(entry('2026-10-02', 'A quiet morning', 'Tea on the balcony.'));
+    await api.tasks.create({ text: 'Call Mum' });
+    const r = await api.vault.export();
+    expect(r.ok).toBe(true);
+    expect(got).toHaveLength(1);
+    expect(got[0].name).toMatch(/^Paroh-export-\d{4}-\d{2}-\d{2}-\d{4}\.zip$/);
+    expect(got[0].mime).toBe('application/zip');
+    // Files are stored uncompressed, so names and Markdown can be read straight out of the archive.
+    const raw = new TextDecoder().decode(got[0].bytes);
+    expect(raw.startsWith('PK')).toBe(true);
+    expect(raw).toContain('2026-10/2026-10-02.md');
+    expect(raw).toContain('Tasks.md');
+    expect(raw).toContain('Tea on the balcony.');
+    expect(raw).not.toContain('.tmp');
+  });
+
+  it('keeps export desktop-only in the Android app, where the files are already in Documents/Paroh', async () => {
+    const api = await createMobileApi(new CapacitorVaultFs(), '0.1.0');
+    const r = await api.vault.export();
+    expect(r.ok).toBe(false);
+  });
 });

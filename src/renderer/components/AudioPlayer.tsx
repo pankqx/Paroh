@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AudioLog } from '../../shared/types/AudioLog';
+import { sniffAudioMime } from '../../shared/media';
 
 /** Loads the recording from the vault only when asked to play, then plays inline with native controls. */
 export function AudioPlayer({ log }: { log: AudioLog }) {
@@ -12,7 +13,7 @@ export function AudioPlayer({ log }: { log: AudioLog }) {
   async function load() {
     const r = await window.paroh.audio.read(log.id);
     if (!r.ok) return setError(r.error);
-    setUrl(URL.createObjectURL(new Blob([r.value as BlobPart], { type: 'audio/webm' })));
+    setUrl(URL.createObjectURL(new Blob([r.value as BlobPart], { type: sniffAudioMime(r.value) })));
   }
 
   useEffect(() => {

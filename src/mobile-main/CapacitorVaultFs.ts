@@ -53,7 +53,13 @@ export class CapacitorVaultFs implements VaultFs {
   async readBytes(path: string): Promise<Uint8Array> {
     try {
       const { data } = await Filesystem.readFile({ path: this.p(path), directory: this.directory });
-      return typeof data === 'string' ? base64ToBytes(data) : new Uint8Array(await data.arrayBuffer());
+      if (typeof data !== 'string') return new Uint8Array(await data.arrayBuffer());
+      try {
+        return base64ToBytes(data);
+      } catch {
+        // In a browser, a file written as UTF-8 text comes back as that text rather than base64.
+        return new TextEncoder().encode(await this.readText(path));
+      }
     } catch (e) {
       return normalize(e, path);
     }

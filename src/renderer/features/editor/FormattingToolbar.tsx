@@ -76,7 +76,8 @@ interface Props {
   onOpenCamera: () => void;
   voice: { recording: boolean; seconds: number; toggle: () => void };
   /** Voice typing: speak and it is written at the cursor. */
-  speak: { listening: boolean; ready: boolean; hearing: boolean; toggle: () => void };
+  /** Voice typing; left out on the phone and the web, which have no speech model. */
+  speak?: { listening: boolean; ready: boolean; hearing: boolean; toggle: () => void };
 }
 
 export function FormattingToolbar({ editor, onInsertMedia, onOpenCamera, voice, speak }: Props) {
@@ -101,6 +102,7 @@ export function FormattingToolbar({ editor, onInsertMedia, onOpenCamera, voice, 
 
   return (
     <div className="toolbar" role="toolbar" aria-label="Formatting">
+      {speak && (
       <button
         className={`speak-btn ${speak.listening ? 'listening' : ''} ${speak.hearing ? 'hearing' : ''}`}
         aria-pressed={speak.listening}
@@ -111,6 +113,7 @@ export function FormattingToolbar({ editor, onInsertMedia, onOpenCamera, voice, 
         {speak.listening ? <AudioLines size={16} aria-hidden="true" /> : <Mic size={16} aria-hidden="true" />}
         <span>{speak.listening ? 'Listening… stop' : 'Speak'}</span>
       </button>
+      )}
       <div className="tool-group">{TEXT.map((t, i) => toolButton(t, i))}</div>
       <div className="tool-group">
         <Swatches

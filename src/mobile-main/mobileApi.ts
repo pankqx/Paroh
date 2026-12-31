@@ -18,7 +18,8 @@ import { MoneyStore } from '../main/stores/MoneyStore';
 import { SpendingStore } from '../main/stores/SpendingStore';
 import { LoanStore } from '../main/stores/LoanStore';
 import { VaultService } from '../main/VaultService';
-import type { VaultFs } from '../shared/fs/VaultFs';
+import { joinPath, type VaultFs } from '../shared/fs/VaultFs';
+import { makeZip, type ZipFile } from '../shared/zipBytes';
 
 const DESKTOP_ONLY = 'This is in the desktop app for now.';
 const ONBOARDED_KEY = 'paroh.onboarded';
@@ -40,7 +41,37 @@ function readFlag(key: string): boolean {
  * directly instead of over IPC, on Capacitor's filesystem with an in-memory search index.
  * Signatures match `ParohApi` exactly, so the React app runs unchanged.
  */
-export async function createMobileApi(fs: VaultFs, version: string): Promise<ParohApi> {
+export interface MobileOptions {
+  /**
+   * Running as the web app in a plain browser, where the vault is in IndexedDB: files the person saves
+   * (an export, a board picture) are handed to the browser as downloads, since they could not reach them otherwise.
+   */
+  download?: (name: string, bytes: Uint8Array, mime: string) => void;
+}
+
+const TEXT_FILE = /\.(md|markdown|json|ics|txt|ya?ml|csv)$/i;
+
+/** Every file in the vault, for an export; leaves out half-written `.tmp` files like the desktop export does. */
+export async function collectVaultFiles(fs: VaultFs, dir = ''): Promise<ZipFile[]> {
+  const out: ZipFile[] = [];
+  for (const name of (await fs.list(dir)).sort()) {
+    const path = joinPath(dir, name);
+    if (name.endsWith('.tmp') || name === '.DS_Store') continue;
+    const s = await fs.stat(path);
+    if (s.isDirectory) out.push(...(await collectVaultFiles(fs, path)));
+    // Text files are read as text: in a browser, Capacitor hands back files written as UTF-8 as plain text, not bytes.
+    else out.push({ name: path, data: TEXT_FILE.test(name) ? new TextEncoder().encode(await fs.readText(path)) : await fs.readBytes(path), modified: new Date(s.mtimeMs || Date.now()) });
+  }
+  return out;
+}
+
+function stamp(d = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+}
+
+export async function createMobileApi(fs: VaultFs, version: string, options: MobileOptions = {}): Promise<ParohApi> {
+  const { download } = options;
   await fs.mkdir('');
   const service = await VaultService.create(fs, new MemoryIndex());
   const habits = new HabitStore(service);
@@ -169,6 +200,11 @@ export async function createMobileApi(fs: VaultFs, version: string): Promise<Par
       exportFile: async (title, kind, data) => {
         const bytes = boardExportBytes(kind, data);
         if (!bytes.ok) return bytes;
+        if (download) {
+          const name = boardExportName(String(title ?? ''), kind);
+          download(name, bytes.value, kind === 'svg' ? 'image/svg+xml' : kind === 'png' ? 'image/png' : 'application/octet-stream');
+          return ok({ path: `Downloads/${name}` });
+        }
         try {
           const path = `exports/${boardExportName(String(title ?? ''), kind)}`;
           await fs.mkdir('exports');
@@ -308,7 +344,20 @@ export async function createMobileApi(fs: VaultFs, version: string): Promise<Par
       choose: async () => null,
       confirmChoice: async () => null,
       reveal: async () => fs.root,
-      export: () => desktopOnly(),
+      // The web app: one .zip of the whole vault, handed to the browser as a download. The phone keeps its
+      // files in Documents/Paroh, where a sync app or the Files app already reaches them.
+      export: async () => {
+        if (!download) return desktopOnly();
+        try {
+          const files = await collectVaultFiles(fs);
+          const zip = makeZip(files);
+          const name = `Paroh-export-${stamp()}.zip`;
+          download(name, zip, 'application/zip');
+          return ok({ path: `Downloads/${name}`, files: files.length, bytes: zip.length });
+        } catch (e) {
+          return err(`Export did not finish: ${(e as Error).message}. Your journal itself is untouched.`);
+        }
+      },
       import: () => desktopOnly(),
       onExportProgress: () => () => {},
       onChanged: (listener) => {

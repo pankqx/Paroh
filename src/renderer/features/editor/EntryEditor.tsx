@@ -28,6 +28,7 @@ import { useJournalDictation } from './useJournalDictation';
 import { PageStyleMenu } from './PageStyleMenu';
 import { pageStyleProps, usePageStyle } from './pageStyle';
 import { VOICE_TYPING, takeVoiceTypingRequest } from '../../app/voiceTyping';
+import { hasVoiceTyping } from '../../app/shell';
 
 interface Props {
   initial: Entry;
@@ -179,7 +180,7 @@ export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenE
   useEffect(() => {
     if (!editor) return;
     const start = () => {
-      if (takeVoiceTypingRequest() && !listening) {
+      if (takeVoiceTypingRequest() && !listening && hasVoiceTyping()) {
         editor.commands.focus('end');
         void toggleDictation();
       }
@@ -288,7 +289,7 @@ export function EntryEditor({ initial, isNew, notice, entries, dirtyRef, onOpenE
           onInsertMedia={(k) => void insertMedia(k)}
           onOpenCamera={() => setCamera(true)}
           voice={voice}
-          speak={{ listening, ready: dictation.ready, hearing: !!dictation.state?.hearing, toggle: () => void dictation.toggle() }}
+          speak={hasVoiceTyping() ? { listening, ready: dictation.ready, hearing: !!dictation.state?.hearing, toggle: () => void dictation.toggle() } : undefined}
         />
         {listening && dictation.state && <ListeningBar state={dictation.state} onStop={() => void dictation.toggle()} />}
         {camera && (

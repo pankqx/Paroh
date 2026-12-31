@@ -87,3 +87,20 @@ export function isMediaOwner(x: unknown): x is MediaOwner {
 export function mediaFolder(owner: MediaOwner): string {
   return `${MEDIA_DIR}/${OWNER_DIRS[owner.kind]}/${owner.id}`;
 }
+
+/**
+ * A recording's real format, read from its first bytes. Safari (the web app on an iPhone) records MP4 even
+ * where Paroh names the file .webm/.weba, and it only plays the sound when the type says MP4.
+ */
+export function sniffAudioMime(bytes: Uint8Array, fallback = 'audio/webm'): string {
+  if (bytes.length >= 8 && bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70) return 'audio/mp4'; // "ftyp"
+  if (bytes.length >= 4 && bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3) return 'audio/webm';
+  if (bytes.length >= 4 && bytes[0] === 0x4f && bytes[1] === 0x67 && bytes[2] === 0x67 && bytes[3] === 0x53) return 'audio/ogg'; // "OggS"
+  return fallback;
+}
+
+/** The best recording format this browser supports: WebM/Opus where it can, else whatever it offers (MP4 on Safari). */
+export function recorderOptions(supported: (type: string) => boolean): { mimeType: string } | undefined {
+  for (const mimeType of ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4']) if (supported(mimeType)) return { mimeType };
+  return undefined;
+}

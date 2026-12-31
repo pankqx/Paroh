@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- **Phone and web app fixes.** Speak now records a voice note into Audio logs
+  there (voice typing is desktop-only), and the dictation bar, the editor's
+  Speak button, the quick-note card and the neural voice no longer show where
+  they can't work. On a phone the Calendar opens on the month, with the day
+  sheet only after you tap a day.
+- **Keep a copy of a browser journal.** The web app's Settings → Keep a copy
+  downloads one .zip of everything kept in the browser; the desktop Import
+  opens it. Board pictures download too, instead of vanishing into the
+  browser's storage.
+- **Voice notes on iPhone.** Recording picks a format the browser supports
+  (MP4 on Safari) and plays it back with the right type.
+- Labs tools no longer show in the footer while Labs is off, and the web app
+  says "Kept in this browser" instead of a phone folder.
 - **Local AI is gone; voice stays.** "Make it beautiful", Ask your notes,
   code help, the board AI and every other feature that ran a local model
   (Ollama) are taken out. Dictation (Whisper on this computer) and Read aloud

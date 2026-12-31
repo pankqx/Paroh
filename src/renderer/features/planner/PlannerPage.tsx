@@ -17,6 +17,7 @@ import { usePlanner } from './usePlanner';
 import { YearView } from './YearView';
 import { YearRail } from './YearRail';
 import { useFocusMode, usePanel } from '../../app/panels';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 
 type Mode = 'month' | 'agenda' | 'year';
 
@@ -47,6 +48,9 @@ interface Props {
  * The calendar, after Planzer's white one: plain white paper in every theme, months that scroll on
  * without end, and a day panel with that day's journal page, plans, tasks and habits.
  */
+/** Where the day panel turns into a bottom sheet (planner.css). */
+const SHEET_QUERY = '(max-width: 899px)';
+
 export function PlannerPage({ today, entries, onOpenEntry }: Props) {
   const planner = usePlanner();
   const tasks = useTasks();
@@ -55,7 +59,13 @@ export function PlannerPage({ today, entries, onOpenEntry }: Props) {
   const [show, setShowState] = useState<CalendarShow>(() => parseShow(localStorage.getItem(SHOW_KEY)));
   const [picked, setPicked] = useState(today);
   // The day panel (right) and the year rail (left) can each be hidden, and focus mode hides both.
-  const [panelOpen, setPanel] = usePanel('calendar', 'right');
+  const [panelWide, setPanelWide] = usePanel('calendar', 'right');
+  // On a phone the day panel is a sheet over the month, so it opens only when a day is tapped (not on arrival),
+  // and closing it there doesn't hide the panel on the computer.
+  const narrow = useMediaQuery(SHEET_QUERY);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const panelOpen = narrow ? sheetOpen : panelWide;
+  const setPanel = narrow ? setSheetOpen : setPanelWide;
   const [railOpen] = usePanel('calendar', 'left');
   const focusMode = useFocusMode();
   const panel = panelOpen && !focusMode;

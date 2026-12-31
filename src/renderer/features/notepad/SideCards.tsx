@@ -8,6 +8,7 @@ import { VOICE_MODEL, VOICES, type VoiceId } from '../../../shared/voiceModel';
 import { openRoomSettings } from '../../app/roomSettingsMenu';
 import { formatMegabytes, useAiFeature, useVoiceModel } from '../../hooks/useAiStatus';
 import { loadVoices, speechAvailable } from './readAloud';
+import { appShell, hasNeuralVoice } from '../../app/shell';
 
 const VOICE_KEY = 'paroh.readAloud';
 
@@ -58,6 +59,7 @@ export function useReadAloudEngine(settings: VoiceSettings): { engine: VoiceEngi
   const voiceOn = useAiFeature('read-aloud');
   const voiceModel = useVoiceModel();
   const ready = voiceOn === true && voiceModel?.state === 'ready';
+  if (!hasNeuralVoice()) return { engine: 'system', voiceOn, voiceModel };
   return { engine: settings.engine ?? (ready ? 'neural' : 'system'), voiceOn, voiceModel };
 }
 
@@ -89,6 +91,7 @@ export function ReadAloudCard({ playing, hasText, settings, engine, voiceOn, voi
       <h2 className="np-side-title" id="np-read-title">
         Read aloud
       </h2>
+      {hasNeuralVoice() && (
       <div className="segmented np-engine" role="group" aria-label="Voice">
         <button className={`seg-btn ${engine === 'neural' ? 'on' : ''}`} aria-pressed={engine === 'neural'} onClick={() => set({ engine: 'neural' })} disabled={playing}>
           Neural · soft
@@ -97,6 +100,7 @@ export function ReadAloudCard({ playing, hasText, settings, engine, voiceOn, voi
           System
         </button>
       </div>
+      )}
       {engine === 'neural' && !neuralReady ? (
         <NeuralVoiceSetup status={voiceModel} />
       ) : (
@@ -168,7 +172,13 @@ function SystemVoicePicker({ settings, set }: { settings: VoiceSettings; set: (p
   if (voices !== null && (!speechAvailable() || voices.length === 0)) {
     return (
       <p className="small muted">
-        No system voices were found. On Ubuntu, install them with <code>sudo apt install speech-dispatcher espeak-ng</code>, then restart Paroh.
+        {appShell() === 'desktop' ? (
+          <>
+            No system voices were found. On Ubuntu, install them with <code>sudo apt install speech-dispatcher espeak-ng</code>, then restart Paroh.
+          </>
+        ) : (
+          'No voices were found on this device. Add a text-to-speech voice in the device’s settings, then open Paroh again.'
+        )}
       </p>
     );
   }

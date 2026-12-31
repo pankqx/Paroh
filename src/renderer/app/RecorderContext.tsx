@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { isShortcut } from './keymap';
+import { recorderOptions } from '../../shared/media';
 
 interface RecorderState {
   recording: boolean;
@@ -44,12 +45,19 @@ export function RecorderProvider({ children }: { children: ReactNode }) {
       );
       return;
     }
+    let recorder: MediaRecorder;
+    try {
+      // Safari (the web app on an iPhone) has no WebM recorder; it records MP4 instead.
+      recorder = new MediaRecorder(stream, recorderOptions((t) => MediaRecorder.isTypeSupported(t)));
+    } catch (e) {
+      stream.getTracks().forEach((t) => t.stop());
+      return setError(`This browser could not start a recording: ${(e as Error).message}`);
+    }
     const begun = await window.paroh.audio.begin();
     if (!begun.ok) {
       stream.getTracks().forEach((t) => t.stop());
       return setError(begun.error);
     }
-    const recorder = new MediaRecorder(stream, { mimeType: 'audio/webm;codecs=opus' });
     const s = { recorder, stream, id: begun.value.id, started: Date.now(), writes: Promise.resolve() as Promise<unknown> };
     recorder.ondataavailable = (event) => {
       if (event.data.size === 0) return;
@@ -123,6 +131,11 @@ export function RecorderProvider({ children }: { children: ReactNode }) {
       )}
     </RecorderContext.Provider>
   );
+}
+
+/** The recorder, or null outside RecorderProvider (tests that draw one screen on its own). */
+export function useOptionalRecorder(): RecorderState | null {
+  return useContext(RecorderContext);
 }
 
 export function useRecorder(): RecorderState {

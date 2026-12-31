@@ -9,6 +9,8 @@ import { GROUPS, isLab, tool, toolOf, toolsIn, type Side, type Tool, type ToolId
 import { SIDEBAR_SLIM_KEY, setFlag, useLabs, useSidebarSlim } from './devicePrefs';
 import { TOOL_ICONS, tintVar } from './toolIcons';
 import { requestVoiceTyping } from './voiceTyping';
+import { hasVoiceTyping, vaultLabel } from './shell';
+import { useOptionalRecorder } from './RecorderContext';
 
 interface Props {
   view: View;
@@ -33,10 +35,15 @@ export function Sidebar({ view, today, vaultPath, onNavigate, onChooseVault, onO
   const open = toolOf(view, today);
   const labs = useLabs();
   const slim = useSidebarSlim();
+  const recorder = useOptionalRecorder();
+  // Voice typing is desktop-only; on the phone and the web, Speak records a voice note into Audio logs instead.
+  const voiceTyping = hasVoiceTyping() || !recorder;
   const speak = () => {
+    if (!voiceTyping) return recorder?.toggle();
     onNavigate({ name: 'editor', date: today });
     requestVoiceTyping();
   };
+  const speakTitle = voiceTyping ? 'Speak, and it is written into today’s page' : recorder?.recording ? 'Stop and save the voice note' : 'Record a voice note, saved in Audio logs';
   return (
     <nav className={`side ${slim ? 'slim' : ''}`} aria-label="Main">
       <div className="side-head">
@@ -61,9 +68,9 @@ export function Sidebar({ view, today, vaultPath, onNavigate, onChooseVault, onO
             )}
           </button>
         )}
-        <button className="side-speak" onClick={speak} title="Speak, and it is written into today’s page">
+        <button className="side-speak" onClick={speak} title={speakTitle} aria-pressed={voiceTyping ? undefined : !!recorder?.recording}>
           <Mic size={16} strokeWidth={1.9} aria-hidden="true" />
-          <span className="side-label">Speak</span>
+          <span className="side-label">{!voiceTyping && recorder?.recording ? 'Stop' : 'Speak'}</span>
         </button>
       </div>
       <div className="side-scroll">
@@ -98,8 +105,8 @@ export function Sidebar({ view, today, vaultPath, onNavigate, onChooseVault, onO
           </li>
         </ul>
         <div className="side-vault">
-          <span className="side-vault-path" title={vaultPath}>
-            {vaultPath || '…'}
+          <span className="side-vault-path" title={vaultLabel(vaultPath)}>
+            {vaultPath ? vaultLabel(vaultPath) : '…'}
           </span>
           {window.paroh.platform === 'desktop' && (
             <button className="link-btn" onClick={onChooseVault}>

@@ -34,6 +34,7 @@ import { PagesPage } from '../pages/PagesPage';
 import { useWritingStyle, writingStyleProps } from './writingStyle';
 import { useFocusMode, usePanel } from '../../app/panels';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { hasVoiceTyping } from '../../app/shell';
 
 /** Wide enough for the AI tools to sit beside the note; narrower, they slide over it. */
 const SIDE_BY_SIDE = '(min-width: 1281px)';
@@ -1097,14 +1098,16 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
             ) : notes.items && notes.items.length === 0 ? (
               <>
                 <p className="np-blank-title">A quiet page.</p>
-                <p className="muted">Type it, or tap the mic and just talk. Lists, checkboxes and headings come from the dock while you speak.</p>
+                <p className="muted">{hasVoiceTyping() ? 'Type it, or tap the mic and just talk. Lists, checkboxes and headings come from the dock while you speak.' : 'Start a note and just type. Lists, checkboxes and headings are one tap away.'}</p>
                 <div className="np-blank-actions">
                   <button className="btn btn-primary btn-large" onClick={() => void newNote()}>
                     <Plus size={18} aria-hidden="true" /> New note
                   </button>
-                  <button className="btn btn-large" onClick={() => void startDictation()}>
-                    <Mic size={18} aria-hidden="true" /> Dictate
-                  </button>
+                  {hasVoiceTyping() && (
+                    <button className="btn btn-large" onClick={() => void startDictation()}>
+                      <Mic size={18} aria-hidden="true" /> Dictate
+                    </button>
+                  )}
                 </div>
               </>
             ) : (
@@ -1113,7 +1116,7 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
           </div>
         )}
 
-        {!boardOpen && (
+        {!boardOpen && hasVoiceTyping() && (
           <DictationBar
             folded={(!dictOpen || focusMode) && !recording}
             onFold={(folded) => setDictOpen(!folded)}
@@ -1166,7 +1169,7 @@ export function NotepadPage({ openId, onOpen, page, onOpenPage, onNavigate }: Pr
           onPlay={play}
           onStop={() => stopSpeech.current?.()}
         />
-        <QuickNoteHint shortcut={shortcut} />
+        {hasVoiceTyping() && <QuickNoteHint shortcut={shortcut} />}
       </aside>
       </>
       )}

@@ -6,6 +6,8 @@ import { GROUPS, isLab, tool, toolOf, toolsIn, type ToolId } from './navigation'
 import { useLabs } from './devicePrefs';
 import { TOOL_ICONS, tintVar } from './toolIcons';
 import { requestVoiceTyping } from './voiceTyping';
+import { hasVoiceTyping } from './shell';
+import { useOptionalRecorder } from './RecorderContext';
 
 interface Props {
   today: string;
@@ -26,10 +28,15 @@ export function Dock({ today, onNavigate, view, onOpenPalette }: Props) {
   const typing = useTyping();
   const open = view ? toolOf(view, today) : null;
   const go = (id: ToolId) => onNavigate(tool(id).open(today));
+  const recorder = useOptionalRecorder();
+  // Voice typing is desktop-only; on the phone and the web, Speak records a voice note into Audio logs instead.
+  const voiceTyping = hasVoiceTyping() || !recorder;
   const speak = () => {
+    if (!voiceTyping) return recorder?.toggle();
     onNavigate({ name: 'editor', date: today });
     requestVoiceTyping();
   };
+  const speakTitle = voiceTyping ? 'Speak, and it is written into today’s page' : recorder?.recording ? 'Stop and save the voice note' : 'Record a voice note, saved in Audio logs';
   return (
     <nav className={`dock ${typing ? 'resting' : ''}`} aria-label="Main">
       <DockTool id="home" active={open === 'home'} onClick={() => go('home')} />
@@ -44,9 +51,9 @@ export function Dock({ today, onNavigate, view, onOpenPalette }: Props) {
         </Fragment>
       ))}
       <span className="dock-sep" aria-hidden="true" />
-      <button className="dock-btn primary" onClick={speak} title="Speak, and it is written into today’s page">
+      <button className="dock-btn primary" onClick={speak} title={speakTitle} aria-pressed={voiceTyping ? undefined : !!recorder?.recording}>
         <Mic className="dock-icon" size={18} strokeWidth={1.9} aria-hidden="true" />
-        <span className="dock-label">Speak</span>
+        <span className="dock-label">{!voiceTyping && recorder?.recording ? 'Stop' : 'Speak'}</span>
       </button>
       {onOpenPalette && (
         <button className="dock-btn" onClick={onOpenPalette} aria-label="Search or jump to anything" title={withKeys('Search', 'palette')}>

@@ -132,7 +132,7 @@ App settings are **not** in the vault: `settings.json`, `secrets.json` (API key,
 ## Build, release and the stores
 
 - `.github/workflows/ci.yml`: lint and typecheck, then tests on Ubuntu **and** Windows, then accessibility, on every PR and push to `main`.
-- `.github/workflows/build-ubuntu.yml`: builds the .deb, AppImage and snap, installs each on a clean runner and checks Paroh starts. `build-windows.yml` builds Windows. `build-apps.yml` builds the Android APK and the iPhone app (macOS runner, unsigned .ipa plus a simulator smoke test) and, on a push to `main`, puts them on the rolling `apps-latest` pre-release (stable download links, see `docs/mobile.md`). `pages.yml` checks and publishes `site/` to GitHub Pages (https://pankqx.github.io/Paroh/), with the web app (the phone build) at `/Paroh/app/`.
+- `.github/workflows/build-ubuntu.yml`: builds the .deb, AppImage and snap, installs each on a clean runner and checks Paroh starts. `build-windows.yml` builds Windows. `build-apps.yml` builds the Android APK and, on a push to `main`, puts it on the rolling `apps-latest` pre-release (a stable download link, see `docs/mobile.md`); `ios/` is kept but not built in CI. `pages.yml` checks and publishes `site/` to GitHub Pages (https://pankqx.github.io/Paroh/), with the web app (the phone build) at `/Paroh/app/`.
 - `.github/workflows/release.yml` runs on a tag `v*`:
   1. Fails unless the tag equals `v` + `version` in `package.json`.
   2. Creates a **draft** GitHub Release and uploads the .deb, AppImage, Windows installer and `latest-linux.yml` / `latest.yml` (read by electron-updater).

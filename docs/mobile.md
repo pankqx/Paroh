@@ -4,13 +4,12 @@ The phone apps are the same React app as the desktop, wrapped with Capacitor (`a
 
 ## Getting the apps
 
-The **Build phone apps** workflow (`.github/workflows/build-apps.yml`) builds both apps on every pull request into `main`. On every push to `main` it also puts them on the rolling `apps-latest` pre-release, so these links always give the newest build:
+The **Build Android** workflow (`.github/workflows/build-apps.yml`) builds the APK on every pull request into `main`. On every push to `main` it also puts it on the rolling `apps-latest` pre-release, so these links always give the newest build:
 
 - Android: https://github.com/pankqx/Paroh/releases/download/apps-latest/Paroh-android.apk
-- iPhone: https://github.com/pankqx/Paroh/releases/download/apps-latest/Paroh-ios-unsigned.ipa
-- Web app: https://pankqx.github.io/Paroh/app/ (published by the Website workflow, `pages.yml`)
+- Web app: https://pankqx.github.io/Paroh/app/ (published by the Website workflow, `pages.yml`); on an iPhone, open it in Safari and use Share › Add to Home Screen
 
-The website's download section links to all three.
+The website's download section links to both.
 
 ### Android
 
@@ -20,13 +19,7 @@ Locally: install Android Studio (or the Android SDK and Java 21), then run `npm 
 
 ### iPhone
 
-The workflow builds on a macOS runner, so no Mac is needed to make the app. Apple only lets signed apps onto a real iPhone, and signing needs an Apple ID:
-
-- **Free Apple ID:** install `Paroh-ios-unsigned.ipa` with Sideloadly or AltStore from a computer; the tool signs it with your Apple ID. It must be refreshed every 7 days.
-- **Apple Developer Program (99 USD a year):** sign for a year, use TestFlight, or ship to the App Store. That needs a distribution certificate and provisioning profile added to the workflow as secrets, and an `xcodebuild archive` / `-exportArchive` step in place of the unsigned build.
-- **Mac with Xcode:** `npm run build:mobile && npx cap sync ios && npx cap open ios`, pick your team under Signing, and run it on a plugged-in iPhone. `Paroh-ios-simulator.zip` runs in the Xcode simulator.
-
-The workflow also starts the simulator build, checks Paroh keeps running for 25 seconds, and uploads a screenshot (`paroh-ios-simulator.png`).
+For now the iPhone is served by the web app. `ios/` is a ready Capacitor iOS project (Swift Package Manager, Paroh icon, Files app access) kept for later. To build it, add a `macos-latest` job to `build-apps.yml` (free on a public repository): `npm ci && npm run build:mobile && npx cap sync ios`, then `xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphoneos CODE_SIGNING_ALLOWED=NO build` and zip `App.app` into `Payload/` as an `.ipa`. Installing it on a phone needs an Apple ID: a free one with Sideloadly or AltStore (refreshed every 7 days), or the paid Apple Developer Program for TestFlight and the App Store.
 
 ### Web app
 

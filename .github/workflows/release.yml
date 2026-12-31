@@ -31,7 +31,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Check the tag matches package.json
@@ -57,10 +57,10 @@ jobs:
     # Built on the oldest Ubuntu we support, like the Build Ubuntu workflow.
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -76,10 +76,10 @@ jobs:
       contents: write
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -94,16 +94,16 @@ jobs:
     needs: draft
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - run: npm run build:snap
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: paroh-snap
           path: dist/*.snap
@@ -117,7 +117,7 @@ jobs:
     runs-on: ubuntu-22.04
     environment: snap-store
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: paroh-snap
           path: dist
@@ -139,10 +139,10 @@ jobs:
     if: vars.MSSTORE_IDENTITY_NAME != ''
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -155,7 +155,7 @@ jobs:
           -c.appx.identityName="${{ vars.MSSTORE_IDENTITY_NAME }}"
           -c.appx.publisher="${{ vars.MSSTORE_PUBLISHER }}"
           -c.appx.publisherDisplayName="${{ vars.MSSTORE_PUBLISHER_DISPLAY_NAME }}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: paroh-msstore
           path: dist/*.appx

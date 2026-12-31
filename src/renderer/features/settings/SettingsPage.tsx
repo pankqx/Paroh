@@ -126,12 +126,30 @@ export function SettingsPage({ onVaultChanged }: Props) {
         )}
       </section>
 
+      {shell === 'web' && (
+        <section className="card settings-section" aria-labelledby="set-export">
+          <h2 className="card-title" id="set-export">
+            Keep a copy
+          </h2>
+          <p className="small muted">Download one .zip of every entry, note, recording and list kept in this browser. Do it now and then, so clearing the browser never costs you your journal. The desktop app’s Import opens it.</p>
+          <div className="settings-actions">
+            <button className="btn btn-primary" onClick={() => void exportVault()} disabled={status.kind === 'busy'}>
+              Download a copy (.zip)
+            </button>
+          </div>
+        </section>
+      )}
+
       {mobile && (
         <section className="card settings-section" aria-labelledby="set-desktop">
           <h2 className="card-title" id="set-desktop">
             In the desktop app
           </h2>
-          <p className="small muted">Export and import, the daily reminder and the AI features live in the desktop app for now. Everything you write here shows up there once the folder syncs.</p>
+          <p className="small muted">
+            {shell === 'web'
+              ? 'Import, the daily reminder, voice typing and the AI features live in the desktop app for now.'
+              : 'Export and import, the daily reminder, voice typing and the AI features live in the desktop app for now. Everything you write here shows up there once the folder syncs.'}
+          </p>
         </section>
       )}
 
